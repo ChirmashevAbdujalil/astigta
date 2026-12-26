@@ -170,6 +170,6 @@ def clean_profile(d: dict):
     if type(d.get("money")) not in (int, float) or not isinstance(own, list) or not isinstance(wear, dict):
         return None
     own = sorted({x for x in own[:200] if isinstance(x, str) and ident.fullmatch(x)})[:100]
-    wear = {k: v for k, v in list(wear.items())[:12]
+    wear = {k: v for k, v in list(wear.items())[:16]
             if ident.fullmatch(k) and isinstance(v, str) and ident.fullmatch(v)}
     return {"money": number(d["money"], 0, 10 ** 9), "own": own, "wear": wear}

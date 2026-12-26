@@ -21,7 +21,8 @@ def listing(uid: int) -> dict:
         return {"id": u["id"], "name": u["name"], "grp": u["grp"]}
 
     return {
-        "friends": [{**card(u), "online": hub.is_online(u["id"]), "busy": hub.room_of(u["id"]) is not None}
+        "friends": [{**card(u), "online": hub.is_online(u["id"]), "busy": hub.room_of(u["id"]) is not None,
+                     "street": u["id"] in hub.world.people}
                     for u in data if u["st"] == 1],
         "incoming": [card(u) for u in data if u["st"] == 0 and u["b"] == uid],
         # Rad etilgan so'rov yuborgan odamga "javob kutilmoqda" bo'lib ko'rinaveradi
@@ -71,7 +72,7 @@ async def add(request: Request):
     f = pair(uid, oid)
     if not f:
         db.run("INSERT INTO friends VALUES(?,?,0,?)", uid, oid, db.now())
-        hub.send(oid, {"t": "friends", "new": me["name"]})
+        hub.send(oid, {"t": "friends", "new": me["name"], "id": uid})
     elif f["b"] == uid and f["st"] == 0:  # u ham so'rov yuborgan: darrov do'st bo'lishadi
         db.run("UPDATE friends SET st=1 WHERE a=? AND b=?", oid, uid)
         hub.send(oid, {"t": "friends", "ok": me["name"]})
@@ -79,7 +80,7 @@ async def add(request: Request):
         with db.transaction():
             db.run("DELETE FROM friends WHERE a=? AND b=?", oid, uid)
             db.run("INSERT INTO friends VALUES(?,?,0,?)", uid, oid, db.now())
-        hub.send(oid, {"t": "friends", "new": me["name"]})
+        hub.send(oid, {"t": "friends", "new": me["name"], "id": uid})
     return listing(uid)
 
 

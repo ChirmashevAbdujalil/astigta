@@ -35,7 +35,7 @@ def call(path, body=None, cookie="", raw=None, ctype="application/json"):
 
 
 def register(login, **extra):
-    return call("/api/register", {"name": "Test " + login, "faculty": "F", "grp": "G", "course": 1, "login": login,
+    return call("/api/register", {"name": "Test " + login, "faculty": "F", "grp": "G", "course": 1, "login": login, "gender": "ayol",
                                   "pass": "parol-1234", "agree": True, **extra})
 
 
@@ -167,6 +167,49 @@ async def team():
     await second.ws.close()
 
 
+async def city():
+    """Umumiy shahar: notanishlar bir-birini ko'radi, yonma-yon tursa birga o'ynaydi."""
+    P = []
+    for i in range(3):
+        _, u, c = await asyncio.to_thread(register, f"shahar{i}", wear={"kiyim": "bluzka"})
+        P.append(await Player(u["id"], c).open())
+    a, b, far = P
+
+    async def stand(places):
+        for p, (x, z) in zip(P, places):
+            await p.send(t="p", p=[x, z, 0, 0, -1, -1])
+        await asyncio.sleep(0.5)
+
+    await stand([(0, 50), (30, 50), (430, 0)])
+    who = await a.wait("who")
+    ok("yaqindagi o'yinchi ismi va kiyimi bilan ko'rinadi",
+       who and [(m["id"], m["name"], m["look"].get("kiyim")) for m in who["m"]] == [(b.uid, "Test shahar1", "bluzka")])
+    ok("uzoqdagi o'yinchi faqat xaritada", await a.wait("w", where=lambda m: [r[0] for r in m["L"]] == [b.uid]) and
+       await a.wait("all", where=lambda m: {r[0] for r in m["L"]} >= {a.uid, b.uid, far.uid}))
+    await a.send(t="invite", to=b.uid)
+    ok("notanishni uzoqdan chaqirib bo'lmaydi", await a.wait("note", where=lambda m: "yoniga" in m["m"]))
+    await stand([(0, 50), (3, 50), (430, 0)])
+    await a.send(t="say", i=6)
+    ok("salom yaqindagiga eshitiladi", await b.wait("say") and not any(m["t"] == "say" for m in far.seen))
+    ok("o'yin ichida do'stlik so'rovi", call("/api/friends/add", {"id": b.uid}, a.cookie)[0] == 200 and
+       await b.wait("friends", where=lambda m: m.get("new")))
+    await a.send(t="invite", to=b.uid)
+    ok("yonidagini chaqirish", await b.wait("invite"))
+    await b.send(t="accept", id=a.uid)
+    room = await b.wait("room", where=lambda m: m["id"])
+    ok("jamoa chaqirgan odamning yonida yig'iladi", room and room["at"] == [a.uid, 0, 50])
+    await a.send(t="invite", to=far.uid)
+    await a.send(t="start", k="dars")
+    ok("notanishlar birga missiya boshlaydi", await b.wait("begin"))
+    await b.send(t="away")
+    await asyncio.sleep(0.2)
+    far.seen.clear()
+    ok("menyuga chiqqan odam xaritadan yo'qoladi",
+       await far.wait("all", where=lambda m: b.uid not in {r[0] for r in m["L"]}))
+    for p in P:
+        await p.ws.close()
+
+
 async def access():
     async def refused(**kw):
         try:
@@ -203,6 +246,9 @@ async def load():
         await asyncio.sleep(max(0, 0.1 - delays[-1]))
     delays.sort()
     print(f"     100 o'yinchi, 50 jamoa: o'rtacha kechikish {delays[20] * 1000:.0f} ms, eng yomoni {delays[-1] * 1000:.0f} ms")
+    await asyncio.sleep(0.5)
+    ok("100 kishilik shaharda har kimga eng yaqin 24 kishi ko'rinadi",
+       all(any(m["t"] == "w" and len(m["L"]) == 24 for m in p.seen) for p in P))
     ok("100 o'yinchida kechikish 300 ms dan kam", delays[-2] < 0.3)
     await asyncio.gather(*(p.ws.close() for p in P))
 
@@ -220,6 +266,12 @@ def http():
             ok(f"noto'g'ri id {bad!r}", False)
     ok("o'ziga so'rov yo'q", call("/api/friends/add", {"id": u["id"]}, c)[0] == 400)
     ok("SQL belgilar", call("/api/friends/find", {"q": "%' OR 1=1--"}, c)[1] == [])
+    ok("jinssiz ro'yxatdan o'tib bo'lmaydi", register("jinssiz", gender=None)[0] == 400 and
+       register("jinssiz", gender="boshqa")[0] == 400)
+    _, z, zc = register("obraz_1", gender="ayol", wear={"kiyim": "libos", "shirt": "atlas", "jins": "erkak", "X!": "y", "hat": 5})
+    ok("obraz profilga yoziladi", z["profile"]["wear"] == {"kiyim": "libos", "shirt": "atlas", "jins": "ayol"} and
+       z["profile"]["own"] == ["atlas", "libos"] and z["profile"]["money"] == 120000)
+    call("/api/sync", {"items": [{"id": "obrazid01", "k": "profile", "d": {"money": 1, "own": [], "wear": {"jins": "erkak"}}}]}, zc)
     _, v, d = register("vali_1")
     call("/api/friends/add", {"id": v["id"]}, c)
     call("/api/friends/answer", {"id": u["id"], "ok": False}, d)
@@ -232,6 +284,7 @@ def http():
     a = call("/api/login", {"login": "admin", "pass": "test-parol-123"})[2]
     users = call("/api/admin/users", cookie=a)[1]
     ok("admin ro'yxati", {x["login"] for x in users} >= {"ali_1", "vali_1"} and all("pass" not in x for x in users))
+    ok("admin jinsni ko'radi", {x["login"]: x["gender"] for x in users}.items() >= {"ali_1": "ayol", "obraz_1": "erkak"}.items())
     ok("o'yin vaqti cheklangan", next(x for x in users if x["login"] == "ali_1")["play"] <= 120)
 
 
@@ -301,6 +354,7 @@ async def main():
                 migration()
                 scores()
                 await access()
+                await city()
                 await team()
                 await load()
             finally:

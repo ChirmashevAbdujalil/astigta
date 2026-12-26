@@ -1,4 +1,5 @@
 // Ichki xonalar: yotoqxona, uy, auditoriya, kutubxona, zal, oshxona. Kamera janubdan qaraydi, shuning uchun janubiy devor yo'q.
+import {sit,move} from './people.js';
 import * as T from 'three';
 import {scene,solids,W,base,box,cyl,add,bake,sign,plane,canvas,solid,glass,rnd,tree} from './world.js';
 import {CX} from './campus.js';
@@ -11,12 +12,12 @@ B(w,.2,d,floor,0,-.1,0);for(let i=1;i<w/1.2;i++)B(.03,.01,d,0x00000022?0x8b7a66:
 S(0,-d/2-.5,w+4,1);S(0,d/2+.5,w+4,1);S(-w/2-.5,0,1,d);S(w/2+.5,0,1,d);
 const win=(x,y=1.8,a=2)=>{B(a+.2,1.6,.06,WH,x,y,-d/2+.03);B(a,1.4,.08,0x9fd0ee,x,y,-d/2+.05);B(.06,1.4,.1,WH,x,y,-d/2+.06)};
 const part=x=>{B(.14,2.6,4.6,wall,x,1.3,-d/2+2.3);S(x,-d/2+2.3,.14,4.6)};
-const person=(x,z,yaw,o={},sit=0)=>{const m=man(0,0,o);g.add(m.g);m.g.position.set(x,sit?sit-.86:0,z);m.g.rotation.y=yaw;if(sit){m.L[0].rotation.x=m.L[1].rotation.x=-PI/2;m.L[2].rotation.x=m.L[3].rotation.x=-.75}r.ppl.push(m);return m};
+const person=(x,z,yaw,o={},y=0)=>{const m=man(0,0,{...o,lazy:1});g.add(m.g);m.g.position.set(x,0,z);m.g.rotation.y=yaw;y?sit(m,y):move(m,0,0);r.ppl.push(m);return m};
 const bed=(x,z,c)=>{B(1.2,.45,2.2,DW,x,.25,z);B(1.12,.2,2.1,WH,x,.55,z);B(1.14,.1,1.4,c,x,.68,z+.36);B(.8,.14,.4,0xffffff,x,.72,z-.8);B(1.2,.6,.1,DW,x,.8,z-1.12);S(x,z,1.2,2.2)};
 const desk=(x,z,a=1.4,b=.7)=>{B(a,.07,b,WD,x,.76,z);for(const i of[-1,1])B(.06,.76,b-.1,DW,x+i*(a/2-.08),.38,z);S(x,z,a,b)},chair=(x,z,c=0x44566e)=>{B(.45,.06,.45,c,x,.48,z);B(.45,.5,.06,c,x,.78,z+.22);B(.06,.48,.4,DK,x-.17,.24,z);B(.06,.48,.4,DK,x+.17,.24,z)};
 const sinks=(x,n)=>{for(let i=0;i<n;i++){const a=x+i*1.1;B(.7,.16,.5,WH,a,.85,-d/2+.35);B(.12,.8,.12,WH,a,.4,-d/2+.3);cyl(.03,.03,.25,0xb8c0c6,a,1.03,-d/2+.2,g,6);B(.6,.8,.04,0xbfe0ea,a,1.75,-d/2+.04)}S(x+(n-1)*.55,-d/2+.35,n*1.1-.3,.5)};
 const stove=x=>{B(.8,.9,.65,WH,x,.45,-d/2+.4);for(const a of[-.2,.2])cyl(.13,.13,.03,DK,x+a,.92,-d/2+.4,g);cyl(.24,.18,.26,0x3a3f44,x-.2,1.06,-d/2+.4,g,14);S(x,-d/2+.4,.8,.7)},kettle=(x,y,z)=>{cyl(.1,.14,.2,0x2456a6,x,y+.1,z,g,12);B(.05,.05,.16,0x2456a6,x,y+.14,z+.16)},cup=(x,y,z)=>cyl(.07,.045,.07,0xffffff,x,y+.035,z,g,10),non=(x,y,z)=>{cyl(.2,.2,.06,0xd39a4e,x,y+.03,z,g,16);cyl(.11,.11,.065,0xb87a35,x,y+.035,z,g,12)};
-f({g,B,S,win,part,person,bed,desk,chair,sinks,stove,kettle,cup,non,r,w,d,sg:(t,a,b,x,y,z,bg='#1f4f94',fg='#fff')=>sign(t,a,b,x,y,z,bg,fg,0,g)});bake(g);return r};
+f({g,B,S,win,part,person,bed,desk,chair,sinks,stove,kettle,cup,non,r,w,d,sg:(t,a,b,x,y,z,bg='#1f4f94',fg='#fff')=>sign(t,a,b,x,y,z,bg,fg,0,g)});bake(g,bake.w);return r};
 room('dorm',16,8,0xdfe6e6,0xb99a72,o=>{const{B,S}=o;o.win(-5.4);o.part(-.2);o.part(4.1);o.bed(-7.2,-2.6,0x2f6fb0);o.bed(-5.2,-2.6,0xb03a48);o.bed(-3.2,-2.6,0x3f8a5c);o.desk(-1.2,-3.4,1.6);o.chair(-1.2,-2.7);B(.5,.32,.04,DK,-1.3,.98,-3.55);B(.2,.05,.3,0xc23a35,-.8,.82,-3.4);B(1,2.1,.6,WD,-7.4,1.05,1);S(-7.4,1,1,.6);
 o.sinks(.8,3);B(3.9,1.2,.05,0x9fc9d6,1.95,.6,-3.97);o.sg('YUVINISH XONASI',2.2,.3,1.95,2.7,-3.96);o.stove(5);B(1.6,.9,.6,WD,6.6,.45,-3.6);S(6.6,-3.6,1.6,.6);o.kettle(6.3,.9,-3.6);o.desk(6.4,-1.2,1.8,.9);o.non(6.4,.8,-1.2);o.cup(6,.8,-1);o.cup(6.9,.8,-1.3);o.sg('OSHXONA',1.6,.3,6.2,2.7,-3.96);o.sg('CHIQISH',1.2,.3,7.3,.4,3.98,'#1b7a44');
 o.r.mate=o.person(-4.2,.3,.5,{s:0x3f8a5c});o.person(-2.2,-1.1,-1,{s:0xb03a48});o.r.spots={bed:[-6.2,-1.2],lie:[-7.2,-2.6],desk:[-1.2,-2.2],seat:[-1.2,-2.7,PI],wash:[1.9,-2.6],tea:[6.4,0],stove:[5,-2.7],exit:[7.2,3]}});
@@ -24,7 +25,7 @@ room('home',18,8,0xf0e2c4,0xa9805a,o=>{const{B,S,g}=o;o.win(-7);o.win(2.4,1.8,2.
 B(6,.03,5,0x8e2733,3.8,.02,-1);B(5.5,.035,4.5,0x2f5a7d,3.8,.02,-1);B(5,.04,4,0x8e2733,3.8,.02,-1);B(2.6,.08,1.3,WD,3.8,.42,-1.2);for(const a of[-1,1])B(.1,.4,1.1,DW,3.8+a*1.15,.2,-1.2);S(3.8,-1.2,2.6,1.3);for(const[x,z,a,b]of[[3.8,-2.4,3.4,.7],[1.9,-1.2,.7,2],[5.7,-1.2,.7,2]]){B(a,.14,b,0x2a8f8a,x,.08,z);B(a-.2,.16,b*.4,0xe0b23c,x,.08,z)}o.non(3.4,.46,-1.2);o.non(4.3,.46,-1.3);o.kettle(3.9,.46,-1);for(const x of[2.8,3.2,4.7])o.cup(x,.46,-.9);cyl(.2,.12,.1,0xe8b04a,3.8,.52,-1.5,g);
 o.stove(8);B(1.4,.9,.6,WD,6.8,.45,-3.65);S(6.8,-3.65,1.4,.6);o.sg('CHIQISH',1.2,.3,8.2,.4,3.98,'#1b7a44');
 o.r.mom=o.person(6.7,-2.6,0,{f:1,s:0x9e3f6a});o.r.dad=o.person(3.8,-2.3,0,{s:0x5a4a3a,cap:1},.3);o.r.bro=o.person(1.9,-1.2,PI/2,{s:0xe0a030},.3);o.r.spots={bed:[-7.1,-1.2],lie:[-8.1,-2.6],desk:[-4.2,-2.2],seat:[-4.2,-2.7,PI],wash:[-2.1,-2.6],tea:[3.8,.4],stove:[7.6,-2.6],exit:[8.2,3]}});
-const crowd=(o,n)=>({f:n%3==0,cap:n%9==4});
+const crowd=(o,n)=>({f:n%2,cap:n%9==4});
 room('cls',14,10,0xe6ece4,0xb48a5e,o=>{const{B}=o;B(5.4,1.9,.08,DW,0,1.85,-4.95);B(5.2,1.7,.1,0x1f5a43,0,1.85,-4.94);for(const x of[-5,5])o.win(x);o.desk(4,-3.4,1.6);let n=0;for(let i=0;i<3;i++)for(let j=0;j<3;j++){const x=(j-1)*3.8,z=-1.4+i*2;o.desk(x,z,2.4,.6);B(.4,.02,.28,0xffffff,x-.5,.81,z);for(const a of[-.55,.55]){o.chair(x+a,z+.65);if(i==1&&j==1&&a>0)continue;o.person(x+a,z+.62,PI,crowd(o,n++),.48)}}
 o.r.teach=o.person(2.4,-3.6,-.3,{s:0x2a3346,l:0x20252f});o.r.spots={in:[-6.3,3.9],seat:[.55,1.22,PI],exit:[-6.3,3.9],board:[-1.6,-3.8]}});
 room('lib',18,11,0xefe9dc,0x9c7650,o=>{const{B,S}=o,cs=[0xa33b3b,0x2f5f9e,0x3b7d4c,0xc79a35,0x6a4c8c,0xd8d2c0];const shelf=(x,z,w)=>{B(w,2.2,.5,DW,x,1.1,z);for(let k=0;k<4;k++)for(let i=0;i<w/.13-2;i++)B(.09,.3+rnd()*.12,.05,cs[rnd()*6|0],x-w/2+.16+i*.13,.35+k*.52,z+.26);S(x,z,w,.5)};

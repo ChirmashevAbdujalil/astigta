@@ -112,6 +112,13 @@ async def register(request: Request, response: Response):
     course = to_int(b.get("course"))
     if not 1 <= course <= 6:
         raise ApiError(400, "Kursni tanlang.")
+    gender = b.get("gender")
+    if gender not in ("erkak", "ayol"):
+        raise ApiError(400, "Qahramoning jinsini tanlang.")
+    wear = b.get("wear") if isinstance(b.get("wear"), dict) else {}
+    # Tanlangan obrazdagi kiyimlar sovg'a: darrov o'yinchiniki bo'ladi
+    profile = scoring.clean_profile({"money": 120000, "own": [], "wear": {**wear, "jins": gender}})
+    profile["own"] = sorted({v for k, v in profile["wear"].items() if k != "jins"})
     phone = clean_text(b.get("phone"), 20, "Telefon", 0)
     if phone and not re.fullmatch(r"\+?[0-9 ()-]{7,20}", phone):
         raise ApiError(400, "Telefon raqami noto‘g‘ri.")
@@ -119,8 +126,9 @@ async def register(request: Request, response: Response):
         raise ApiError(400, "Rozilik belgisini qo‘ying.")
     hashed, t = await hash_password(clean_password(b.get("pass"))), db.now()
     try:
-        db.run("INSERT INTO users(login,pass,name,faculty,grp,course,phone,created,seen) VALUES(?,?,?,?,?,?,?,?,?)",
-               login, hashed, name, faculty, group, course, phone, t, t)
+        db.run("INSERT INTO users(login,pass,name,faculty,grp,course,phone,gender,profile,created,seen)"
+               " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+               login, hashed, name, faculty, group, course, phone, gender, json.dumps(profile), t, t)
     except sqlite3.IntegrityError:
         raise ApiError(409, "Bu login band. Boshqasini tanlang.") from None
     user = db.one("SELECT * FROM users WHERE login=?", login)
@@ -177,6 +185,8 @@ async def sync(request: Request):
                 profile = scoring.clean_profile(item["d"])
                 if profile:
                     db.run("UPDATE users SET profile=? WHERE id=?", json.dumps(profile), user["id"])
+                    if profile["wear"].get("jins") in ("erkak", "ayol"):
+                        db.run("UPDATE users SET gender=? WHERE id=?", profile["wear"]["jins"], user["id"])
             elif kind in ("day", "week", "mission", "exam"):
                 scoring.record(user["id"], cid, kind, item["d"])
         seconds = int(max(0, min(play, 120, (t - user["ping"]) / 1000 + 5)))
@@ -197,7 +207,7 @@ async def awards(request: Request):
 
 
 # ---------------------------------------------------------------- admin
-LIST = """SELECT u.id,u.login,u.name,u.faculty,u.grp,u.course,u.phone,u.created,u.seen,u.play,u.save,u.profile,
+LIST = """SELECT u.id,u.login,u.name,u.faculty,u.grp,u.course,u.gender,u.phone,u.created,u.seen,u.play,u.save,u.profile,
  (SELECT COALESCE(SUM(pts),0) FROM events e WHERE e.uid=u.id) points,
  (SELECT COUNT(*) FROM events e WHERE e.uid=u.id AND kind='day') days,
  (SELECT COUNT(*) FROM events e WHERE e.uid=u.id AND kind='week') weeks,

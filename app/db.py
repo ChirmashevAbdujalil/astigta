@@ -36,7 +36,7 @@ conn = sqlite3.connect(str(DATA_DIR / "talaba.db"), isolation_level=None, check_
 conn.row_factory = sqlite3.Row
 conn.executescript(SCHEMA)
 # Eski bazaga keyin qo'shilgan ustunlar
-for table, column in (("users", "profile TEXT"), ("events", "pts INTEGER NOT NULL DEFAULT 0")):
+for table, column in (("users", "profile TEXT"), ("users", "gender TEXT NOT NULL DEFAULT ''"), ("events", "pts INTEGER NOT NULL DEFAULT 0")):
     if column.split()[0] not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
 

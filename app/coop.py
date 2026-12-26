@@ -14,11 +14,12 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from . import db, scoring
 from .missions import MISSIONS
 from .security import current_user, parse_json, same_host, to_int
+from .world import MEET, World
 
 log = logging.getLogger("talaba.coop")
 router = APIRouter()
 MAX_TEAM = 4
-PHRASES = 6
+PHRASES = 7
 INVITE_SECONDS = 120
 RECONNECT_SECONDS = 20
 TICK = 0.05
@@ -34,7 +35,7 @@ class Client:
     def send(self, message: dict) -> None:
         if self.code is not None:
             return
-        if message["t"] in ("p", "ball") and self.queue.qsize() > 60:
+        if message["t"] in ("p", "ball", "w") and self.queue.qsize() > 60:
             return  # sekin internet: eski joylashuvlarni tashlab ketamiz
         try:
             self.queue.put_nowait(message)
@@ -86,6 +87,7 @@ class Room:
 class Hub:
     def __init__(self):
         self.clients, self.rooms, self.invites = {}, {}, {}
+        self.world, self.places, self.said, self.muted = World(), {}, {}, {}
 
     # --- yordamchi
     def is_online(self, uid: int) -> bool:
@@ -99,14 +101,15 @@ class Hub:
         self.send(uid, {"t": "note", "m": text})
 
     def room_of(self, uid: int):
-        return next((r for r in self.rooms.values() if uid in r.members), None)
+        return self.rooms.get(self.places.get(uid))
 
     def say(self, room: Room, message: dict) -> None:
         for uid in list(room.members):
             self.send(uid, message)
 
-    def info(self, room: Room) -> None:
-        self.say(room, {"t": "room", "id": room.id, "mis": room.game.key if room.game else None,
+    def info(self, room: Room, at=None) -> None:
+        """at — jamoa yig'iladigan joy: [chaqirgan odam, x, z]. Bo'lmasa bosh darvoza."""
+        self.say(room, {"t": "room", "id": room.id, "at": at, "mis": room.game.key if room.game else None,
                         "m": [{"id": m.uid, "name": m.name, "look": m.look} for m in room.members.values()]})
 
     def award(self, uid: int, names: list) -> None:
@@ -123,10 +126,10 @@ class Hub:
             self.send(fid, {"t": "friends"})
 
     # --- jamoa
-    @staticmethod
-    def join(room: Room, uid: int) -> None:
+    def join(self, room: Room, uid: int) -> None:
         user = db.one("SELECT name,profile FROM users WHERE id=?", uid)
         room.members[uid] = Member(uid, user["name"])
+        self.places[uid] = room.id
         if user["profile"]:
             room.members[uid].look = json.loads(user["profile"])["wear"]
 
@@ -135,12 +138,15 @@ class Hub:
         if not room:
             return
         member = room.members.pop(uid)
+        del self.places[uid]
         if member.gone:
             member.gone.cancel()
         self.send(uid, {"t": "room", "id": None})
         if len(room.members) < 2:
             rest = list(room.members)
             room.members.clear()
+            for other in rest:
+                del self.places[other]
             del self.rooms[room.id]
             for other in rest:
                 self.send(other, {"t": "room", "id": None, "why": "Do‘sting chiqib ketdi."})
@@ -341,9 +347,15 @@ class Hub:
             t = time.monotonic()
             dt, last, count = min(t - last, 0.2), t, count + 1
             try:
+                self.world.tick(self, count)
+            except Exception:
+                log.exception("Umumiy shaharda xato")
+            try:
                 self.tick(dt, count % 3 == 0)
                 for key in [k for k, at in self.invites.items() if t - at > INVITE_SECONDS]:
                     del self.invites[key]
+                for key in [k for k, until in self.muted.items() if t > until]:
+                    del self.muted[key]
             except Exception:
                 log.exception("Missiya hisobida xato")
 
@@ -352,7 +364,13 @@ class Hub:
         kind, room = msg.get("t"), self.room_of(uid)
         if kind == "p":
             p = msg.get("p")
-            if room and isinstance(p, list) and len(p) == 6 and all(type(v) in (int, float) and abs(v) < 1e6 for v in p):
+            if not (isinstance(p, list) and len(p) == 6 and all(type(v) in (int, float) and abs(v) < 1e6 for v in p)):
+                return
+            if p[1] < 400:  # undan narida xonalar ichi: ko'chadagilarga ko'rinmaydi
+                self.world.move(uid, p)
+            else:
+                self.world.leave(uid)
+            if room:
                 room.members[uid].pos = p
                 for other in room.members:
                     if other != uid:
@@ -363,9 +381,12 @@ class Hub:
             self.on_accept(uid, to_int(msg.get("id")), room)
         elif kind == "decline":
             if self.invites.pop((to_int(msg.get("id")), uid), None) is not None:
+                self.muted[(to_int(msg.get("id")), uid)] = time.monotonic() + 60
                 self.note(to_int(msg.get("id")), f"{name} hozir o‘ynay olmaydi.")
         elif kind == "leave":
             self.leave(uid)
+        elif kind == "away":  # menyuga yoki uyga kirdi
+            self.world.leave(uid)
         elif kind == "start" and room and not room.game and isinstance(msg.get("k"), str) and msg["k"] in MISSIONS:
             if any(x not in self.clients for x in room.members):
                 return self.note(uid, "Do‘sting aloqasi uzilgan, biroz kut.")
@@ -376,23 +397,32 @@ class Hub:
             self.say(room, {"t": "end", "ok": False, "why": "Missiya to‘xtatildi."})
             self.info(room)
         elif kind == "look":
+            self.world.dress(uid)
             user = db.one("SELECT profile FROM users WHERE id=?", uid)
             if room and user and user["profile"]:
                 room.members[uid].look = json.loads(user["profile"])["wear"]
                 self.info(room)
-        elif kind == "say" and room and type(msg.get("i")) is int and 0 <= msg["i"] < PHRASES:
-            self.say(room, {"t": "say", "id": uid, "i": msg["i"]})
+        elif kind == "say" and type(msg.get("i")) is int and 0 <= msg["i"] < PHRASES:
+            t = time.monotonic()
+            if t - self.said.get(uid, -9) < 1:
+                return
+            self.said[uid] = t
+            for other in {*(room.members if room else [uid]), *self.world.nearby(uid, 40)}:
+                self.send(other, {"t": "say", "id": uid, "i": msg["i"]})
 
     def on_invite(self, uid, name, to, room) -> None:
-        if to not in self.friend_ids(uid) or (room and to in room.members):
+        if to == uid or (room and to in room.members):
             return
+        friend = to in self.friend_ids(uid)
+        if not friend and self.world.distance(uid, to) > MEET:
+            return self.note(uid, "Do‘sting bo‘lmasa, yoniga borib chaqir.")
         if to not in self.clients:
-            return self.note(uid, "Do‘sting hozir o‘yinda emas.")
+            return self.note(uid, "U hozir o‘yinda emas.")
         if room and len(room.members) >= MAX_TEAM:
             return self.note(uid, f"Jamoada ko‘pi bilan {MAX_TEAM} kishi bo‘ladi.")
         t = time.monotonic()
-        if t - self.invites.get((uid, to), -1e9) < 5:
-            return
+        if t - self.invites.get((uid, to), -1e9) < (5 if friend else 60) or t < self.muted.get((uid, to), 0):
+            return self.note(uid, "Hozirgina chaqirding, javobini kut.")
         self.invites[(uid, to)] = t
         self.send(to, {"t": "invite", "id": uid, "name": name})
         self.note(uid, "Taklif yuborildi.")
@@ -401,14 +431,14 @@ class Hub:
         at = self.invites.pop((host, uid), None)
         if at is None or time.monotonic() - at > INVITE_SECONDS:
             return self.note(uid, "Taklif eskirgan.")
-        if host not in self.clients or host not in self.friend_ids(uid):
-            return self.note(uid, "Do‘sting o‘yindan chiqib ketgan.")
+        if host not in self.clients:
+            return self.note(uid, "Chaqirgan odam o‘yindan chiqib ketgan.")
         target = self.room_of(host)
         if target:
             if target is room:
                 return self.note(uid, "Allaqachon birgasizlar.")
             if target.game:
-                return self.note(uid, "Do‘sting missiyada. Tugagach yana so‘ra.")
+                return self.note(uid, "Ular missiyada. Tugagach yana so‘ra.")
             if len(target.members) >= MAX_TEAM:
                 return self.note(uid, "Jamoa to‘lgan.")
         self.leave(uid)
@@ -417,7 +447,8 @@ class Hub:
             self.rooms[target.id] = target
             self.join(target, host)
         self.join(target, uid)
-        self.info(target)
+        place = self.world.people.get(host)
+        self.info(target, [host, *place.pos[:2]] if place and place.pos[4] < 0 else None)
         self.tell_friends(uid)
         self.tell_friends(host)
 
@@ -427,6 +458,7 @@ class Hub:
         if old:
             old.close(4001)
         self.clients[uid] = client
+        self.world.leave(uid)  # yangi oyna hech kimni tanimaydi
         client.send({"t": "hi", "id": uid, "mis": [
             {"k": k, "name": m["name"], "info": m["info"], "pay": m["pay"]} for k, m in MISSIONS.items()]})
         self.tell_friends(uid)
@@ -442,6 +474,8 @@ class Hub:
         if self.clients.get(uid) is not client:
             return
         del self.clients[uid]
+        self.world.leave(uid)
+        self.said.pop(uid, None)
         room = self.room_of(uid)
         if room:
             room.members[uid].gone = asyncio.get_running_loop().call_later(RECONNECT_SECONDS, self.leave, uid)

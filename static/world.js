@@ -1,19 +1,21 @@
 // Kampus: darvoza, panjara, yotoqxona, archa — institut rasmlari asosida; qolgan binolar taxminiy.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {detail} from './mat.js';
 export const scene=new T.Scene(),W=new T.Group(),base=new T.Group(),lights=[],solids=[],nightOnly=[],nightHooks=[];scene.add(W,base);
 let sd=7;export const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
 const mats={};export const M=c=>mats[c]??=Object.assign(new T.MeshLambertMaterial({color:c}),{userData:{b:1}});
-export const glass=new T.MeshStandardMaterial({color:0x2c3a4a,roughness:.2,metalness:.5});
+export const glass=detail(new T.MeshStandardMaterial({color:0x53687e,roughness:.09,metalness:.82}),'glass');
 export function add(g,m,x,y,z,p=W){const o=new T.Mesh(g,typeof m=='number'?M(m):m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
 export const box=(w,h,d,c,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),c,x,y,z,p);
 export const cyl=(a,b,h,c,x,y,z,p,n=10)=>add(new T.CylinderGeometry(a,b,h,n),c,x,y,z,p);
 const ball=(r,c,x,y,z,p,d=1)=>add(new T.IcosahedronGeometry(r,d),c,x,y,z,p);
 export const solid=(x,z,w,d,h=20)=>solids.push([x-w/2,z-d/2,x+w/2,z+d/2,h]);
 // bitta rangli qismlarni bitta meshga birlashtirish (tezlik uchun)
-export function bake(g){g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),L=[],gs=[];g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.userData.b)L.push(o)});
+export function bake(g,mat){g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),L=[],gs=[];g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.userData.b)L.push(o)});
 for(const o of L){let q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));q.deleteAttribute('uv');const n=q.attributes.position.count,a=new Float32Array(n*3),c=o.material.color;for(let i=0;i<n;i++)a.set([c.r,c.g,c.b],i*3);q.setAttribute('color',new T.BufferAttribute(a,3));gs.push(q);o.removeFromParent()}
-if(gs.length){const m=new T.Mesh(mergeGeometries(gs),bake.m??=new T.MeshLambertMaterial({vertexColors:true}));m.castShadow=m.receiveShadow=true;g.add(m)}return g}
+if(gs.length){const m=new T.Mesh(mergeGeometries(gs),mat??bake.m);m.castShadow=m.receiveShadow=true;g.add(m)}return g}
+bake.m=detail(new T.MeshLambertMaterial({vertexColors:true}),'cloth');bake.w=detail(new T.MeshLambertMaterial({vertexColors:true}),'world');bake.leaf=detail(new T.MeshLambertMaterial({vertexColors:true}),'leaf');bake.car=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.18,envMapIntensity:1.1});
 export function canvas(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 const fit=(g,t,x,y,w,s,f='900')=>{g.font=`${f} ${s}px Montserrat,Arial,sans-serif`;const m=g.measureText(t).width;if(m>w)g.font=`${f} ${s*w/m}px Montserrat,Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)};
 export function plane(t,w,h,x,y,z,ry=0,p=W,o={}){const m=add(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:t,...o}),x,y,z,p);m.rotation.y=ry;m.castShadow=false;return m}
@@ -28,9 +30,10 @@ export function inst(g,m,ps,p=W,ry){const o=new T.InstancedMesh(g,m,ps.length),d
 const I=c=>new T.MeshLambertMaterial({color:c});
 const SL=0x4a5564,CR=0xf1eed8,GR=0x8b929b,WH=0xe9ebea,DK=0x20262f;
 // yer
-export const cobble=canvas(256,256,g=>{g.fillStyle='#8f9295';g.fillRect(0,0,256,256);for(let y=0;y<8;y++)for(let x=-1;x<5;x++){const v=160+rnd()*34|0;g.fillStyle=`rgb(${v},${v+2},${v+5})`;g.fillRect(x*64+(y%2)*32+1.5,y*32+1.5,61,29)}});
-export const asph=canvas(256,256,g=>{g.fillStyle='#4b4d51';g.fillRect(0,0,256,256);for(let i=0;i<5000;i++){g.fillStyle=rnd()>.5?'#5a5c60':'#404246';g.fillRect(rnd()*256,rnd()*256,2,2)}});
-export const flat=(t,w,d,x,y,z,s,p=W)=>{const q=t.clone();q.wrapS=q.wrapT=T.RepeatWrapping;q.repeat.set(w/s,d/s);const o=add(new T.PlaneGeometry(w,d),new T.MeshLambertMaterial({map:q}),x,y,z,p);o.rotation.x=-Math.PI/2;o.castShadow=false};
+// to'q choklar, qirrasi yorug' g'ishtchalar va mayda zarralar; bump xaritasi sifatida ham ishlaydi
+export const cobble=canvas(1024,1024,g=>{g.scale(2,2);g.fillStyle='#7b7a76';g.fillRect(0,0,512,512);let k=5;const r=()=>(k=k*16807%2147483647)/2147483647;for(let y=0;y<16;y++){const c=[];for(let x=0;x<8;x++)c.push(r());for(let x=-1;x<9;x++){const q=c[(x+8)%8],v=150+q*44|0,w=q*10|0,X=x*64+(y%2)*32+2,Y=y*32+2;g.fillStyle=`rgb(${v+w},${v+4},${v+3-w})`;g.beginPath();g.roundRect(X,Y,60,28,3);g.fill();g.fillStyle='#ffffff2e';g.fillRect(X+2,Y+1,56,2);g.fillStyle='#0000001f';g.fillRect(X+2,Y+25.5,56,2)}}for(let i=0;i<16000;i++){g.fillStyle=r()>.5?'#ffffff16':'#0000001a';g.fillRect(r()*512,r()*512,1.3,1.3)}});cobble.bs=2.4;
+export const asph=canvas(1024,1024,g=>{let k=9;const r=()=>(k=k*16807%2147483647)/2147483647;g.fillStyle='#626366';g.fillRect(0,0,1024,1024);for(let i=0;i<70000;i++){const v=66+r()*66|0;g.fillStyle=`rgba(${v},${v},${v+3},.5)`;const s=1+r()*2.4;g.fillRect(r()*1024,r()*1024,s,s)}g.strokeStyle='#2c2d30a0';g.lineCap='round';for(let i=0;i<5;i++){let x=150+r()*700,y=150+r()*700,a=r()*6.3;g.lineWidth=1.2+r()*1.4;g.beginPath();g.moveTo(x,y);for(let j=0;j<14;j++){a+=(r()-.5)*1.1;x+=Math.cos(a)*22;y+=Math.sin(a)*22;g.lineTo(x,y)}g.stroke()}});asph.bs=1.5;
+export const flat=(t,w,d,x,y,z,s,p=W)=>{const q=t.clone();q.wrapS=q.wrapT=T.RepeatWrapping;q.repeat.set(w/s,d/s);const o=add(new T.PlaneGeometry(w,d),detail(new T.MeshLambertMaterial({map:q,bumpMap:q,bumpScale:t.bs??1}),'ground'),x,y,z,p);o.rotation.x=-Math.PI/2;o.castShadow=false};
 box(2400,.2,1800,0x6f8a4c,200,-.14,0,base);flat(asph,1500,16,250,.02,62,6,base);flat(cobble,712,10,224,.05,49,3,base);flat(cobble,712,5,224,.05,72.5,3,base);
 flat(cobble,12,98,-5,.04,-5,3);flat(cobble,96,10,2,.035,-12,3);flat(cobble,30,20,14,.036,34,3);flat(cobble,26,12,-20,.036,34,3);flat(cobble,80,9,-2,.034,-24,3);
 for(let x=-300;x<800;x+=8)box(3.5,.02,.18,0xf4f4ee,x,.03,62,base);for(let i=0;i<8;i++)box(.7,.02,14,0xf4f4ee,3+i*1.2,.035,62);
@@ -60,7 +63,7 @@ for(let x=-13.4;x<13.4;x+=.16){const n=2+rnd()*5|0;for(let k=0;k<n;k++)putDot(x,
 function banded(x,z,w,d,f,o={}){const p=new T.Group;p.position.set(x,0,z);p.rotation.y=o.ry??0;W.add(p);const H=1.4+f*3.4+.6,s=Math.abs(Math.sin(o.ry??0))>.5;solid(x,z,s?d:w,s?w:d,H);
 box(w,H,d,GR,0,H/2,0,p);box(w+.25,1.4,d+.25,0x767d85,0,.7,0,p);for(let k=1;k<=f;k++){box(w+.4,1.15,d+.4,WH,0,1.4+k*3.4-.1,0,p);box(w+.6,.12,d+.6,0xf6f6f2,0,1.4+k*3.4-.65,0,p)}box(w+.7,.35,d+.7,SL,0,H+.15,0,p);
 const G=[],P=[],Lt=[],n=Math.floor(w/2.6);for(let k=0;k<f;k++)for(let i=0;i<n;i++)for(const s of[-1,1]){const a=(i-(n-1)/2)*2.6,y=1.4+k*3.4+1.45;(rnd()<.25?Lt:G).push([a,y,s*d/2]);if(i<n-1)P.push([a+1.3,y,s*(d/2+.06)]);if(i<n-1&&s>0&&i%2==k%2&&!o.dim){const q=new T.Vector3(a+1.3,y+.1,d/2+.35).applyAxisAngle(new T.Vector3(0,1,0),o.ry??0);glow(0xfff4d6,1.7,x+q.x,q.y,z+q.z,W,3)}}
-const lit=new T.MeshStandardMaterial({color:0x2c3a4a,roughness:.2,metalness:.5,emissive:0xffc873,emissiveIntensity:0});nightHooks.push(n=>lit.emissiveIntensity=n?.75:0);
+const lit=new T.MeshStandardMaterial({color:0x53687e,roughness:.12,metalness:.75,emissive:0xffc873,emissiveIntensity:0});nightHooks.push(n=>lit.emissiveIntensity=n?.75:0);
 inst(new T.BoxGeometry(1.15,2.2,.12),glass,G,p);inst(new T.BoxGeometry(1.15,2.2,.12),lit,Lt,p);inst(new T.BoxGeometry(1.1,2.2,.1),I(0xb3b9be),P,p);return p}
 // yotoqxona
 {const p=banded(-38,20,40,15,8);box(6,29.5,13,glass,22.5,14.75,-.5,p);for(let i=0;i<9;i++)box(6.2,.12,13.2,SL,22.5,1+i*3.4,-.5,p);solid(-15.5,20,6,13,29);
@@ -71,7 +74,7 @@ box(46,6.5,16,WH,-90,3.25,20);box(46.8,.5,16.8,SL,-90,6.7,20);box(46.9,.28,16.9,
 {const p=new T.Group;p.position.set(14,0,12);W.add(p);box(26,13,20,GR,0,6.5,0,p);for(const y of[2.6,6.6,10.6])box(26.3,1.9,20.3,WH,0,y,0,p);box(26.8,.5,20.8,SL,0,13.2,0,p);for(let i=0;i<5;i++)box(8,.22,3.2-i*.6,0xa33b32,5,.11+i*.22,11.5-i*.3,p);box(5.2,3.6,.3,glass,5,2.9,10.2,p);box(7,.3,3,SL,5,5,11.2,p);solid(14,12,26.6,20.6,13);
 plane(canvas(512,512,g=>{g.fillStyle='#12805a';g.fillRect(0,0,512,512);g.fillStyle='#fff';['YAGONA VATAN,','YAGONA XALQ BO‘LIB,','YANGI HAYOT VA','KELAJAK YARATAMIZ!'].forEach((t,i)=>fit(g,t,256,270+i*52,450,42));g.strokeStyle='#e6c25a';g.lineWidth=12;g.beginPath();g.arc(256,130,72,0,7);g.stroke();fit(g,'35',256,134,120,78)}),4.6,4.6,-7,6,10.25,0,p)}
 // o'ngdagi kulrang o'quv binosi
-{const p=new T.Group,w=54,d=14;p.position.set(62,0,10);W.add(p);box(w,14.6,d,0x737e8c,0,7.3,0,p);box(w+.6,.5,d+.6,WH,0,14.7,0,p);box(w+.3,1,d+.3,0x4b525c,0,.5,0,p);const A=[],B=[];for(let k=0;k<4;k++)for(let i=0;i<16;i++)for(const s of[-1,1]){const q=[(i-7.5)*3.3,k*3.4+2.7,s*d/2];A.push(q);for(const e of[-.8,0,.8])B.push([q[0]+e,q[1],s*(d/2+.05)])}inst(new T.BoxGeometry(2.7,2,.16),I(0xf2f4f5),A,p);const lg=glass.clone();nightHooks.push(n=>{lg.emissive.set(0xcfe0ff);lg.emissiveIntensity=n?.3:0});inst(new T.BoxGeometry(.68,1.8,.14),lg,B,p);solid(62,10,w,d,15)}
+{const p=new T.Group,w=54,d=14;p.position.set(62,0,10);W.add(p);box(w,14.6,d,0x737e8c,0,7.3,0,p);box(w+.6,.5,d+.6,WH,0,14.7,0,p);box(w+.3,1,d+.3,0x4b525c,0,.5,0,p);const A=[],B=[];for(let k=0;k<4;k++)for(let i=0;i<16;i++)for(const s of[-1,1]){const q=[(i-7.5)*3.3,k*3.4+2.7,s*d/2];A.push(q);for(const e of[-.8,0,.8])B.push([q[0]+e,q[1],s*(d/2+.05)])}inst(new T.BoxGeometry(2.7,2,.16),I(0xf2f4f5),A,p);const lg=detail(glass.clone(),'glass');nightHooks.push(n=>{lg.emissive.set(0xcfe0ff);lg.emissiveIntensity=n?.3:0});inst(new T.BoxGeometry(.68,1.8,.14),lg,B,p);solid(62,10,w,d,15)}
 banded(-46,-34,50,13,3,{ry:0});{const p=banded(16,-40,46,15,2,{dim:1});box(22,1.4,.2,SL,0,7.2,7.95,p);letters('AXBOROT-RESURS MARKAZI',20,1,0,7.2,8.1,0xf1eed8,0xffffff,p)}banded(70,-34,40,13,1,{dim:1});
 // qarag'aylar
 function pine(x,z,s=1){const p=new T.Group;p.position.set(x,0,z);p.scale.setScalar(s);W.add(p);cyl(.16,.32,9,0x6b4a38,0,4.5,0,p,7);const c=[0x26492f,0x2f5737,0x1f3f2b];for(let i=0;i<11;i++){const t=i/10,r=2.5*(1-t*.75),a=i*2.4,o=ball(1.25*(1.15-t*.5),c[i%3],Math.cos(a)*r*.75,4.8+t*7,Math.sin(a)*r*.75,p);o.scale.y=.75;const q=o.geometry.attributes.position;for(let j=0;j<q.count;j++){const k=1+.25*Math.sin(q.getX(j)*9.1+q.getY(j)*7.3+q.getZ(j)*5.7);q.setXYZ(j,q.getX(j)*k,q.getY(j)*k,q.getZ(j)*k)}o.geometry.computeVertexNormals()}solids.push([x-.4,z-.4,x+.4,z+.4,3])}
@@ -95,6 +98,6 @@ inst(new T.BoxGeometry(1.7,1.6,.14),glass,g);const m=new T.MeshLambertMaterial({
 {const p=new T.Group;p.position.set(-40,0,85);W.add(p);box(26,.5,13,0xa98b66,0,.25,0,p);box(26,4.6,.4,0xe8d9b8,0,2.5,6.3,p);for(let i=0;i<6;i++){cyl(.17,.24,4.3,0x7a4a26,-12+i*4.8,2.6,-6,p);box(1.1,.3,.5,0x8d5a30,-12+i*4.8,4.6,-6,p)}box(28,.45,15,0x7a4a26,0,5,0,p);add(new T.ConeGeometry(12,2.6,4,1).rotateY(Math.PI/4),0x2a8fa3,0,6.5,0,p).scale.set(1.7,1,.92);sign('CHOYXONA «ANDIJON»',14,1.2,0,4.2,-7.6,'#1f7f93','#ffe9a8',Math.PI,p);
 for(const x of[-8.5,0,8.5]){box(4,.9,3,0x8d5a30,x,.7,-2.5,p);box(3.8,.12,2.8,0xa92f3a,x,1.18,-2.5,p);box(1.4,.35,.9,0xc98f55,x,1.4,-2.5,p);box(4,.8,.15,0x8d5a30,x,1.6,-1,p);cyl(.16,.2,.3,0x2456a6,x,1.72,-2.5,p)}solid(-40,85,26,12.5,5);glow(0xffc070,22,-40,2.6,79,W,6)}
 for(let x=-104;x<110;x+=13)if(x<-56||x>-24){cyl(.16,.28,3,0x6d5238,x,1.5,74.4,W,7);for(let i=0;i<4;i++)ball(1.1+rnd()*.5,[0x5f7a3a,0x8a8a3c,0x54703a][i%3],x+(rnd()-.5)*1.8,3.6+rnd()*1.5,74.4+(rnd()-.5)*1.4)}
-bake(W);bake(base);
+bake(W,bake.w);bake(base,bake.w);
 // chiroq manbalari
 for(const[c,i,x,y,z,r,b]of[[0xffb765,110,0,3.6,52,34,[430,5,-62]],[0xffd890,45,-13,4,0,24,[430,5,-20]],[0x8d8dff,30,-24,2.4,39,24,[464,4,-124]],[0xe6ecff,80,2,5,-8,34,[430,12,-180]],[0xffb765,80,-40,3.4,75,28,[430,4,34]]]){const l=new T.PointLight(c,i,r,1.6);l.position.set(x,y,z);scene.add(l);lights.push([l,[x,y,z],b]);nightHooks.push(n=>l.intensity=n?i:0)}

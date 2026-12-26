@@ -59,14 +59,22 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 |---|---|
 | `app/main.py` | Hisoblar, natijalar, admin API, sahifalar |
 | `app/coop.py` | Jamoa, birga o‘ynash, missiya hisobi (WebSocket) |
+| `app/world.py` | Umumiy shahar: onlayn o‘yinchilar bir-birini ko‘radi |
 | `app/missions.py` | Hamkorlik missiyalari ro‘yxati |
 | `app/scoring.py` | Ochkolar, kunlik chegaralar, reyting, yutuqlar, qahramon profili |
 | `app/friends.py` | Do‘stlik so‘rovlari |
 | `app/security.py`, `app/db.py`, `app/config.py` | Parol va sessiya, baza, sozlamalar |
 | `static/day.js` | Talaba hayoti: dars jadvali, savollar, voqealar |
+| `static/friends.js` | Do‘stlar, boshqa o‘yinchilar, taklif va jamoa |
+| `static/people.js`, `static/people/` | Odamlar: tana, kiyim, soch, yurish, yugurish, o‘tirish |
+| `static/obraz.js` | Jins va obraz tanlash (ro‘yxatdan o‘tishda) |
+| `static/mat.js`, `static/gfx.js` | Sirtlar ko‘rinishi, yorug‘lik va grafika darajalari |
+| `tools/people.py` | `static/people/` fayllarini yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `static/shop.js` | Do‘kon: kiyim, sumka, mashina va narxlar |
 | `static/panels.js` | Menyu, reyting, yutuqlar, grafika, telefonda yonbosh ekran |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/talaba.db` | Baza. Zaxira: `sqlite3 data/talaba.db ".backup nusxa.db"` |
+
+Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.
 
 Tekshiruv: `venv/bin/python tests/test_server.py` (alohida vaqtinchalik baza bilan ishlaydi).
