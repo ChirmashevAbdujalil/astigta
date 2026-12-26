@@ -2,10 +2,12 @@
 import asyncio
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
+import uuid
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -105,6 +107,46 @@ async def team():
             await asyncio.sleep(0.06)
         ends = [await p.wait("end", 1) for p in T]
         ok(f"4 kishi bilan missiya: {key}", all(e and e["ok"] for e in ends))
+    # 2 ga 2 futbol: to'pni server hisoblaydi; juft raqamlilar (0, 2) sharqdagi darvozaga uradi
+    for p in T:
+        p.seen.clear()
+    await host.send(t="start", k="futbol")
+    begin = [await p.wait("begin") for p in T]
+    ok("futbolda hamma o'z yarmida boshlaydi", [b["sp"][0] < 430 for b in begin] == [True, False, True, False])
+    for p in T[1:]:
+        await p.send(t="p", p=[430, -174, 0, 0, -1, -1])
+    for _ in range(500):
+        ball = next((m["b"] for m in reversed(host.seen) if m["t"] == "ball"), None)
+        if ball:
+            await host.send(t="p", p=[ball[0] - 0.8, ball[1], 0, 8, -1, -1])
+        if any(m["t"] == "end" for m in host.seen):
+            break
+        await asyncio.sleep(0.04)
+    ends = [await p.wait("end", 1) for p in T]
+    ok("futbol: 3 golgacha, g'olib jamoa to'liq mukofot oladi",
+       [bool(e and e["win"]) for e in ends] == [True, False, True, False] and ends[0]["pay"] > ends[1]["pay"])
+    for p in T:
+        p.seen.clear()
+    await host.send(t="start", k="poyga")
+    begin = [await p.wait("begin") for p in T]
+    ok("poygada har kimga alohida mashina", len({b["drive"] for b in begin}) == 4)
+    await T[1].send(t="p", p=[560, 33, 0, 0, -1, -1])  # piyoda: hisobga o'tmasligi kerak
+    for _ in range(80):
+        for i, p in enumerate(T[:2]):
+            m = next((m for m in reversed(p.seen) if m["t"] == "mis"), None)
+            if m and m["q"] and (i == 0 or _ % 2):
+                await p.send(t="p", p=[*m["q"], 0, 20, begin[i]["drive"], -1])
+        if all(any(m["t"] == "note" and f"{n}-o‘rin" in m["m"] for m in host.seen) for n in (1, 2)):
+            break
+        await asyncio.sleep(0.12)
+    for i in (2, 3):
+        await T[i].send(t="p", p=[560, 33, 0, 0, begin[i]["drive"], -1])
+    ends = [await p.wait("end", 25) for p in T]
+    ok("poyga: birinchi kelgan yutadi, qolganlarga 20 soniya beriladi",
+       [bool(e and e["win"]) for e in ends] == [True, False, False, False])
+    admin = call("/api/login", {"login": "admin", "pass": "test-parol-123"})[2]
+    points = {u["login"]: u["points"] for u in call("/api/admin/users", cookie=admin)[1]}
+    ok("jamoa missiyalari ochko beradi", (points["jamoa0"], points["jamoa1"], points["jamoa2"]) == (100, 90, 95) and "Jamoa ruhi" in str(call("/api/awards", cookie=host.cookie)[1]))
     # uzilib qayta ulanish
     for p in T:
         p.seen.clear()
@@ -193,6 +235,55 @@ def http():
     ok("o'yin vaqti cheklangan", next(x for x in users if x["login"] == "ali_1")["play"] <= 120)
 
 
+def scores():
+    sys.path.insert(0, str(ROOT))
+    from app.scoring import SOLO
+    game = (ROOT / "static/game.js").read_text(encoding="utf-8")
+    ok("missiya nomlari o'yin va serverda bir xil", all(f"g:'{name}'" in game for name in SOLO) and len(SOLO) == 13)
+    _, u, c = register("reyting", grp="K-21")
+    _, _, d = register("reyting2", grp="k 21")
+
+    def sync(cookie, *items):
+        return call("/api/sync", {"items": [{"id": f"id-{uuid.uuid4()}", "k": k, "d": v} for k, v in items]}, cookie)[1]
+
+    def score(cookie, period="all"):
+        return (call(f"/api/rating?period={period}", cookie=cookie)[1]["me"] or {"p": 0})["p"]
+    got = sync(c, ("mission", {"name": "Issiq osh"}), ("mission", {"name": "Issiq osh"}), ("mission", {"name": "soxta"}),
+               ("mission", {"name": ["Issiq osh"]}), ("week", {"score": 90, "davomat": 100, "type": "dorm"}),
+               ("week", {"score": 1e9}), ("week", {"score": 100}), ("exam", {"score": 92, "ok": True, "marks": [5, 5, 4]}))
+    ok("yutuqlar darhol qaytadi", {"🎒 Birinchi qadam", "🌟 A’lochi", "🎓 Qizil diplom nomzodi"} <= set(got["awards"]))
+    ok("ikkinchi marta qaytmaydi", sync(c, ("day", {}))["awards"] == ["☀️ Bir kunlik talaba"])
+    forged = call("/api/sync", {"items": [{"id": "co-soxta-123", "k": "mission", "d": {"win": True}}]}, c)
+    ok("jamoa natijasini soxtalashtirib bo'lmaydi", forged[0] == 200 and
+       not any(a["at"] for a in call("/api/awards", cookie=c)[1] if a["name"] == "Jamoa ruhi"))
+    sync(d, *[("day", {})] * 30)
+    time.sleep(0.1)
+    ok("ochkolar va kunlik chegara", score(c) == 20 + 90 + 100 + 46 + 10 and score(d, "week") == 100)
+    table = call("/api/rating", cookie=c)[1]
+    ok("har xil yozilgan guruh nomi birlashadi", [g["p"] for g in table["groups"] if g["n"] == 2] == [366])
+    ok("reytingda shaxsiy ma'lumot yo'q", set(table["players"][0]) == {"id", "name", "grp", "p"})
+    ok("reyting faqat kirganlarga", call("/api/rating")[0] == 401 and call("/api/awards")[0] == 401)
+    sync(c, ("profile", {"money": 5000, "own": ["atlas", "<b>", 5], "wear": {"shirt": "atlas", "hat": ["x"], "A B": "x"}}))
+    ok("profil tozalanadi", call("/api/me", cookie=c)[1]["profile"] == {"money": 5000, "own": ["atlas"], "wear": {"shirt": "atlas"}})
+    for bad in ({}, {"money": "5", "own": [], "wear": {}}, {"money": True, "own": [], "wear": {}}, {"money": 1, "own": {}, "wear": []}):
+        sync(c, ("profile", bad))
+    ok("buzuq profil saqlanmaydi", call("/api/me", cookie=c)[1]["profile"]["money"] == 5000)
+
+
+def migration():
+    """Avvalgi versiya bazasi yangi kod bilan ochilishi kerak."""
+    with tempfile.TemporaryDirectory() as tmp:
+        old = sqlite3.connect(Path(tmp) / "talaba.db")
+        old.executescript("""CREATE TABLE users(id INTEGER PRIMARY KEY, login TEXT, name TEXT, role TEXT, save TEXT);
+            CREATE TABLE events(uid INTEGER, cid TEXT, at INTEGER, kind TEXT, data TEXT, PRIMARY KEY(uid,cid));
+            INSERT INTO users VALUES(1,'eski','Eski','user',NULL);""")
+        old.close()
+        code = "from app import db; print(db.one('SELECT profile,name FROM users')['name'], db.one('SELECT COALESCE(SUM(pts),0) n FROM events')['n'])"
+        out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ, "DATA_DIR": tmp, "PYTHONIOENCODING": "utf-8"},
+                             capture_output=True, text=True)
+        ok("eski baza yangilanadi", out.stdout.strip() == "Eski 0" or print(out.stderr[-600:]))
+
+
 async def main():
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "DATA_DIR": tmp, "PORT": str(PORT), "HOST": "127.0.0.1", "INSECURE_HTTP": "1",
@@ -207,6 +298,8 @@ async def main():
                     except OSError:
                         time.sleep(0.1)
                 http()
+                migration()
+                scores()
                 await access()
                 await team()
                 await load()

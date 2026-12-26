@@ -11,7 +11,7 @@ import uuid
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from . import db
+from . import db, scoring
 from .missions import MISSIONS
 from .security import current_user, parse_json, same_host, to_int
 
@@ -21,6 +21,8 @@ MAX_TEAM = 4
 PHRASES = 6
 INVITE_SECONDS = 120
 RECONNECT_SECONDS = 20
+TICK = 0.05
+FIELD = (430.0, -186.0)  # stadion markazi
 
 
 class Client:
@@ -32,7 +34,7 @@ class Client:
     def send(self, message: dict) -> None:
         if self.code is not None:
             return
-        if message["t"] == "p" and self.queue.qsize() > 60:
+        if message["t"] in ("p", "ball") and self.queue.qsize() > 60:
             return  # sekin internet: eski joylashuvlarni tashlab ketamiz
         try:
             self.queue.put_nowait(message)
@@ -57,6 +59,8 @@ class Member:
         self.uid, self.name = uid, name
         self.pos = None  # [x, z, burilish, tezlik, haydayotgan mashina | -1, o'tirgan mashina | -1]
         self.gone = None  # aloqa uzilganda chiqarib yuborish taymeri
+        self.lap = 0  # poygada o'tilgan nuqtalar
+        self.look = {}
 
     def near(self, q, distance: float) -> bool:
         return self.pos is not None and math.hypot(self.pos[0] - q[0], self.pos[1] - q[1]) < distance
@@ -67,6 +71,7 @@ class Game:
         self.key, self.mission, self.step = key, MISSIONS[key], 0
         self.end = time.monotonic() + self.mission["time"] + 3
         self.got, self.sent = set(), 0.0
+        self.ball, self.score, self.finished = [*FIELD, 0.0, 0.0], [0, 0], []
 
     @property
     def current(self) -> dict:
@@ -102,7 +107,11 @@ class Hub:
 
     def info(self, room: Room) -> None:
         self.say(room, {"t": "room", "id": room.id, "mis": room.game.key if room.game else None,
-                        "m": [{"id": m.uid, "name": m.name} for m in room.members.values()]})
+                        "m": [{"id": m.uid, "name": m.name, "look": m.look} for m in room.members.values()]})
+
+    def award(self, uid: int, names: list) -> None:
+        if names:
+            self.send(uid, {"t": "award", "names": names})
 
     @staticmethod
     def friend_ids(uid: int):
@@ -116,7 +125,10 @@ class Hub:
     # --- jamoa
     @staticmethod
     def join(room: Room, uid: int) -> None:
-        room.members[uid] = Member(uid, db.one("SELECT name FROM users WHERE id=?", uid)["name"])
+        user = db.one("SELECT name,profile FROM users WHERE id=?", uid)
+        room.members[uid] = Member(uid, user["name"])
+        if user["profile"]:
+            room.members[uid].look = json.loads(user["profile"])["wear"]
 
     def leave(self, uid: int) -> None:
         room = self.room_of(uid)
@@ -151,10 +163,13 @@ class Hub:
         room.game = Game(key)
         mission = room.game.mission
         for i, m in enumerate(room.members.values()):
-            m.pos = None
+            m.pos, m.lap = None, 0
             x, z = mission["start"]
-            self.send(m.uid, {"t": "begin", "name": mission["name"], "sp": [x + i % 2 * 1.5, z + i // 2 * 1.5],
-                              "car": mission.get("car"), "night": mission.get("night", False)})
+            cars = mission.get("cars")
+            self.send(m.uid, {"t": "begin", "name": mission["name"], "car": mission.get("car"),
+                              "sp": mission["places"][i] if "places" in mission else [x + i % 2 * 1.5, z + i // 2 * 1.5],
+                              "night": mission.get("night", False), "cars": cars, "drive": cars[i][0] if cars else None,
+                              "ball": mission["steps"][0]["k"] == "goal"})
         self.push(room)
 
     def push(self, room: Room) -> None:
@@ -179,8 +194,83 @@ class Hub:
                 driver = next((x for x in team if x.pos and x.pos[4] >= 0), None)
                 if driver:
                     target = driver.pos[:2]
+            elif step["k"] == "goal":
+                side = j % 2
+                text = (f"{'G‘arbdagi' if side else 'Sharqdagi'} darvozaga ur! "
+                        f"Sizlar {game.score[side]}, raqib {game.score[1 - side]}")
+                target = game.ball[:2]
+            elif step["k"] == "race":
+                place = 1 + sum(self.race_key(x, step) > self.race_key(m, step) for x in team if x is not m)
+                if m in game.finished:
+                    text, target = f"Finish! {game.finished.index(m) + 1}-o‘rin. Qolganlarni kut.", None
+                else:
+                    text, target = f"Nuqta {m.lap + 1}/{len(step['R'])}, {place}-o‘rindasan", step["R"][m.lap]
             self.send(m.uid, {"t": "mis", "name": game.mission["name"], "i": game.step + 1,
                               "n": len(game.mission["steps"]), "txt": text, "q": target, "left": left, "items": items})
+
+    @staticmethod
+    def race_key(m: Member, step: dict) -> tuple:
+        if m.lap >= len(step["R"]) or m.pos is None:
+            return m.lap, 0.0
+        q = step["R"][m.lap]
+        return m.lap, -math.hypot(m.pos[0] - q[0], m.pos[1] - q[1])
+
+    def race(self, room: Room) -> None:
+        game, step = room.game, room.game.current
+        for m in room.members.values():
+            if m not in game.finished and m.pos and m.pos[4] >= 0 and m.near(step["R"][m.lap], 9):
+                m.lap += 1
+                if m.lap == len(step["R"]):
+                    game.finished.append(m)
+                    if len(game.finished) == 1:
+                        game.end = min(game.end, time.monotonic() + 20)
+                    self.say(room, {"t": "note", "m": f"{m.name}: {len(game.finished)}-o‘rin!"})
+                self.push(room)
+        if len(game.finished) == len(room.members):
+            self.win(room, game.finished[:1])
+
+    def football(self, room: Room, dt: float) -> None:
+        """To'p harakatini server hisoblaydi, shunda hamma bir xil o'yinni ko'radi."""
+        game, team = room.game, list(room.members.values())
+        x, z, vx, vz = game.ball
+        for m in team:
+            if not m.pos or m.pos[4] >= 0 or m.pos[5] >= 0:
+                continue
+            dx, dz = x - m.pos[0], z - m.pos[1]
+            d = math.hypot(dx, dz)
+            if d < 1.15:
+                power = min(abs(m.pos[3]), 8) * 1.7 + 2.5
+                vx, vz = (dx / d * power, dz / d * power) if d > 1e-6 else (power, 0.0)
+        x, z = x + vx * dt, z + vz * dt
+        drag = math.exp(-dt * 0.75)
+        vx, vz = vx * drag, vz * drag
+        fx, fz = x - FIELD[0], z - FIELD[1]
+        if abs(fx) > 26 and abs(fz) < 3.9:
+            side = 0 if fx > 0 else 1
+            game.score[side] += 1
+            game.ball = [*FIELD, 0.0, 0.0]
+            self.say(room, {"t": "gol", "s": game.score})
+            if game.score[side] >= 3:
+                return self.win(room, team[side::2])
+            return self.push(room)
+        if abs(fx) > 26:
+            x, vx = FIELD[0] + math.copysign(26, fx), -vx * 0.6
+        if abs(fz) > 15:
+            z, vz = FIELD[1] + math.copysign(15, fz), -vz * 0.6
+        game.ball = [x, z, vx, vz]
+        self.say(room, {"t": "ball", "b": [round(v, 2) for v in game.ball]})
+
+    def time_up(self, room: Room) -> None:
+        game, team = room.game, list(room.members.values())
+        if game.current["k"] == "race" and game.finished:
+            return self.win(room, game.finished[:1])
+        if game.current["k"] == "goal" and game.score[0] != game.score[1]:
+            return self.win(room, team[0 if game.score[0] > game.score[1] else 1::2])
+        draw = game.current["k"] == "goal"
+        room.game = None
+        self.say(room, {"t": "end", "ok": False,
+                        "why": "Vaqt tugadi: durang!" if draw else "Vaqt tugadi. Yana urinib ko‘ringlar!"})
+        self.info(room)
 
     def step_done(self, room: Room) -> bool:
         game, team = room.game, list(room.members.values())
@@ -205,26 +295,35 @@ class Hub:
             return together
         return together and driver.near(step["q"], 9) and abs(driver.pos[3]) < 3
 
-    def win(self, room: Room) -> None:
-        mission, cid, t = room.game.mission, f"co-{uuid.uuid4()}", db.now()
+    def win(self, room: Room, winners=None) -> None:
+        """winners berilmasa, hamma yutgan hisoblanadi (hamkorlik missiyasi)."""
+        mission, cid = room.game.mission, f"co-{uuid.uuid4()}"
         room.game = None
         for m in list(room.members.values()):
             data = {"name": mission["name"], "with": [x.name for x in room.members.values() if x is not m]}
-            db.run("INSERT OR IGNORE INTO events VALUES(?,?,?,?,?)", m.uid, cid, t, "mission",
-                   json.dumps(data, ensure_ascii=False))
-            self.send(m.uid, {"t": "end", "ok": True, "name": mission["name"], "pay": mission["pay"]})
+            won = winners is None or m in winners
+            if winners is not None:
+                data["win"] = won
+            scoring.record(m.uid, cid, "mission", data, coop=True)
+            self.send(m.uid, {"t": "end", "ok": True, "name": mission["name"], "win": won, "duel": winners is not None,
+                              "pay": mission["pay"] if won else mission["consolation"]})
+            self.award(m.uid, scoring.new_awards(m.uid))
         self.info(room)
 
-    def tick(self) -> None:
+    def tick(self, dt: float, slow: bool) -> None:
         for room in list(self.rooms.values()):
             game = room.game
             if not game:
                 continue
             t = time.monotonic()
             if t > game.end:
-                room.game = None
-                self.say(room, {"t": "end", "ok": False, "why": "Vaqt tugadi. Yana urinib ko‘ringlar!"})
-                self.info(room)
+                self.time_up(room)
+            elif game.current["k"] in ("goal", "race"):
+                if t - game.sent > 0.9:
+                    self.push(room)
+                self.football(room, dt) if game.current["k"] == "goal" else slow and self.race(room)
+            elif not slow:
+                continue
             elif self.step_done(room):
                 game.step += 1
                 if game.step >= len(game.mission["steps"]):
@@ -236,11 +335,13 @@ class Hub:
                 self.push(room)
 
     async def loop(self) -> None:
+        count, last = 0, time.monotonic()
         while True:
-            await asyncio.sleep(0.15)
+            await asyncio.sleep(TICK)
+            t = time.monotonic()
+            dt, last, count = min(t - last, 0.2), t, count + 1
             try:
-                self.tick()
-                t = time.monotonic()
+                self.tick(dt, count % 3 == 0)
                 for key in [k for k, at in self.invites.items() if t - at > INVITE_SECONDS]:
                     del self.invites[key]
             except Exception:
@@ -274,6 +375,11 @@ class Hub:
             room.game = None
             self.say(room, {"t": "end", "ok": False, "why": "Missiya to‘xtatildi."})
             self.info(room)
+        elif kind == "look":
+            user = db.one("SELECT profile FROM users WHERE id=?", uid)
+            if room and user and user["profile"]:
+                room.members[uid].look = json.loads(user["profile"])["wear"]
+                self.info(room)
         elif kind == "say" and room and type(msg.get("i")) is int and 0 <= msg["i"] < PHRASES:
             self.say(room, {"t": "say", "id": uid, "i": msg["i"]})
 

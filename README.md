@@ -1,4 +1,4 @@
-# Talaba: Andijon
+# ASTI CITY GAME
 
 Brauzerda o‘ynaladigan 3D o‘yin. Server Python’da (FastAPI, WebSocket, SQLite). `static/` ichidagi 3D qism JavaScript’da, chunki u talabaning brauzerida ishlaydi.
 
@@ -29,6 +29,30 @@ O‘yin: http://localhost:3000, admin panel: http://localhost:3000/admin. Admin 
 
 Docker: `docker build -t talaba .`, so‘ng `docker run -d -p 127.0.0.1:3000:3000 -v talaba-data:/data --env-file .env -e HOST=0.0.0.0 talaba`
 
+## Yangilash
+
+```
+cd /opt/talaba-andijon && sudo -u talaba git pull && sudo systemctl restart talaba
+```
+
+Baza ustunlari o‘zi yangilanadi. Oldin zaxira nusxa oling. Yangilanishgacha bajarilgan natijalarga ochko berilmaydi, reyting noldan boshlanadi.
+
+## Ochkolar
+
+| Natija | Ochko | 24 soatda ko‘pi bilan |
+|---|---|---|
+| Yakka missiya | 20 (faqat birinchi marta) | har biri bir marta |
+| O‘quv kuni | 10 | 10 ta |
+| O‘quv haftasi | hafta bali (0–100) | 2 ta |
+| Sessiya | balning yarmi (0–50) | 2 ta |
+| Do‘stlar bilan missiya | 15, futbol yoki poygada yutsa 20 | 10 ta |
+
+Guruh va fakultet ochkosi eng yaxshi 10 a’zosining yig‘indisi. Yakka natijalar brauzerdan keladi: chegaralar soxtalashtirishni cheklaydi, lekin butunlay yo‘qotmaydi. Sovrinli tanlov o‘tkazsangiz, g‘oliblarni admin panelda tekshiring.
+
+## Telefonda
+
+O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq ekran yonboshga qulflanadi, iPhone’da telefonni qo‘lda burish kerak.
+
 ## Fayllar
 
 | Fayl | Vazifasi |
@@ -36,9 +60,12 @@ Docker: `docker build -t talaba .`, so‘ng `docker run -d -p 127.0.0.1:3000:300
 | `app/main.py` | Hisoblar, natijalar, admin API, sahifalar |
 | `app/coop.py` | Jamoa, birga o‘ynash, missiya hisobi (WebSocket) |
 | `app/missions.py` | Hamkorlik missiyalari ro‘yxati |
+| `app/scoring.py` | Ochkolar, kunlik chegaralar, reyting, yutuqlar, qahramon profili |
 | `app/friends.py` | Do‘stlik so‘rovlari |
 | `app/security.py`, `app/db.py`, `app/config.py` | Parol va sessiya, baza, sozlamalar |
 | `static/day.js` | Talaba hayoti: dars jadvali, savollar, voqealar |
+| `static/shop.js` | Do‘kon: kiyim, sumka, mashina va narxlar |
+| `static/panels.js` | Menyu, reyting, yutuqlar, grafika, telefonda yonbosh ekran |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/talaba.db` | Baza. Zaxira: `sqlite3 data/talaba.db ".backup nusxa.db"` |
 

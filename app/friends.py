@@ -1,7 +1,7 @@
 """Do'stlik so'rovlari (HTTP)."""
 from fastapi import APIRouter, Request
 
-from . import db
+from . import db, scoring
 from .coop import hub
 from .security import ApiError, limit, read_body, require_user, to_int
 
@@ -92,6 +92,8 @@ async def answer(request: Request):
     db.run("UPDATE friends SET st=? WHERE a=? AND b=?", 1 if ok else 2, asker, me["id"])
     if ok:
         hub.send(asker, {"t": "friends", "ok": me["name"]})
+        for uid in (asker, me["id"]):
+            hub.award(uid, scoring.new_awards(uid))
     return listing(me["id"])
 
 

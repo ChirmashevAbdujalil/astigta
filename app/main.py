@@ -1,4 +1,4 @@
-"""Talaba: Andijon — o'yin serveri (FastAPI)."""
+"""ASTI CITY GAME — o'yin serveri (FastAPI)."""
 import asyncio
 import json
 import logging
@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.staticfiles import StaticFiles
 
-from . import config, coop, db, friends
+from . import config, coop, db, friends, scoring
 from .coop import hub
 from .security import (DUMMY_HASH, ApiError, check_password, check_password_sync, cleanup, clean_password, clean_text,
                        client_ip, close_session, current_user, hash_password, hash_password_sync, limit, open_session,
@@ -60,7 +60,7 @@ async def lifespan(_app):
         task.cancel()
 
 
-app = FastAPI(title="Talaba: Andijon", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+app = FastAPI(title="ASTI CITY GAME", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
@@ -94,7 +94,8 @@ async def server_error(_request, _e):
 # ---------------------------------------------------------------- hisob
 def public(user) -> dict:
     return {"id": user["id"], "name": user["name"], "login": user["login"], "role": user["role"],
-            "grp": user["grp"], "save": json.loads(user["save"]) if user["save"] else None}
+            "grp": user["grp"], "save": json.loads(user["save"]) if user["save"] else None,
+            "profile": json.loads(user["profile"]) if user["profile"] else None}
 
 
 @app.post("/api/register")
@@ -167,19 +168,37 @@ async def sync(request: Request):
             if not isinstance(item, dict) or not isinstance(item.get("d"), dict):
                 continue
             cid, kind, data = item.get("id"), item.get("k"), json.dumps(item["d"])
-            if not isinstance(cid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,40}", cid) or len(data) > 8000:
+            if not isinstance(cid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{8,40}", cid) or len(data) > 8000 \
+                    or cid.startswith("co-"):  # "co-" faqat serverning o'zi yozadigan jamoa natijalari
                 continue
             if kind == "save":
                 db.run("UPDATE users SET save=? WHERE id=?", data, user["id"])
-            elif kind in ("day", "week", "mission"):
-                db.run("INSERT OR IGNORE INTO events VALUES(?,?,?,?,?)", user["id"], cid, t, kind, data)
+            elif kind == "profile":
+                profile = scoring.clean_profile(item["d"])
+                if profile:
+                    db.run("UPDATE users SET profile=? WHERE id=?", json.dumps(profile), user["id"])
+            elif kind in ("day", "week", "mission", "exam"):
+                scoring.record(user["id"], cid, kind, item["d"])
         seconds = int(max(0, min(play, 120, (t - user["ping"]) / 1000 + 5)))
         db.run("UPDATE users SET seen=?,ping=?,play=play+? WHERE id=?", t, t, seconds, user["id"])
-    return {}
+        fresh = scoring.new_awards(user["id"]) if items and user["role"] == "user" else []
+    return {"awards": fresh}
+
+
+@app.get("/api/rating")
+async def rating(request: Request):
+    user = require_user(request)
+    return scoring.rating(user["id"], "week" if request.query_params.get("period") == "week" else "all")
+
+
+@app.get("/api/awards")
+async def awards(request: Request):
+    return scoring.awards(require_user(request)["id"])
 
 
 # ---------------------------------------------------------------- admin
-LIST = """SELECT u.id,u.login,u.name,u.faculty,u.grp,u.course,u.phone,u.created,u.seen,u.play,u.save,
+LIST = """SELECT u.id,u.login,u.name,u.faculty,u.grp,u.course,u.phone,u.created,u.seen,u.play,u.save,u.profile,
+ (SELECT COALESCE(SUM(pts),0) FROM events e WHERE e.uid=u.id) points,
  (SELECT COUNT(*) FROM events e WHERE e.uid=u.id AND kind='day') days,
  (SELECT COUNT(*) FROM events e WHERE e.uid=u.id AND kind='week') weeks,
  (SELECT COUNT(DISTINCT json_extract(data,'$.name')) FROM events e WHERE e.uid=u.id AND kind='mission') missions,
@@ -189,7 +208,8 @@ LIST = """SELECT u.id,u.login,u.name,u.faculty,u.grp,u.course,u.phone,u.created,
 
 def unpack(row) -> dict:
     return {**row, "save": json.loads(row["save"]) if row["save"] else None,
-            "last": json.loads(row["last"]) if row["last"] else None}
+            "last": json.loads(row["last"]) if row["last"] else None,
+            "profile": json.loads(row["profile"]) if row["profile"] else None}
 
 
 def find_student(value):
@@ -212,6 +232,7 @@ async def admin_user(request: Request):
     events = db.rows("SELECT at,kind,data FROM events WHERE uid=? ORDER BY at DESC,rowid DESC LIMIT 500", uid)
     return {**unpack(db.one(LIST + " AND u.id=?", uid)),
             "friends": [f["name"] for f in friends.listing(uid)["friends"]],
+            "awards": [f'{a["icon"]} {a["name"]}' for a in scoring.awards(uid) if a["at"]],
             "events": [{**e, "data": json.loads(e["data"])} for e in events]}
 
 

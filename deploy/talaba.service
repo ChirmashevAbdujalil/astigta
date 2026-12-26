@@ -1,6 +1,6 @@
 # /etc/systemd/system/talaba.service
 [Unit]
-Description=Talaba: Andijon
+Description=ASTI CITY GAME
 After=network.target
 
 [Service]

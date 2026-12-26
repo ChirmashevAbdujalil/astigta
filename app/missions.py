@@ -3,6 +3,7 @@
 Qadam turlari (k):
   all   — hamma q nuqtada birga turadi      split — har bir Q nuqtada bittadan odam turadi
   one   — w-o'yinchi q ga yuguradi (navbat) get   — P nuqtalardagi narsalar yig'iladi
+  goal  — futbol, ikki jamoa                 race  — har kim o'z mashinasida, R nuqtalar bo'ylab
   board — hamma bitta mashinaga o'tiradi    ride  — o'sha mashinada q ga boriladi
 Koordinatalar: x — sharq, z — janub, metrda. Yangi kampus markazi x=430.
 """
@@ -16,7 +17,24 @@ def _all(q, text):
     return {"k": "all", "q": q, "t": text}
 
 
+RING = [n(60, 33), n(129, 30), n(129, -90), n(129, -214), n(0, -218), n(-129, -214), n(-129, -90), n(-129, 30),
+        n(-12, 33)]
+
 MISSIONS = {
+    "futbol": {
+        "name": "Do‘stlar futboli", "info": "Ikki jamoa, 3 ta golgacha. 1 ga 1 yoki 2 ga 2",
+        "time": 180, "pay": 90000, "consolation": 40000, "start": n(0, -186),
+        # maydonda o'yinchilar o'z yarmida boshlaydi: juft raqamlilar g'arbda
+        "places": [n(-8, -188), n(8, -184), n(-14, -182), n(14, -190)],
+        "steps": [{"k": "goal", "t": ""}],
+    },
+    "poyga": {
+        "name": "Do‘stlar poygasi", "info": "Har kim o‘z mashinasida, kampus halqasi bo‘ylab",
+        "time": 140, "pay": 120000, "consolation": 40000, "start": n(-14, 30),
+        # [mashina raqami (game.js dagi cars), x, z, burilish]
+        "cars": [[0, *n(-14, 30.8), 1.5708], [8, *n(-14, 35), 1.5708], [11, *n(-21, 30.8), 1.5708], [12, *n(-21, 35), 1.5708]],
+        "steps": [{"k": "race", "R": RING, "t": ""}],
+    },
     "dars": {
         "name": "Birga darsga", "info": "Hamma belgida birga tursa, keyingisi ochiladi",
         "time": 90, "pay": 60000, "start": [2, 51.5],

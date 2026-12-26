@@ -26,12 +26,19 @@ CREATE TABLE IF NOT EXISTS friends(
   a INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   b INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   st INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY(a, b), CHECK(a <> b));
+CREATE TABLE IF NOT EXISTS awards(
+  uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, id TEXT NOT NULL,
+  at INTEGER NOT NULL, PRIMARY KEY(uid, id));
 """
 
 DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
 conn = sqlite3.connect(str(DATA_DIR / "talaba.db"), isolation_level=None, check_same_thread=False)
 conn.row_factory = sqlite3.Row
 conn.executescript(SCHEMA)
+# Eski bazaga keyin qo'shilgan ustunlar
+for table, column in (("users", "profile TEXT"), ("events", "pts INTEGER NOT NULL DEFAULT 0")):
+    if column.split()[0] not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
 
 
 def now() -> int:
