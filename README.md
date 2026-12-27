@@ -26,6 +26,10 @@ O‘rnatishda ham, yangilashda ham bitta buyruq: `python manage.py tayyorla`. U 
 
 Shart: o‘yindagi ism, jins, login, parol, rozilik. Ixtiyoriy: hudud, jamoa (maktab, institut, mahalla), email. Email faqat parolni tiklash uchun va `.env` da pochta sozlansa ishlaydi. Boshqa o‘yinchilarga ism, jamoa va ochko ko‘rinadi; login, email va jins ko‘rsatilmaydi.
 
+## Xaritadan istalgan joyga
+
+Xaritada (M) joy yoki ko‘cha nomini qidiring yoki xaritaning o‘zini bosing. Tanlangan joyga yo‘l chizig‘i, taksi yoki 50 000 so‘mga bir zumda o‘sha yerda paydo bo‘lish mumkin. Narx: `static/game.js` dagi `PAYDO`. Missiya, ish va o‘quv kuni paytida ishlamaydi.
+
 ## Ochkolar
 
 | Natija | Ochko | 24 soatda ko‘pi bilan |

@@ -168,6 +168,9 @@ road(x,z,ok=r=>r.k<=8,far=1){if(!RD)return null;const D=(far+1)*50,q=v=>clamp(Ma
 if(bg<0)return null;const ax=RD.X[bg-1],az=RD.Z[bg-1],dx=RD.X[bg]-ax,dz=RD.Z[bg]-az,n=Math.hypot(dx,dz)||1;return{r:R(RD.own[bg]),s:RD.S[bg-1]+n*bt,x:ax+dx*bt,z:az+dz*bt,d:bd,dx:dx/n,dz:dz/n}},
 point(r,s){const S=r.s;let j=1;while(j<S.length-1&&S[j]<s)j++;const a=(s-S[j-1])/((S[j]-S[j-1])||1),p=r.p,dx=p[j*2]-p[j*2-2],dz=p[j*2+1]-p[j*2-1],l=Math.hypot(dx,dz)||1;return[p[j*2-2]+dx*a,p[j*2-1]+dz*a,dx/l,dz/l]},
 street(x,z){const q=city.road(x,z,r=>r.k<=8&&r.n);return q&&q.d<q.r.w+16?q.r.n:''},
+// ko'cha nomi bo'yicha qidiruv: bir xil nomli ko'chalar 3 km dan uzoq bo'lsa alohida natija. mos(nom) — solishtirish
+streets(mos,cap=60){if(!RD)return[];const ok=new Set;names.forEach((n,i)=>n&&mos(n)&&ok.add(i));if(!ok.size)return[];const by=new Map;let n=0;for(let i=0;i<RD.m;i++){if(!ok.has(RD.name[i])||RD.kind[i]>8)continue;const g=RD.off[i]+RD.off[i+1]>>1,x=RD.X[g],z=RD.Z[g];let L=by.get(RD.name[i]);if(!L)by.set(RD.name[i],L=[]);let c=L.find(c=>Math.hypot(c.x-x,c.z-z)<3000);if(!c){if(n>=cap)continue;n++;L.push(c={x,z,i,L:0})}if(RD.L[i]>c.L){c.L=RD.L[i];c.i=i}}
+const out=[];for(const L of by.values())for(const c of L){const r=R(c.i),[x,z,dx,dz]=city.point(r,r.L/2),o=r.w+1.3;out.push({t:r.n,g:'Ko‘cha',at:[x,z],go:[x-dz*o,z+dx*o],in:city.town(x,z)?.in??''})}return out},
 // eng yaqin shahar yoki qishloq
 town(x,z){let b=null,d=2600;for(const p of TOWNS){const e=Math.hypot(p.c[0]-x,p.c[1]-z)*(p.g=='Shahar'?.6:1);if(e<d){d=e;b=p}}return b},
 // tasodifiy yo'l nuqtasi, o'yinchidan a..b metr narida
