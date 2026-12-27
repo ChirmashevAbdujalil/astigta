@@ -31,7 +31,7 @@ if(!inside){scene.fog.color.copy(sk.uHor.value);{const v=[360,540,880][level]*(n
 function env(){const k=+night;if(!envs[k]){pm??=new T.PMREMGenerator(R);const c=sk.uC.value;sk.uEnv.value=1;envs[k]=pm.fromScene(envS,0,.1,100).texture;sk.uEnv.value=0;sk.uC.value=c}scene.environment=envs[k];scene.environmentIntensity=night?.7:.9}
 // ---- maysa: kamera atrofida, faqat yashil yer ustida
 const box=[-150,-240,590,125];let mask=null,grass=[];
-function makeMask(){const w=box[2]-box[0],h=box[3]-box[1],c=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,1,300);c.position.set((box[0]+box[2])/2,200,(box[1]+box[3])/2);c.up.set(0,0,-1);c.lookAt(c.position.x,0,c.position.z);c.updateMatrixWorld();
+function makeMask(){scene.position.set(0,0,0);const w=box[2]-box[0],h=box[3]-box[1],c=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,1,300);c.position.set((box[0]+box[2])/2,200,(box[1]+box[3])/2);c.up.set(0,0,-1);c.lookAt(c.position.x,0,c.position.z);c.updateMatrixWorld();
 mask=new T.WebGLRenderTarget(2048,1010,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false});
 const m=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,vertexShader:`varying vec3 vC,vP;varying float vU;void main(){vec4 p=vec4(position,1.);vec3 n=normal;
 #ifdef USE_INSTANCING
@@ -71,7 +71,9 @@ return{dome,light,get dir(){return dir},
 setNight(n){night=n;light(0);env()},inside(v){inside=v;dome.visible=!v},
 quality(q){level=q;U.uQ.value=+(q>0);if(q<2)drop();scene.environment=null;env();gLast=0;if(q>0){if(!mask)makeMask();if(!grass[q])grass[q]=q>1?makeGrass(20000,44,.19,.015,7):makeGrass(3500,28,.18,.02,4)}grass.forEach((g,i)=>g&&(g.visible=i==q&&!inside))},
 tick(dt,p,mins){const gl=level>1?.36:1;if(gl!=gLast){gLast=gl;nightOnly.forEach(o=>{if(o.isSprite)o.material.opacity=gl})}U.uT.value+=dt;light(mins);dome.position.set(cam.position.x,0,cam.position.z);grass.forEach((g,i)=>{if(g){g.visible=i==level&&!inside;g.u.uP.value.set(cam.position.x*.35+p.x*.65,0,cam.position.z*.35+p.z*.65)}})},
-render(){if(level<2){R.setRenderTarget(null);R.render(scene,cam);return}alloc();R.setRenderTarget(rt);R.render(scene,cam);const info={...R.info.render},D=rt.depthTexture;NF.value.set(cam.near,cam.far);const f=Math.tan(cam.fov*Math.PI/360);
+// uzoqdagi joylarda videokarta hisobi aniq qolishi uchun butun sahna kamera atrofiga suriladi
+render(){const c=cam.position,o=scene.position,near=Math.abs(c.x)<3000&&Math.abs(c.z)<3000;if(near)o.set(0,0,0);else if(Math.abs(c.x+o.x)>1500||Math.abs(c.z+o.z)>1500)o.set(-Math.round(c.x/1000)*1000,0,-Math.round(c.z/1000)*1000);const x=c.x,z=c.z;c.x+=o.x;c.z+=o.z;this.frame();c.x=x;c.z=z},
+frame(){if(level<2){R.setRenderTarget(null);R.render(scene,cam);return}alloc();R.setRenderTarget(rt);R.render(scene,cam);const info={...R.info.render},D=rt.depthTexture;NF.value.set(cam.near,cam.far);const f=Math.tan(cam.fov*Math.PI/360);
 aoM.uniforms.tD.value=D;aoM.uniforms.uF.value.set(f*cam.aspect,f);aoM.uniforms.uPx.value.set(1/pw,1/ph);pass(aoM,ao);
 let src=rt.texture,w=pw,h=ph;bl.forEach((b,i)=>{dn.uniforms.t.value=src;dn.uniforms.uPx.value.set(.75/w,.75/h);dn.uniforms.uTh.value=i?0:night?.75:1.35;pass(dn,b);src=b.texture;w=b.width;h=b.height});
 for(let i=bl.length-1;i;i--){up.uniforms.t.value=bl[i].texture;up.uniforms.uPx.value.set(1/bl[i].width,1/bl[i].height);pass(up,bl[i-1],false)}

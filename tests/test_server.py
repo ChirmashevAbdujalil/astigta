@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -168,11 +169,25 @@ async def team():
 
 
 def city_files():
-    # shahar fayllari: bor, butun va keshlanadi
-    with urllib.request.urlopen(URL + "/city/shahar.bin", timeout=20) as x:
-        data, keep = x.read(), x.headers["cache-control"]
-    _, houses, roads, points, spots, _ = (int.from_bytes(data[i:i + 4], "little") for i in range(0, 24, 4))
-    ok("shahar ma'lumoti butun", len(data) == 24 + houses * 14 + roads * 6 + points * 4 + spots * 6 and houses > 100000 and "max-age" in keep)
+    # viloyat fayllari: bor, butun va keshlanadi
+    def get(path):
+        with urllib.request.urlopen(URL + "/city/" + path, timeout=20) as x:
+            return x.read(), x.headers["cache-control"]
+    data, keep = get("yollar.bin")
+    _, roads, points, nodes = (int.from_bytes(data[i:i + 4], "little") for i in range(0, 16, 4))
+    ok("ko'chalar grafigi butun", len(data) == 16 + roads * 18 + points * 4 and roads > 90000 and nodes > 50000 and "max-age" in keep)
+    info = json.loads(get("viloyat.json")[0])
+    ok("16 tuman va joylar bor", len(info["tumanlar"]) == 16 and len(info["joylar"]) > 1500 and len(info["chegara"]) > 500)
+    ok("shaxsiy uylar yozilmagan", not [p[0] for p in info["joylar"] if re.search(r"xon[ao]don|ovich\b|ovna\b", p[0], re.I)])
+    folder = Path(__file__).resolve().parent.parent / "static" / "city" / "b"
+    wrong, houses = [], 0
+    for c, _ in info["bolaklar"]:
+        data = (folder / f"{c}.bin").read_bytes()
+        n, trees, ponds, corners = (int.from_bytes(data[i:i + 4], "little") for i in range(0, 16, 4))
+        houses += n
+        if data[16 + n * 14 + trees * 6 + ponds * 2 + corners * 4:][:4] != b"RIFF":
+            wrong.append(c)
+    ok("hamma bo'laklar butun", not wrong and houses > 1000000 and get(f"b/{info['bolaklar'][0][0]}.bin")[0][:4])
 
 
 async def city():

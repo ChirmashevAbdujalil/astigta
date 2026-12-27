@@ -1,14 +1,21 @@
-"""Andijon shahrini (static/city/) OpenStreetMap ma'lumotidan yasaydi. O'yinni ishga tushirish uchun kerak emas.
+"""Andijon viloyatini (static/city/) OpenStreetMap ma'lumotidan yasaydi. O'yinni ishga tushirish uchun kerak emas.
 
-Manba: Overture Maps (https://overturemaps.org) ochiq bazasining OpenStreetMap'dan olingan qismi.
-Litsenziya: ODbL, xaritada "© OpenStreetMap" yozuvi turishi shart.
+Manba: Overture Maps (https://overturemaps.org) ochiq bazasi. Yo'llar, joylar, suv, chegaralar: OpenStreetMap.
+Binolar: OpenStreetMap, u yerda chizilmagan qishloq uylari esa Microsoft ML Buildings (sun'iy yo'ldosh suratidan).
+Litsenziya: ikkalasi ham ODbL, xaritada "© OpenStreetMap" yozuvi turishi shart.
 
 Ishlatish:
   pip install numpy pillow shapely pyarrow
-  python tools/city.py yukla RAW          # xom ma'lumotni RAW papkasiga oladi (bir marta)
+  python tools/city.py yukla RAW          # xom ma'lumotni RAW papkasiga oladi (bir marta, ~200 MB)
   python tools/city.py yasa RAW static/city
 
-O'yin koordinatasi: markaz — institutning eski bosh binosi. Shahar Bobur shoh ko'chasi o'yindagi yo'l
+Natija:
+  yollar.bin    butun viloyat ko'chalari grafigi (bir marta yuklanadi)
+  viloyat.json  nomlar, joylar, chegara, bo'laklar ro'yxati
+  b/N.bin       2,5 km li bo'lak: binolar, daraxtlar, suv, yer rangi (o'yinchi yaqinlashganda yuklanadi)
+  x/N.webp      viloyat xaritasi rasmi, xarita.webp — shahar xaritasi
+
+O'yin koordinatasi: markaz — institutning eski bosh binosi. Hudud Bobur shoh ko'chasi o'yindagi yo'l
 bilan ustma-ust tushishi uchun buriladi, shuning uchun o'yindagi shimol haqiqiy shimol-sharqqa to'g'ri keladi.
 """
 import json
@@ -23,13 +30,15 @@ import numpy as np
 import shapely
 from shapely import STRtree
 
-LAT, LON, RADIUS = 40.773954, 72.337124, 5000
+LAT, LON = 40.773954, 72.337124
+BOX = (71.49, 40.40, 73.22, 41.07)  # viloyat atrofi: uzunlik va kenglik
+HALF_MAP, CHUNK, TOWN = 60000, 2500, 5000  # xarita yarmi, bo'lak tomoni, shahar radiusi (metr)
 TURN, SHIFT = math.radians(47.2), -8.0
 KX, KY = 111320 * math.cos(math.radians(LAT)), 111050
 # Overture eski nashrlarni o'chirib turadi: yuklanmasa, docs.overturemaps.org dan oxirgi nashr sanasini qo'ying
 RELEASE = "overturemaps-us-west-2/release/2026-12-16.0/"
 KINDS = {"building": "buildings", "segment": "transportation", "water": "base", "land": "base",
-         "land_use": "base", "infrastructure": "base"}
+         "land_use": "base", "infrastructure": "base", "division": "divisions", "division_area": "divisions"}
 STRIP = (-215, 42, 585, 81)
 # O'yinda qo'lda yasalgan joylar: bu yerdan OSM binolari va yo'llari olib tashlanadi
 ZONES = shapely.union_all([shapely.box(-135, -75, 135, 104), shapely.box(284, -232, 577, 50), shapely.box(*STRIP)])
@@ -56,11 +65,10 @@ def fetch(raw):
         opts["tls_ca_file_path"] = os.environ["SSL_CERT_FILE"]
     s3 = fs.S3FileSystem(**opts)
     os.makedirs(raw, exist_ok=True)
-    dy, dx = 5300 / KY, 5300 / KX
     for kind, theme in KINDS.items():
         d = ds.dataset(f"{RELEASE}theme={theme}/type={kind}/", filesystem=s3, format="parquet")
-        box = (pc.field("bbox", "xmin") < LON + dx) & (pc.field("bbox", "xmax") > LON - dx) & \
-              (pc.field("bbox", "ymin") < LAT + dy) & (pc.field("bbox", "ymax") > LAT - dy)
+        box = (pc.field("bbox", "xmin") < BOX[2]) & (pc.field("bbox", "xmax") > BOX[0]) & \
+              (pc.field("bbox", "ymin") < BOX[3]) & (pc.field("bbox", "ymax") > BOX[1])
         table = d.to_table(filter=box)
         pq.write_table(table, f"{raw}/{kind}.parquet")
         print(kind, table.num_rows)
@@ -72,12 +80,24 @@ def to_game(a):
     return np.stack([x * c - y * s, -(x * s + y * c) + SHIFT], 1)
 
 
-def load(raw, kind, cols):
+def load(raw, kind, cols, area=None, ok=("OpenStreetMap",)):
     import pyarrow.parquet as pq
-    rows = pq.read_table(f"{raw}/{kind}.parquet", columns=["geometry", "sources", *cols]).to_pylist()
-    rows = [r for r in rows if r["sources"] and r["sources"][0]["dataset"] == "OpenStreetMap"]
-    geo = shapely.transform(shapely.from_wkb([r["geometry"] for r in rows]), to_game)
-    return rows, geo
+    table = pq.read_table(f"{raw}/{kind}.parquet", columns=["geometry", "sources", *cols])
+    geo = shapely.transform(shapely.from_wkb(table["geometry"].to_numpy(zero_copy_only=False)), to_game)
+    keep = np.array([bool(q) and q[0]["dataset"] in ok for q in table["sources"].to_pylist()])
+    if area is not None:
+        shapely.prepare(area)
+        keep &= shapely.intersects(area, geo)
+    return table.filter(keep).to_pylist(), geo[keep]
+
+
+def region(raw):
+    """Viloyat chegarasi: 16 ta tuman va shaharning OSM'dagi chegaralari birlashmasi."""
+    rows, geo = load(raw, "division_area", ["subtype", "class", "names"], ok=("OpenStreetMap", "Esri Community Maps"))
+    whole = next(g for r, g in zip(rows, geo) if r["subtype"] == "region" and r["class"] == "land" and r["names"]["primary"] == "Andijon Viloyati")
+    parts = [(re.sub(r"(?<=\w)['’`ʻʼ]", "‘", r["names"]["primary"]), g) for r, g in zip(rows, geo)
+             if r["subtype"] == "county" and r["class"] == "land" and whole.contains(g.representative_point())]
+    return parts, shapely.union_all([g for _, g in parts])
 
 
 def groups(values, tol):
@@ -200,6 +220,38 @@ def latin(name):
     return re.sub(r"(?<=\w)['’`ʻ]", "‘", out)
 
 
+# OSM'da xususiy uylarga egasining ismi yozib qo'yilgan: bunday nomlar o'yinga olinmaydi
+PRIVATE = re.compile(r"xon[ao]don|\b(?!aloqa |mebel |madaniyat )\w+(ning)? uyi$|\bhome\b|dacha|o‘g‘li|qizi\b|(ovich|evich|ovna|evna)\b|\b\w+(ov|ev|ova|eva)( |,|$)(?!nomidagi)|kassob\b|\bR$", re.I)
+# belgilanmagan turdagi joylardan shahar tashqarisida faqat umumiy joylar olinadi
+COMMON = re.compile(r"maktab|bank|bozor|choyxona|restoran|kafe|vokzal|zavod|fabrika|soliq|univermag|majmua|gaz|metan|GES|sport|futbol|tez |davlat|prokuratura|hammom|post|elektro|kadastr|dorixona|tekstil|issiqxona|FHDYo|vodiy|markaz", re.I)
+FIX = {
+    "Avtovokzal Marxamat": "Marhamat avtovokzali", "Shkola №1": "1-maktab", "Shkola": "Maktab", "Rinok Produktoviy": "Oziq-ovqat bozori", "Metan Zapravka": "Metan shoxobchasi",
+    "Banya": "Hammom", "Sauna": "Hammom", "ZAGS g. Asaka": "Asaka FHDYo", "ZAGS": "FHDYo", "Dom kulturi": "Madaniyat uyi", "Tsentralnaya apteka": "Markaziy dorixona", "Prokuratura": "Prokuratura",
+    "Andijanskaya GES": "Andijon GES", "Shaxrixanskaya GES-6A": "Shahrixon GES-6A", "Shaxrixanskaya GES-5A": "Shahrixon GES-5A", "GES YuFK-1": "Janubiy Farg‘ona kanali GES-1",
+    "GES YuFK-2": "Janubiy Farg‘ona kanali GES-2", "Agrobank, Bulakbashinskiy filial": "Agrobank Buloqboshi filiali", "AKB \"Agrobank\" Bozskiy filial": "Agrobank Bo‘z filiali",
+    "Poliklinika UVD": "IIB poliklinikasi", "Shahar DAN": "Shahar DAN", "Obl. SES": "Viloyat SES", "Aviatsionniy zavod": "Aviatsiya zavodi", "Andijon tuman bolnitsasi": "Andijon tuman shifoxonasi",
+    "Zavod jelezo-betonnix izdeliy JBI": "Temir-beton zavodi", "Most otryad №2": "2-ko‘prik otryadi", "PKiO im. Babura": "Bobur bog‘i", "PKiO": "Madaniyat va istirohat bog‘i",
+    "Museum of Babur and World culture": "Bobur va jahon madaniyati muzeyi", "Tubdispanser Andijanskoy oblasti": "Viloyat sil dispanseri", "Stalovaya": "Oshxona", "Stadion Dinamo": "Dinamo stadioni",
+    "Kokonniy zavod (Gren zavod)": "Pilla zavodi", "Detskaya poliklinika №1": "1-bolalar poliklinikasi", "Kinoteatr Dustlik": "Do‘stlik kinoteatri", "Glavpochtamt": "Bosh pochta", "Sklad": "Ombor",
+    "Roddom": "Tug‘ruqxona", "Rodilniy dom": "Tug‘ruqxona", "Bolnitsa": "Shifoxona", "Asakinskoe MREO": "Asaka DAN", "Bulakbashinskiy ROVD": "Buloqboshi IIB", "Bulakbashinskiy filial GNK": "Buloqboshi soliq inspeksiyasi",
+    "Bulakbashinskiy filial Uztelekom": "O‘ztelekom Buloqboshi filiali", "Torgovie ryadi": "Savdo rastalari", "Xakimiyat Bulakbashinskogo rayona": "Buloqboshi tumani hokimligi", "Xlopkoviy zavod": "Paxta zavodi",
+    "Xojabadskiy vodochniy zavod": "Xo‘jaobod zavodi", "Park u kluba": "Klub bog‘i", "XlopchatoBumajniy kombinat": "Paxta-qog‘oz kombinati", "Dom Bita": "Maishiy xizmat uyi", "Afganskiy park": "Afg‘on bog‘i",
+    "Narodnaya priyomnaya Prezidenta Respubliki Uzbekistan": "Prezidentning Xalq qabulxonasi", "Lesa": "Yog‘och bozori", "Veshevoy rinok Marxamata": "Marhamat kiyim bozori", "Amusement Park of Markhamat": "Marhamat attraksionlari",
+    "Poliklinika Bozskogo rayona": "Bo‘z tuman poliklinikasi", "Selskaya Vrachebnaya ambulatoriya": "Qishloq ambulatoriyasi", "Svobodnaya promishlennaya zona": "Erkin sanoat zonasi", "Dom svyazi i pochti": "Aloqa va pochta uyi",
+    "Attraktsion": "Attraksionlar", "Detskiy sad №16": "16-bolalar bog‘chasi", "18-Detsad": "18-bolalar bog‘chasi", "Detsad": "Bolalar bog‘chasi", "Detskiy sad \"Vodnik\"": "«Vodnik» bolalar bog‘chasi", "Navruz": "Navro‘z",
+    "Topolino": "Topolino", "Avtovokzal": "Avtovokzal", "Mol bozor": "Mol bozori", "Taxta bozor": "Taxta bozori", "Alisher Navoiy bo‘gi": "Alisher Navoiy bog‘i (Xonobod)",
+}
+SKIP |= {"vrrvi", "g. Asaka", "Nalog", "Moliya", "Residential area", "3-etajlik", "xlopkopunkt", "zagotkontora", "Servis", "Sklad TRZ", "Ochistka TRZ", "Ferma", "Saray", "Kuxnya", "Jilaya ploshad", "bivshiy magazin Andijan",
+         "Selektsiya", "Birlashgan 2-bulim", "Chinabad"}
+
+
+def tidy(name):
+    name = FIX.get(name, name)
+    for a, b in (("Izboksan", "Izboskan"), ("Marxamat", "Marhamat"), ("Shaxrixon", "Shahrixon"), ("Shahrihon", "Shahrixon"), ("tuyxona", "to‘yxona"), ("to‘yhona", "to‘yxona")):
+        name = name.replace(a, b)
+    return name
+
+
 def lines(g):
     return [q for q in getattr(g, "geoms", [g]) if q.geom_type == "LineString" and q.length > .5]
 
@@ -207,12 +259,17 @@ def lines(g):
 def build(raw, out):
     from PIL import Image, ImageDraw, ImageFilter
     os.makedirs(out, exist_ok=True)
-    disc = shapely.Point(0, 0).buffer(RADIUS + 150)
+    counties, land = region(raw)
+    disc = land.difference(ZONES)
+    print("tumanlar", len(counties), "maydon", round(land.area / 1e6), "km2")
     title = lambda r: ((r["names"] or {}).get("primary") or "").strip()
 
+    centre = shapely.Point(0, 0)
+    near_city = lambda g: g.distance(centre) < TOWN + 500
+
     # ---- yo'llar
-    rows, geo = load(raw, "segment", ["class", "subtype", "names", "connectors", "access_restrictions"])
-    names, roads = [""], []
+    rows, geo = load(raw, "segment", ["class", "subtype", "names", "connectors", "access_restrictions"], land)
+    names, roads = {"": 0}, []
     for r, g in zip(rows, geo):
         k = r["class"]
         if r["subtype"] == "rail":
@@ -225,25 +282,23 @@ def build(raw, out):
         one = any((a.get("when") or {}).get("heading") == "backward" and a.get("access_type") == "denied" and not (a.get("when") or {}).get("mode")
                   for a in r["access_restrictions"] or [])
         name = re.sub(r"(?<=\w)['’`ʻʼ]", "‘", title(r))
-        if name and name not in names:
-            names.append(name)
+        number = names.setdefault(name, len(names))
         at = sorted({0., 1., *(round(c["at"], 6) for c in r["connectors"] or [])})
         for u, v in zip(at, at[1:]):  # chorrahalarda bo'linadi: mashinalar burila oladi
             q = shapely.ops.substring(g, u, v, normalized=True)
             if q.geom_type != "LineString" or not q.intersects(disc):
                 continue
-            for part in lines(shapely.simplify(q, .25).intersection(disc).difference(ZONES)):
-                roads.append((kind, one, names.index(name) if name else 0, np.array(part.coords)))
-    rows, geo = load(raw, "water", ["class", "names"])
+            for part in lines(shapely.simplify(q, .25 if near_city(q) else .9).intersection(disc)):
+                roads.append((kind, one, number, np.array(part.coords)))
+    rows, geo = load(raw, "water", ["class", "names"], land)
     pools = []
     for r, g in zip(rows, geo):
         for q in getattr(g, "geoms", [g]):
-            q = q.intersection(disc).difference(ZONES)
-            if q.geom_type == "Polygon" and q.area > 30:
-                pools.append([round(float(v), 1) for v in np.array(shapely.simplify(q, .6).exterior.coords)[:-1].ravel()])
+            q = q.intersection(disc)
+            pools += [shapely.make_valid(shapely.simplify(w, .6)) for w in getattr(q, "geoms", [q]) if w.geom_type == "Polygon" and w.area > 30]
             for part in lines(q):
                 kind = RIVER if r["class"] == "river" else CANAL
-                roads.append((kind, 0, 0, np.array(shapely.simplify(part, .6).coords)))
+                roads.append((kind, 0, 0, np.array(shapely.simplify(part, .6 if near_city(part) else 1.5).coords)))
     # institut ko'chasi qo'lda yasalgan: yo'l topish uchun shu yerga tutashgan ko'chalarni ulaymiz
     x0, z0, x1, z1 = STRIP
     edge = shapely.box(*STRIP).exterior
@@ -257,16 +312,16 @@ def build(raw, out):
     print("yo'l bo'laklari", len(roads), "nomlar", len(names), "ulangan", len(joints))
 
     # ---- binolar
-    rows, geo = load(raw, "building", ["class", "subtype", "num_floors", "height", "names"])
-    keep = (shapely.distance(geo, shapely.Point(0, 0)) <= RADIUS) & ~shapely.intersects(geo, ZONES)
+    rows, geo = load(raw, "building", ["class", "subtype", "num_floors", "height", "names"], land, ("OpenStreetMap", "Microsoft ML Buildings"))
+    keep = ~shapely.intersects(geo, ZONES)
     rows, geo = [r for r, k in zip(rows, keep) if k], geo[keep]
     with mp.Pool() as pool:
         parts = pool.map(rects, shapely.to_wkb(geo), chunksize=400)
-    use_rows, use_geo = load(raw, "land_use", ["class", "subtype", "names"])
-    centre = shapely.centroid(geo)
+    use_rows, use_geo = load(raw, "land_use", ["class", "subtype", "names"], land)
+    middle = shapely.centroid(geo)
     inside = {}
     tree = STRtree(use_geo)
-    for i, j in zip(*tree.query(centre, predicate="within")):
+    for i, j in zip(*tree.query(middle, predicate="within")):
         c = use_rows[j]["class"]
         if c in ("industrial", "works", "railway"):
             inside.setdefault(int(i), "industrial")
@@ -275,24 +330,31 @@ def build(raw, out):
     major = STRtree([shapely.LineString(p) for k, _, _, p in roads if k in (6, 7)])
     near = np.zeros(len(geo), bool)
     near[np.unique(major.query(geo, predicate="dwithin", distance=17)[0])] = True
+    # shahar va shaharchalarda ko'p qavatli uylar bor, qishloqda uzun bino odatda molxona yoki issiqxona
+    spots_rows, spots_geo = load(raw, "division", ["subtype", "class", "names"], land)
+    towns = shapely.points([(0, 0)] + [(g.x, g.y) for r, g in zip(spots_rows, spots_geo) if r["subtype"] == "locality" and r["class"] in ("town", "city")])
+    town = shapely.distance(middle, centre) < TOWN + 500
+    town[np.unique(STRtree(towns).query(middle, predicate="dwithin", distance=1300)[0])] = True
     B = []
     for i, (r, R) in enumerate(zip(rows, parts)):
         if not R:
             continue
-        seed = zlib.crc32(shapely.to_wkb(centre[i])) & 255
+        seed = zlib.crc32(shapely.to_wkb(middle[i])) & 255
         area, (L, W) = geo[i].area, max(((q[2], q[3]) for q in R), key=lambda q: q[0] * q[1])
         floors, k, use = r["num_floors"], r["class"], inside.get(i)
         if k == "mosque" or r["subtype"] == "religious":
             kind, floors = MOSQUE, floors or 2
         elif k in ("greenhouse", "roof"):
             kind, floors = CANOPY, 1
+        elif not town[i] and k is None and use is None and area > 230 and L > 2.4 * W:
+            kind, floors = FACTORY, 1
         elif k == "apartments" or (use is None and len(R) <= 3 and area > 330 and 9 < W < 18 and L > 27):
             kind, floors = FLATS, floors or (4 if seed < 150 else 5)
         elif r["subtype"] in ("education", "medical", "civic", "entertainment") or use == "public":
             kind, floors = PUBLIC, floors or (3 if area > 500 else 2 if area > 200 else 1)
         elif use == "industrial" or k in ("industrial", "warehouse", "silo") or area > 1800:
             kind, floors = FACTORY, floors or (2 if area > 250 else 1)
-        elif near[i] or r["subtype"] == "commercial":
+        elif near[i] and (town[i] or seed < 60) or r["subtype"] == "commercial":
             kind, floors = SHOP, floors or (2 if seed > 120 or area > 500 else 1)
         elif area > 420:
             kind, floors = PUBLIC, floors or 2
@@ -314,6 +376,62 @@ def build(raw, out):
     print("ko'cha ustidagi bo'laklar", int((~fine).sum()))
     print("bino", len(geo), "qism", len(B), "turlar", np.bincount(B[:, 6].astype(int)))
 
+    # ---- bir necha tumanda OSM'ga uylar hali chizilmagan. U yerda qishloq ko'chalari bo'ylab taxminiy hovlilar qo'yamiz
+    count = lambda q: len(tree_all.query(q, predicate="contains"))
+    tree_all = STRtree(middle)
+    bare = [g for _, g in counties if count(g) < 150 * g.area / 1e6]
+    homes = STRtree([g for r, g in zip(use_rows, use_geo) if r["class"] == "residential"])
+    known, rng, new = np.zeros((240, 240), int), np.random.default_rng(3), []
+    np.add.at(known, tuple(((B[:, :2] + HALF_MAP) // 500).astype(int).T), 1)
+    for g in bare:
+        shapely.prepare(g)
+    for kind, _, _, p in roads:
+        if not 2 <= kind <= 6:
+            continue
+        line = shapely.LineString(p)
+        if line.length < 30 or not any(g.intersects(line) for g in bare):
+            continue
+        for side in (-1, 1):
+            t = np.arange(12 + rng.random() * 8, line.length - 10, 17.)
+            t = t + rng.random(len(t)) * 5
+            t = t[t < line.length - 8]
+            if not len(t):
+                continue
+            a = shapely.get_coordinates(shapely.line_interpolate_point(line, t - .5))
+            d = shapely.get_coordinates(shapely.line_interpolate_point(line, t + .5)) - a
+            d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]
+            w, deep, seed = 9 + rng.random(len(t)) * 6, 6.5 + rng.random(len(t)) * 4, rng.integers(0, 256, len(t))
+            off = HALF[kind] + 2.2 + deep / 2 + rng.random(len(t)) * 2.5
+            q = np.stack([a[:, 0] - d[:, 1] * side * off, a[:, 1] + d[:, 0] * side * off], 1)
+            floors = np.where(seed > 226, 2, 1)
+            new.append(np.stack([q[:, 0], q[:, 1], w, deep, np.arctan2(d[:, 1], d[:, 0]) % math.pi, floors * 3. + .4 + (seed & 7) * .09, np.zeros(len(t)), seed, floors, off, np.full(len(t), kind)], 1))
+    new = np.concatenate(new)
+    at = shapely.points(new[:, 0], new[:, 1])
+    cell = ((new[:, :2] + HALF_MAP) // 500).astype(int)
+    ok = (known[cell[:, 0], cell[:, 1]] < 40) & np.any([shapely.contains_xy(g, new[:, 0], new[:, 1]) for g in bare], axis=0) & ~shapely.intersects(ZONES, at)
+    lived = np.zeros(len(new), bool)
+    lived[homes.query(at, predicate="within")[0]] = True
+    ok &= lived | (new[:, 10] == 3) | (new[:, 10] == 2)
+    all_roads = STRtree([shapely.LineString(r[3]) for r in roads])
+    (i, _), gap = all_roads.query_nearest(at, return_distance=True, all_matches=False)
+    ok[i] &= gap > new[i, 9] - 1.2
+    wet = STRtree(pools).query(at, predicate="dwithin", distance=12)[0]
+    ok[wet] = False
+    ok[STRtree(blocks).query(at, predicate="dwithin", distance=11)[0]] = False
+    new = new[ok]
+    taken, keep = {}, np.zeros(len(new), bool)
+    for i, (x, z) in enumerate(new[:, :2]):  # bir-biriga kirib ketmasin
+        a, b = int(x // 14), int(z // 14)
+        if all((x - u) ** 2 + (z - v) ** 2 > 196 for j in range(a - 1, a + 2) for k in range(b - 1, b + 2) for u, v in taken.get((j, k), ())):
+            taken.setdefault((a, b), []).append((x, z))
+            keep[i] = True
+    new = new[keep][:, :9]
+    B = np.concatenate([B, new])
+    cs, sn = np.cos(B[:, 4])[:, None], np.sin(B[:, 4])[:, None]
+    u, v = corner[:, 0] * B[:, 2:3], corner[:, 1] * B[:, 3:4]
+    blocks = shapely.polygons(np.stack([B[:, 0:1] + u * cs - v * sn, B[:, 1:2] + u * sn + v * cs], 2))
+    print("taxminiy hovlilar", len(new), "tumanlar", len(bare))
+
     # ---- yo'l eni: yaqin bino yo'l ustida qolib ketmasin
     shapes = [shapely.LineString(r[3]) for r in roads]
     walls = STRtree(blocks)
@@ -326,29 +444,41 @@ def build(raw, out):
     for (kind, *_), line, w in zip(roads, shapes, half_width):
         plan = {3: [(0, 26, 1.0)], 4: [(0, 20, 1.2)], 5: [(0, 13, 1.5), (3, 36, .8)], 6: [(0, 11, 1.6), (3, 36, .8)], 7: [(0, 10, 1.6), (3, 36, .8)],
                 8: [(2, 14, 4), (3, 44, .9)], CANAL: [(2, 11, 2.6)], RIVER: [(0, 17, 4)]}.get(kind, [])
+        far = not near_city(line)
         for what, step, off in plan:
+            if far:
+                step *= 1 if what == 3 else 1.7
             for side in (-1, 1):
-                t = 18. if what == 3 else step * (.3 + rng.random() * .5)
-                if what == 3 and side < 0 and kind < 7:
+                if what == 3 and (side < 0 and kind < 7 or far and kind != 7):
                     continue
-                while t < line.length - 5:
-                    a, b = line.interpolate(t - .5), line.interpolate(t + .5)
-                    dx, dz = b.x - a.x, b.y - a.y
-                    s = math.hypot(dx, dz) or 1
-                    nx, nz = -dz / s * side, dx / s * side
-                    spots.append(((a.x + b.x) / 2 + nx * (w + off), (a.y + b.y) / 2 + nz * (w + off), what, math.atan2(-nx, -nz)))
-                    t += step if what == 3 else step * (.8 + rng.random() * .4)
-    land_rows, land_geo = load(raw, "land", ["class"])
+                if what == 3:
+                    t = np.arange(18., line.length - 5, step)
+                else:
+                    t = np.cumsum(np.concatenate([[step * (.3 + rng.random() * .5)], step * (.8 + rng.random(int(line.length / step / .8) + 1) * .4)]))
+                    t = t[t < line.length - 5]
+                if not len(t):
+                    continue
+                a = shapely.get_coordinates(shapely.line_interpolate_point(line, t - .5))
+                b = shapely.get_coordinates(shapely.line_interpolate_point(line, t + .5))
+                d = b - a
+                d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]
+                nx, nz = -d[:, 1] * side, d[:, 0] * side
+                q = (a + b) / 2
+                spots.append(np.stack([q[:, 0] + nx * (w + off), q[:, 1] + nz * (w + off), np.full(len(t), what), np.arctan2(-nx, -nz)], 1))
+    land_rows, land_geo = load(raw, "land", ["class"], land)
     areas = [*zip(use_rows, use_geo), *zip(land_rows, land_geo)]
     for r, g in areas:
-        space = {"park": 85, "theme_park": 95, "forest": 60, "wood": 60, "cemetery": 260, "grass": 300}.get(r["class"])
+        space = {"park": 85, "theme_park": 95, "forest": 60, "wood": 60, "orchard": 70, "cemetery": 260, "grass": 300}.get(r["class"])
         if space and g.area > 200:
+            if g.distance(centre) > TOWN:
+                space *= 2.5
             n = min(6000, int(g.area / space))
             a = rng.random((n, 2)) * [g.bounds[2] - g.bounds[0], g.bounds[3] - g.bounds[1]] + [g.bounds[0], g.bounds[1]]
-            spots += [(x, z, 1, 0.) for x, z in a[shapely.contains_xy(g, a[:, 0], a[:, 1])]]
-    T = np.array(spots)
+            a = a[shapely.contains_xy(g, a[:, 0], a[:, 1])]
+            spots.append(np.concatenate([a, np.ones((len(a), 1)), np.zeros((len(a), 1))], 1))
+    T = np.concatenate(spots)
     points = shapely.points(T[:, 0], T[:, 1])
-    bad = (np.hypot(T[:, 0], T[:, 1]) > RADIUS + 100) | shapely.intersects(points, ZONES)
+    bad = ~shapely.contains_xy(land, T[:, 0], T[:, 1]) | shapely.intersects(points, ZONES)
     bad[walls.query(points, predicate="dwithin", distance=.9)[0]] = True
     lanes = STRtree([q.buffer(w + .3) for q, w, r in zip(shapes, half_width, roads) if r[0] not in (0, LINK)])
     bad[lanes.query(points, predicate="within")[0]] = True
@@ -356,7 +486,24 @@ def build(raw, out):
     print("daraxt va chiroq", np.bincount(T[:, 2].astype(int)))
 
     # ---- nomli joylar: belgisi eng yaqin yo'l chetida turadi
-    street = [i for i, r in enumerate(roads) if 3 <= r[0] <= 7 and half_width[i] > 2]
+    ends, ids = np.zeros((len(roads), 2), "<u4"), {}
+    for i, r in enumerate(roads):
+        if r[0] <= 8 or r[0] == LINK:
+            for j, q in enumerate((r[3][0], r[3][-1])):
+                ends[i, j] = ids.setdefault((round(q[0] * 5), round(q[1] * 5)), len(ids))
+    up = list(range(len(ids)))
+
+    def top(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+    for (a, b), r in zip(ends.tolist(), roads):
+        if 1 <= r[0] <= 8 or r[0] == LINK:
+            up[top(a)] = top(b)
+    main = top(int(ends[next(i for i, r in enumerate(roads) if r[0] == LINK)][0]))
+    street = [i for i, r in enumerate(roads) if 3 <= r[0] <= 7 and half_width[i] > 2 and top(int(ends[i, 0])) == main]
+    print("tugunlar", len(ids), "ulangan ko'chalar", len(street))
     street_tree = STRtree([shapely.LineString(roads[i][3]) for i in street])
     group = {"park": "Bog‘", "theme_park": "Bog‘", "water_park": "Bog‘", "stadium": "Sport", "hospital": "Shifoxona", "clinic": "Shifoxona",
              "doctors": "Shifoxona", "university": "Ta’lim", "college": "Ta’lim", "school": "Ta’lim", "kindergarten": "Ta’lim", "retail": "Bozor",
@@ -365,94 +512,193 @@ def build(raw, out):
     sources = [(r, g, group.get(r["class"], "")) for r, g in zip(use_rows, use_geo)]
     sources += [(r, g, {"religious": "Masjid", "medical": "Shifoxona", "education": "Ta’lim", "entertainment": "Dam olish", "civic": "Idora", "commercial": "Savdo"}.get(r["subtype"], "Joy"))
                 for r, g in zip(rows, geo) if r["names"]]
-    infra, infra_geo = load(raw, "infrastructure", ["class", "subtype", "names"])
+    infra, infra_geo = load(raw, "infrastructure", ["class", "subtype", "names"], land)
     sources += [(r, g, "Bekat") for r, g in zip(infra, infra_geo) if r["class"] in ("bus_station",) and r["names"]]
-    for r, g, kind in sources:
+    live = [(r, g, "Shahar" if r["class"] in ("town", "city") else "Qishloq") for r, g in zip(spots_rows, spots_geo)
+            if r["subtype"] == "locality" and r["names"] and g.distance(centre) > 2500]
+    shapely.prepare(land)
+    for r, g, kind in sorted(live, key=lambda q: q[2] != "Shahar") + sources:
         n, c = title(r), g.centroid
-        if n in SKIP or sum(q.isalpha() for q in n) < 4 or n.endswith("-uy"):
+        if n in SKIP or sum(q.isalpha() for q in n) < (3 if kind in ("Shahar", "Qishloq") else 4) or n.endswith("-uy"):
             continue
-        n = latin(n)
-        if not kind or n in seen or c.distance(shapely.Point(0, 0)) > RADIUS or g.intersects(ZONES):
+        n = tidy(latin(n).strip())
+        if n in SKIP or PRIVATE.search(n) or kind == "Joy" and c.distance(centre) > TOWN and not COMMON.search(n):
             continue
-        seen.add(n)
+        if not kind or not land.contains(c) or g.intersects(ZONES):
+            continue
+        t = next((i for i, (_, q) in enumerate(counties) if q.contains(c)), 0)
+        if n in seen:
+            n = f"{n} ({counties[t][0]})"
+        if n in seen:
+            continue
         i = street_tree.nearest(c)
         width, line = half_width[street[i]], shapes[street[i]]
-        t = line.project(c)
-        q, u = line.interpolate(t), line.interpolate(min(t + 1, line.length))
-        v = line.interpolate(max(t - 1, 0))
+        if line.distance(c) > 900:
+            continue
+        seen.add(n)
+        t0 = line.project(c)
+        q, u = line.interpolate(t0), line.interpolate(min(t0 + 1, line.length))
+        v = line.interpolate(max(t0 - 1, 0))
         dx, dz = u.x - v.x, u.y - v.y
         s = math.hypot(dx, dz) or 1
         side = 1 if (c.x - q.x) * -dz + (c.y - q.y) * dx > 0 else -1
-        places.append([n, kind, *(round(v) for v in (c.x, c.y)), *(round(v, 1) for v in (q.x, q.y)), round(math.atan2(-dz * side / s, dx * side / s), 2), round(float(width), 1)])
+        places.append([n, kind, *(round(v) for v in (c.x, c.y)), *(round(v, 1) for v in (q.x, q.y)), round(math.atan2(-dz * side / s, dx * side / s), 2), round(float(width), 1), t])
     places.sort(key=lambda p: math.hypot(p[2], p[3]))
     print("joylar", len(places))
 
-    # ---- bitta ikkilik fayl: binolar 500 metrli kataklar bo'yicha
-    n, half = 22, 5500
-    tile = ((B[:, 1] + half) // 500 * n + (B[:, 0] + half) // 500).astype(int)
-    B = B[np.argsort(tile, kind="stable")]
-    total = sum(len(r[3]) for r in roads)
-    head = np.array([1, len(B), len(roads), total, len(T), half], "<u4")
-    with open(f"{out}/shahar.bin", "wb") as f:
-        for a in (head,
-                  np.round((B[:, 0] + half) * 5).astype("<u2"), np.round((B[:, 1] + half) * 5).astype("<u2"),
-                  np.round(B[:, 2] * 10).astype("<u2"), np.round(B[:, 3] * 10).astype("<u2"), np.round(B[:, 4] * 1e4).astype("<u2"),
-                  np.array([r[2] for r in roads], "<u2"), np.array([len(r[3]) for r in roads], "<u2"),
-                  np.round(np.concatenate([r[3] for r in roads]) * 5).astype("<i2"),
-                  np.round((T[:, 0] + half) * 5).astype("<u2"), np.round((T[:, 1] + half) * 5).astype("<u2"),
-                  np.round(np.minimum(B[:, 5], 63) * 4).astype("u1"), B[:, 6].astype("u1"), B[:, 7].astype("u1"), B[:, 8].astype("u1"),
-                  np.array([r[0] | (16 if r[1] else 0) for r in roads], "u1"), np.round(half_width * 10).astype("u1"),
-                  T[:, 2].astype("u1"), np.round(T[:, 3] % (2 * math.pi) * 40).astype("u1")):
+    write(out, roads, names, half_width, ends, B, T, pools, places, counties, land, areas)
+
+
+GREEN = {"grass": "#6f8a4c", "park": "#668646", "forest": "#5b7a40", "wood": "#5b7a40", "grassland": "#7a9153", "cemetery": "#80885c",
+         "pitch": "#5f9150", "stadium": "#8a8a72", "theme_park": "#6f8a4c", "orchard": "#66803f", "scrub": "#8a8d5c", "bare_rock": "#97907c", "sand": "#a99f7d"}
+MAP = {**{k: "#a9cd86" for k in GREEN}, "cemetery": "#b9c6a2", "pitch": "#8fc98a", "stadium": "#e0b9a4", "school": "#f0e2b6", "university": "#ffdf8a",
+       "college": "#f0e2b6", "hospital": "#f3c9c4", "industrial": "#d5d2dc", "retail": "#f5d3b0", "residential": "#e6dfcf", "bare_rock": "#d9d3c4", "sand": "#e8dfc2"}
+
+
+def corners(b):
+    c, s = math.cos(b[4]), math.sin(b[4])
+    return [(b[0] + u * b[2] / 2 * c - v * b[3] / 2 * s, b[1] + u * b[2] / 2 * s + v * b[3] / 2 * c) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def canvas(size, half, mode, colour):
+    from PIL import Image, ImageDraw
+    im = Image.new(mode, (size, size), colour)
+    return im, ImageDraw.Draw(im), lambda a: [((q[0] + half) / (2 * half) * size, (q[1] + half) / (2 * half) * size) for q in a]
+
+
+def shapes_of(g):
+    return [q for q in getattr(g, "geoms", [g]) if q.geom_type == "Polygon"]
+
+
+def write(out, roads, names, half_width, ends, B, T, pools, places, counties, land, areas):
+    import io
+    import shutil
+
+    from PIL import Image, ImageFilter
+    for folder in ("b", "x"):
+        shutil.rmtree(f"{out}/{folder}", ignore_errors=True)
+        os.makedirs(f"{out}/{folder}")
+
+    # ---- ko'chalar: har birining birinchi nuqtasi to'liq, qolganlari oldingisidan farqi
+    grid = [np.round(r[3] * 5).astype(int) for r in roads]
+    steps = np.concatenate([np.diff(g, axis=0) for g in grid])
+    assert abs(steps).max() < 32768 and len(names) < 65536 and max(len(g) for g in grid) < 65536
+    with open(f"{out}/yollar.bin", "wb") as f:
+        for a in (np.array([2, len(roads), sum(len(g) for g in grid), int(ends.max()) + 1], "<u4"),
+                  np.array([g[0] for g in grid], "<i4"), ends.astype("<u4"), np.array([r[2] for r in roads], "<u2"),
+                  np.array([len(g) for g in grid], "<u2"), steps.astype("<i2"),
+                  np.array([r[0] | (16 if r[1] else 0) for r in roads], "u1"), np.round(half_width * 10).astype("u1")):
             f.write(a.tobytes())
-    json.dump({"nomlar": names, "joylar": places, "suv": pools}, open(f"{out}/shahar.json", "w"), ensure_ascii=False, separators=(",", ":"))
 
-    # ---- yer rangi va xarita rasmi
-    def canvas(size, colour):
-        im = Image.new("RGB", (size, size), colour)
-        return im, ImageDraw.Draw(im), lambda a: [((x + half) / (2 * half) * size, (z + half) / (2 * half) * size) for x, z in a]
+    # ---- yer rangi: 10 metrga 1 piksel, butun viloyat
+    size = HALF_MAP * 2 // 10
+    built, draw, at = canvas(size, HALF_MAP, "L", 0)
+    for b in B:
+        draw.polygon(at(corners(b)), fill=255)
+    tint, draw, at = canvas(size, HALF_MAP, "RGB", 0)
+    for r, g in areas:
+        for q in shapes_of(g):
+            if r["class"] in GREEN:
+                draw.polygon(at(q.exterior.coords), fill=GREEN[r["class"]])
 
-    def corners(b):
-        c, s = math.cos(b[4]), math.sin(b[4])
-        return [(b[0] + u * b[2] / 2 * c - v * b[3] / 2 * s, b[1] + u * b[2] / 2 * s + v * b[3] / 2 * c) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    # ---- bo'laklar
+    n = HALF_MAP * 2 // CHUNK
+    key = lambda a: ((a[:, 1] + HALF_MAP) // CHUNK * n + (a[:, 0] + HALF_MAP) // CHUNK).astype(int)
+    bk, tk = key(B), key(T)
+    B, T = B[np.argsort(bk, kind="stable")], T[np.argsort(tk, kind="stable")]
+    bk, tk = np.sort(bk), np.sort(tk)
+    water, chunks, px = STRtree(pools), [], CHUNK // 10
+    shapely.prepare(land)
+    for c in range(n * n):
+        x0, z0 = c % n * CHUNK - HALF_MAP, c // n * CHUNK - HALF_MAP
+        cell = shapely.box(x0, z0, x0 + CHUNK, z0 + CHUNK)
+        if not land.intersects(cell):
+            continue
+        b, t = B[slice(*np.searchsorted(bk, [c, c + 1]))], T[slice(*np.searchsorted(tk, [c, c + 1]))]
+        ponds = [np.array(q.exterior.coords)[:-1] for i in water.query(cell, predicate="intersects") for q in shapes_of(pools[i].intersection(cell)) if q.area > 25]
+        ponds = [p for p in ponds if 2 < len(p) < 60000]
+        local = lambda v, o: np.clip(np.round((v - o) * 20), 0, 65535).astype("<u2")
+        # yer rasmi: chetida bir pikseldan zaxira
+        X, Z, m = c % n * px, c // n * px, 24
+        box = (X - m, Z - m, X + px + m, Z + px + m)
+        dense = np.asarray(built.crop(box).filter(ImageFilter.GaussianBlur(5)), float)[..., None] / 255
+        dense = np.minimum(1, dense * 3.2)
+        fx, fz = np.meshgrid(np.arange(box[0], box[2]) * 1.9, np.arange(box[1], box[3]) * 1.9)
+        u, v = (fx * .8 + fz * .6) // 34, (fz * .8 - fx * .6) // 15
+        h = np.sin(u * 127.1 + v * 311.7) * 43758.5453
+        h = (h - np.floor(h))[..., None]
+        ground = (np.array([106, 122, 70]) * (1 - h) + np.array([142, 134, 92]) * h) * (1 - dense) + np.array([146, 136, 112]) * dense
+        green = np.asarray(tint.crop(box), float)
+        ground = np.where(green.sum(2, keepdims=True) > 0, green, ground)
+        image, data = Image.fromarray(ground.astype("uint8")).filter(ImageFilter.GaussianBlur(.7)).crop((m - 1, m - 1, m + px + 1, m + px + 1)), io.BytesIO()
+        image.save(data, "WEBP", quality=60, method=6)
+        with open(f"{out}/b/{c}.bin", "wb") as f:
+            for a in (np.array([len(b), len(t), len(ponds), sum(map(len, ponds))], "<u4"),
+                      local(b[:, 0], x0), local(b[:, 1], z0), np.round(np.minimum(b[:, 2], 3200) * 10).astype("<u2"), np.round(np.minimum(b[:, 3], 3200) * 10).astype("<u2"),
+                      np.round(b[:, 4] * 1e4).astype("<u2"), local(t[:, 0], x0), local(t[:, 1], z0), np.array([len(p) for p in ponds], "<u2"),
+                      *(np.stack([local(p[:, 0], x0), local(p[:, 1], z0)], 1) for p in ponds),
+                      np.round(np.minimum(b[:, 5], 63) * 4).astype("u1"), b[:, 6].astype("u1"), b[:, 7].astype("u1"), b[:, 8].astype("u1"),
+                      t[:, 2].astype("u1"), np.round(t[:, 3] % (2 * math.pi) * 40).astype("u1")):
+                f.write(a.tobytes())
+            f.write(data.getvalue())
+        chunks.append([c, int(land.contains(cell))])
+    edge = shapely.simplify(land, 12)
+    edge = max(shapes_of(edge), key=lambda q: q.area)
 
-    def polygons(draw, at, colours):
+    # ---- xarita rasmlari
+    water_blue = "#7db8e8"
+    image, draw, at = canvas(size, HALF_MAP, "RGB", "#dfe3cf")
+
+    def areas_on(draw, at):
         for r, g in areas:
-            colour = colours.get(r["class"])
-            for q in getattr(g, "geoms", [g]):
-                if colour and q.geom_type == "Polygon":
-                    draw.polygon(at(q.exterior.coords), fill=colour)
-
-    size = 2048
-    built, draw, at = canvas(size, 0)
+            for q in shapes_of(g):
+                if r["class"] in MAP:
+                    draw.polygon(at(q.exterior.coords), fill=MAP[r["class"]])
+        for g in pools:
+            for q in shapes_of(g):
+                draw.polygon(at(q.exterior.coords), fill=water_blue)
+    areas_on(draw, at)
     for b in B:
-        draw.polygon(at(corners(b)), fill="#ffffff")
-    dense = np.minimum(1, np.asarray(built.convert("L").filter(ImageFilter.GaussianBlur(9)), float) / 255 * 3.2)[..., None]
-    # shahar tashqarisi: dalalar
-    fx, fz = np.meshgrid(np.arange(size), np.arange(size))
-    u, v = (fx * .8 + fz * .6) // 34, (fz * .8 - fx * .6) // 15
-    h = np.sin(u * 127.1 + v * 311.7) * 43758.5453
-    h = (h - np.floor(h))[..., None]
-    field = np.array([106, 122, 70]) * (1 - h) + np.array([142, 134, 92]) * h
-    ground = Image.fromarray((field * (1 - dense) + np.array([146, 136, 112]) * dense).astype("uint8"))
-    green = {"grass": "#6f8a4c", "park": "#668646", "forest": "#5b7a40", "wood": "#5b7a40", "grassland": "#7a9153", "cemetery": "#80885c",
-             "pitch": "#5f9150", "stadium": "#8a8a72", "theme_park": "#6f8a4c"}
-    polygons(ImageDraw.Draw(ground), at, green)
-    ground.filter(ImageFilter.GaussianBlur(.8)).save(f"{out}/yer.webp", quality=72, method=6)
-    image, draw, at = canvas(size * 2, "#dfe3cf")
-    polygons(draw, at, {**{k: "#a9cd86" for k in green}, "cemetery": "#b9c6a2", "pitch": "#8fc98a", "stadium": "#e0b9a4", "school": "#f0e2b6",
-                        "university": "#ffdf8a", "college": "#f0e2b6", "hospital": "#f3c9c4", "industrial": "#d5d2dc", "retail": "#f5d3b0"})
-    for p in pools:
-        draw.polygon(at(np.array(p).reshape(-1, 2)), fill="#7db8e8")
-    for b in B:
+        draw.polygon(at(corners(b)), fill="#ab987b")
+    for r in roads:
+        if r[0] in (10, 11):
+            draw.line(at(r[3]), fill=water_blue, width=2 if r[0] == 11 else 1)
+    outside, draw2, _ = canvas(size, HALF_MAP, "L", 255)
+    draw2.polygon(at(edge.exterior.coords), fill=0)
+    image.paste(Image.new("RGB", (size, size), "#c3c7bd"), (0, 0), outside.point(lambda v: v * 200 // 255))
+    for _, g in counties:
+        for q in shapes_of(g):
+            draw.line(at(shapely.simplify(q, 10).exterior.coords), fill="#a27fb0", width=5)
+    draw.line(at(edge.exterior.coords), fill="#8b4fa3", width=11)
+    sheets, k = [], 3000
+    for j in range(size // k):
+        for i in range(size // k):
+            cell = shapely.box(i * k * 10 - HALF_MAP, j * k * 10 - HALF_MAP, (i + 1) * k * 10 - HALF_MAP, (j + 1) * k * 10 - HALF_MAP)
+            if land.intersects(cell):
+                image.crop((i * k, j * k, i * k + k, j * k + k)).reduce(2).save(f"{out}/x/{j * 4 + i}.webp", quality=78, method=6)
+                sheets.append(j * 4 + i)
+    half = 5500
+    image, draw, at = canvas(4096, half, "RGB", "#dfe3cf")
+    areas_on(draw, at)
+    for b in B[(abs(B[:, 0]) < half + 60) & (abs(B[:, 1]) < half + 60)]:
         draw.polygon(at(corners(b)), fill="#c5b59b" if b[6] in (HOUSE, SHOP) else "#a8927a")
     style = {0: None, 1: ("#ffffff", 1), 2: ("#ffffff", 2), 3: ("#ffffff", 2), 4: ("#ffffff", 3), 5: ("#fff3c4", 4), 6: ("#ffe08a", 5), 7: ("#ffc05a", 6),
-             8: ("#f0896a", 7), 9: ("#5a5f6a", 2), 12: None, 10: ("#7db8e8", 2), 11: ("#7db8e8", 4)}
-    for r in sorted(roads, key=lambda r: r[0] if r[0] <= 9 else r[0] - 20):
+             8: ("#f0896a", 7), 9: ("#5a5f6a", 2), 12: None, 10: (water_blue, 2), 11: (water_blue, 4)}
+    for r in sorted((r for r in roads if abs(r[3]).min(0).max() < half + 200), key=lambda r: r[0] if r[0] <= 9 else r[0] - 20):
         if style[r[0]]:
             draw.line(at(r[3]), fill=style[r[0]][0], width=style[r[0]][1], joint="curve")
     image.save(f"{out}/xarita.webp", quality=58, method=6)
-    for n in sorted(os.listdir(out)):
-        print(n, os.path.getsize(f"{out}/{n}") // 1024, "KB")
+    json.dump({"nomlar": list(names), "joylar": places, "tumanlar": [n for n, _ in counties], "bolaklar": chunks, "varaqlar": sheets,
+               "chegara": [round(float(v)) for v in np.array(edge.exterior.coords)[:-1].ravel()]},
+              open(f"{out}/viloyat.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    for f in ("shahar.bin", "shahar.json", "yer.webp"):  # eski ko'rinishdagi fayllar
+        if os.path.exists(f"{out}/{f}"):
+            os.remove(f"{out}/{f}")
+    weigh = sorted(os.path.getsize(f"{out}/b/{f}") for f in os.listdir(f"{out}/b"))
+    print("bo'lak", len(chunks), "jami KB", sum(weigh) // 1024, "o'rtacha", sum(weigh) // len(weigh) // 1024, "eng katta", weigh[-1] // 1024)
+    for f in ("yollar.bin", "viloyat.json", "xarita.webp"):
+        print(f, os.path.getsize(f"{out}/{f}") // 1024, "KB")
+    print("varaqlar", len(sheets), sum(os.path.getsize(f"{out}/x/{f}") for f in os.listdir(f"{out}/x")) // 1024, "KB")
 
 
 if __name__ == "__main__":
