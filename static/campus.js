@@ -1,5 +1,5 @@
 // Yangi kampus — institut taqdimotidagi bosh reja (render) asosida. Bino nomlari va o'lchamlari taxminiy.
-import {ek,ARCHA,CHINOR} from './daraxt.js';
+import {ek} from './daraxt.js';
 import * as T from 'three';
 import {detail} from './mat.js';
 import {nightHooks,solid,bake,box as wbox,cyl as wcyl,add as wadd,sign,letters,glow,flat,cobble,asph,canvas,rnd,scene,glass} from './world.js';
@@ -65,6 +65,6 @@ for(let x=-300;x<=126;x+=18){cyl(.08,.12,8,0x969b9e,x,4,53.3,8);box(.2,.12,2.6,0
 // ko'cha bo'yidagi shahar (taxminiy)
 for(let i=0;i<9;i++)block(-218+i*42,108+i%2*6,32,12,4+i%4,{c:[0xd9c7a6,0xcfb8a0,0xe4dccb,0xc9d0d0][i%4]});for(let x=-296;x<140;x+=13)tree(x,76.4,1.2,0);for(let i=0;i<26;i++)tree(-262+rnd()*105,34-rnd()*95,1.1+rnd()*.7,i%2);
 // daraxtlarni joylash
-ek(T1,ARCHA,N,CX);ek(T2.map(([x,z,s])=>[x,z,s*.85]),CHINOR,N,CX);
+ek(T1,'archa',N,CX);ek(T2.map(([x,z,s])=>[x,z,s*.85]),'chinor',N,CX);
 bake(N,bake.w);
 {const mk=(A,m)=>{const o=new T.InstancedMesh(new T.PlaneGeometry(1,1),m,A.length),d=new T.Object3D;A.forEach((q,i)=>{d.position.set(q[0],q[1],q[2]);d.rotation.y=q[3];d.scale.set(q[4],q[5],1);d.updateMatrix();o.setMatrixAt(i,d.matrix)});N.add(o)},M=(c,e)=>detail(new T.MeshStandardMaterial({color:c,roughness:.1,metalness:.78,emissive:e,emissiveIntensity:0,polygonOffset:c!=0x566c82,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),'glass'),l=M(0x566c82,0xffc873),b=M(0x5a9fd8,0x9fc4ff);nightHooks.push(n=>{l.emissiveIntensity=n?.8:0;b.emissiveIntensity=n?.4:0});mk(G,M(0x566c82,0));mk(L,l);mk(B,b)}

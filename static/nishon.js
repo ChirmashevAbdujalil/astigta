@@ -3,15 +3,14 @@
 // Har joy — bitta mesh va bitta material: sirt turi (g'isht, shisha, koshin, panjara...) uchburchak bilan birga beriladi va shader ichida chiziladi.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {U,NOISE} from './mat.js';
+import {U,NOISE,YV} from './mat.js';
 import {uNight} from './bino.js';
-import {sirt,ek,ormon,QARAGAY,OQQARAGAY,ARCHA,CHINOR,TUTZ} from './daraxt.js';
+import {sirt,ek,guruhBuz} from './daraxt.js';
 import {dots,nightOnly} from './world.js';
 import {xiyobon} from './xiyobon.js';import {kopr} from './kopr.js';import {bobur} from './bobur.js';import {amir} from './amir.js';
 const PI=Math.PI,SUVOQ=0,GISHT=1,SHISHA=2,KOSHIN=3,METAL=4,GUMBAZ=5,OYNA=6,PANJARA=7,TOR=8,ORIN=9,YOL=10,PAT=11,YOGOCH=12,RAVOQ=13,TOSH=14,CHIM=15,NUR=16,MAYSA=17,SIGNAL=18,ASFALT=19;
-const EKIN={oqqaragay:OQQARAGAY,qaragay:QARAGAY,archa:ARCHA,chinor:CHINOR,tut:TUTZ};
 const gishtT=new T.TextureLoader().load('city/gisht.webp');gishtT.wrapS=gishtT.wrapT=T.RepeatWrapping;gishtT.anisotropy=8;
-const MAT=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,side:T.DoubleSide});
+export const MAT=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,side:T.DoubleSide});
 MAT.onBeforeCompile=s=>{Object.assign(s.uniforms,{uNight,uD:{value:sirt('devor')},uG:{value:gishtT},uY:{value:sirt('yolka')},uMs:{value:sirt('maysa',1)},uT:U.uT});
 s.vertexShader='attribute float aK;varying float vK;varying vec2 vU;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=aK;vU=uv;vP=position;');
 s.fragmentShader='uniform float uNight;uniform float uT;uniform sampler2D uD,uG,uY,uMs;varying float vK;varying vec2 vU;varying vec3 vP;'+NOISE+`float gR=.85,gM=0.;vec3 gE=vec3(0.);vec2 gB=vec2(0.);
@@ -51,7 +50,7 @@ const UST=YER.clone();UST.onBeforeCompile=MAT.onBeforeCompile;UST.customProgramC
 
 // ---- quruvchi: qismlarni yig'adi. (x,y,z) — pastki markaz, uv metrda
 const col=new T.Color;let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-class Usta{constructor(){this.G=[];this.F=[];this.H=[];this.E={};this.N=[];this.X=[];this.m=new T.Matrix4;this.S=[];this.Q=[];this.q=0}
+export class Usta{constructor(){this.yer=YER;this.G=[];this.F=[];this.H=[];this.E={};this.N=[];this.X=[];this.m=new T.Matrix4;this.S=[];this.Q=[];this.q=0}
 // make() faqat navbat yozadi, og'ir ish kadrlar orasida bo'lib bajariladi (o'yin qotmasligi uchun)
 hoz(fn){const m=this.m,d=this.d;this.d=1;fn();this.m=m;this.d=d}
 ish(ms){const t=performance.now();this.d=1;while(this.q<this.Q.length&&performance.now()-t<ms){const[m,f]=this.Q[this.q++];this.m=m.clone();f()}this.d=0;return this.q>=this.Q.length}
@@ -292,15 +291,14 @@ function yozuv(L){const c=document.createElement('canvas'),H=96;c.width=1024;c.h
 const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const o=new T.Mesh(mergeGeometries(G),new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.25,roughness:.5,alphaTest:.42}));return o}
 // yasash bosqichlari: 0 — shakllar, 1 — birlashtirish, 2 — maydon, yozuv va sahnaga qo'yish
 let hozir=null;
-function bosqich(o,ms){const{j,b,g}=o;if(!o.k){if(b.ish(ms))o.k=1}else if(o.k==1){const m=new T.Mesh(mergeGeometries(b.G),MAT);m.castShadow=m.receiveShadow=true;g.add(m);o.k=2}else{if(b.F.length){const f=new T.Mesh(mergeGeometries(b.F),YER);f.position.y=-.034;f.receiveShadow=true;f.renderOrder=-.45;g.add(f)}if(b.X.length){const t=yozuv(b.X);g.add(t);j.t=t.material}if(b.H.length){const f=new T.Mesh(mergeGeometries(b.H),UST);f.position.y=-.025;f.receiveShadow=true;f.renderOrder=-.35;g.add(f)}if(b.N.length){j.nur=dots(b.N,b.N.map((_,i)=>[1,.86,.62][i%3]),2.8,g);j.nur.visible=!!uNight.value}j.qosh?.(g);
-// daraxtlar: juftlari oldin turadi, sekin qurilmada faqat yarmi chiziladi
-j.ek=Object.entries(b.E).map(([k,L])=>{const o=ek([...L.filter((_,i)=>i%2==0),...L.filter((_,i)=>i%2)],EKIN[k],g),e=ormon[ormon.length-1];[e.x,e.z]=j.w(e.x,e.z);o.hammasi=L.length;return o});for(const q of[...b.G,...b.F,...b.H])q.dispose();return true}return false}
+function bosqich(o,ms){const{j,b,g}=o;if(!o.k){if(b.ish(ms))o.k=1}else if(o.k==1){const m=new T.Mesh(mergeGeometries(b.G),MAT);m.castShadow=m.receiveShadow=true;g.add(m);o.k=2}else{if(b.F.length){const f=new T.Mesh(mergeGeometries(b.F),YER);f.position.y=-.034;f.receiveShadow=true;f.renderOrder=-.45;f.layers.enable(3);YV.n++;g.add(f)}if(b.X.length){const t=yozuv(b.X);g.add(t);j.t=t.material}if(b.H.length){const f=new T.Mesh(mergeGeometries(b.H),UST);f.position.y=-.025;f.receiveShadow=true;f.renderOrder=-.35;f.layers.enable(3);YV.n++;g.add(f)}if(b.N.length){j.nur=dots(b.N,b.N.map((_,i)=>[1,.86,.62][i%3]),2.8,g);j.nur.visible=!!uNight.value}j.qosh?.(g);
+j.ek=Object.entries(b.E).map(([k,L])=>{const e=ek(L,k,g);[e.x,e.z]=j.w(e.x,e.z);return e});for(const q of[...b.G,...b.F,...b.H])q.dispose();return true}return false}
 function boshla(j){seed=j.x*7+j.z*13>>>0||1;seed%=2147483646;const b=new Usta,g=new T.Group;j.make(b);g.position.set(j.x,0,j.z);g.rotation.y=j.yaw;return{j,b,g,k:0}}
-const buz=j=>{j.g.removeFromParent();for(const o of j.ek)ormon.splice(ormon.findIndex(e=>e.o==o),1);if(j.nur){nightOnly.splice(nightOnly.indexOf(j.nur),1);j.nur.material.dispose();j.nur=null}j.g.traverse(o=>o.isInstancedMesh?o.dispose():o.geometry?.dispose());if(j.t){j.t.map.dispose();j.t.dispose();j.t=null}j.g=null};
+const buz=j=>{for(const e of j.ek)guruhBuz(e);j.g.removeFromParent();if(j.nur){nightOnly.splice(nightOnly.indexOf(j.nur),1);j.nur.material.dispose();j.nur=null}j.g.traverse(o=>o.isInstancedMesh?o.dispose():o.geometry?.dispose());if(j.t){j.t.map.dispose();j.t.dispose();j.t=null}j.g=null};
 // har kadrda ko'pi bilan bitta joy yasaladi
 export function nishonlar(p,far,level,group,all){
 do{if(!hozir){const j=JOY.find(j=>!j.g&&Math.hypot(p.x-j.x,p.z-j.z)-j.r<far);if(!j)break;hozir=boshla(j)}else if(bosqich(hozir,all?1e4:2.5)){group.add(hozir.j.g=hozir.g);hozir=null}}while(all);
-for(const j of JOY)if(j.g){const d=Math.hypot(p.x-j.x,p.z-j.z)-j.r;if(d>far+180)buz(j);else{j.g.children[0].castShadow=d<90;for(const o of j.ek){o.castShadow=d<30&&level>0;o.count=level?o.hammasi:Math.ceil(o.hammasi/2)}if(j.t)j.t.emissiveIntensity=uNight.value?.9:.12}}}
+for(const j of JOY)if(j.g){const d=Math.hypot(p.x-j.x,p.z-j.z)-j.r;if(d>far+180)buz(j);else{j.g.children[0].castShadow=d<90;if(j.t)j.t.emissiveIntensity=uNight.value?.9:.12}}}
 export const NISHON=JOY;
 // OSM so'qmog'i maydon ichida bo'lsa chizilmaydi: o'rnida plitka bor
 export const maydonda=(x,z)=>JOY.some(j=>!j.kocha&&j.old&&Math.abs(x-j.x)<j.r+20&&Math.abs(z-j.z)<j.r+20&&j.old.some(q=>{const[a,b]=j.l(x,z);return Math.abs(a-q[0])<q[2]&&Math.abs(b-q[1])<q[3]}));

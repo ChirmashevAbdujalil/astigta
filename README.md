@@ -79,6 +79,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/bino.js` | Binolar ko‘rinishi: devor, deraza va xona ichi, balkon, darvoza, peshtaxta, tomlar |
 | `tools/devor.py` | G‘isht teksturasini yasaydi |
 | `tools/sirt.py` | Asfalt, bruschatka, suvoq, yer va barg teksturalarini haqiqiy suratlardan yasaydi (`static/sirt/`) |
+| `tools/daraxt.py` | Daraxt, buta va gullarni Blender ichida haqiqiy barg suratlaridan yasaydi (`static/daraxt/`) |
 | `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan va Sentinel-2 suratidan yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/` | Baza (SQLite bo‘lsa), maxfiy kalit, xatolar jurnali. GitHub’ga yuklanmaydi |
@@ -103,7 +104,7 @@ Amir Temur shoh ko‘chasi (`static/amir.js` va `KOCHA`): 2026-yil sentabrdagi i
 
 Milliy Tiklanish ko‘chasi (`KOCHA`): Amir Temur chorrahasidan Pushkin bog‘i yonidan shimolga, ikki yo‘nalishli qismining oxirigacha. O‘qi, eni va chorrahalari OpenStreetMap’dan. Yaqindan olingan surat topilmagan, shuning uchun qoplama, sariq chiziq, daraxt va chiroqlar taxminiy, bog‘ panjarasi va darvozasi o‘ylab topilgan. Navoiy ko‘chasi bilan kesishmada 2027-yilga rejalangan yo‘l o‘tkazgich hali qurilmagani uchun o‘yinda yo‘q.
 
-Asfalt, bruschatka, suvoq, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
+Asfalt, bruschatka, suvoq, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Daraxt va gullar shu suratlar asosida [Blender](https://www.blender.org) da yasalgan. Hovli devorlari, darvozalar, tapchan, o‘yingoh, buta va gulzorlar joyi taxminiy (`static/hovli.js`). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
 
 Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.
 

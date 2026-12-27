@@ -1,14 +1,15 @@
-// Daraxt va o'tlar: tanasi haqiqiy po'stloq suratidan, toji esa haqiqiy barglardan yig'ilgan shoxchalardan (static/sirt/barg.webp, tools/sirt.py).
+// Daraxt va o'tlar. Daraxt shakllari Blenderda tayyorlangan (tools/daraxt.py → static/daraxt/): yaqinda to'liq shox-shabba, o'rtada yengil shakl, uzoqda surat.
 import * as T from 'three';
 import {U} from './mat.js';
 const PI=Math.PI;
 // yengil rejimda qiya qarash uchun qo'shimcha o'qishlar (anizotropiya) o'chiriladi
-const hamma=[];let aniq=-1;export const aniqlik=l=>{if(l==aniq)return;aniq=l;for(const t of hamma){t.anisotropy=t==map?1:[1,2,6][l];if(t.image)t.needsUpdate=true}};
-export const sirt=(u,rang)=>{const t=new T.TextureLoader().load('sirt/'+u+'.webp');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(rang)t.colorSpace=T.SRGBColorSpace;hamma.push(t);return t};
-const map=sirt('barg',1);map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
+const hamma=[];let aniq=-1;export const aniqlik=l=>{if(l==aniq)return;aniq=l;for(const t of hamma){t.anisotropy=t==map||t==olis?1:[1,2,6][l];if(t.image)t.needsUpdate=true}};
+export const sirt=(u,rang)=>{const t=new T.TextureLoader().load((u.includes('/')?u:'sirt/'+u)+'.webp');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(rang)t.colorSpace=T.SRGBColorSpace;hamma.push(t);return t};
+const map=sirt('barg',1),novda=sirt('daraxt/novda',1),qiya=sirt('daraxt/novda-n'),olis=sirt('daraxt/uzoq',1);for(const t of[map,novda,olis])t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
 // varaqdagi joylar: [u0,v0,u1,v1]
-const CH=[.004,.504,.496,.996],TUT=[.504,.504,.996,.996],TER=[.004,.004,.496,.496],B1=[.506,.256,.619,.494],B2=[.631,.256,.744,.494],IGNA=[.504,.004,.746,.246],OT=[.752,.252,.998,.498],XAS=[.752,.004,.998,.246];
-// barg soyada to'q, quyosh ortidan urganda yorqin ko'rinadi; tananing pasti oqlangan (rang.b>1.9)
+const OT=[.752,.252,.998,.498],XAS=[.752,.004,.998,.246];
+// o't tuplari uchun
+export const nightL={value:0};
 export const leafM=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.42,alphaToCoverage:true});
 leafM.onBeforeCompile=s=>{s.uniforms.uT=U.uT;s.uniforms.uQ=U.uQ;s.uniforms.uSun=U.uSun;
 s.vertexShader='uniform float uT,uQ;varying float vBr,vHt;varying vec3 vWp;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -22,42 +23,66 @@ s.fragmentShader='uniform vec3 uSun;uniform float uQ,uNightL;varying float vBr,v
 .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
 .replace('#include <emissivemap_fragment>',`if(vBr<.5){vec3 v=normalize(vWp-cameraPosition);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.15,.45)*(.05+.34*pow(max(dot(v,uSun),0.),3.))*smoothstep(-.02,.2,uSun.y)*(1.-.92*uNightL);}`);s.uniforms.uNightL=nightL};
 leafM.customProgramCacheKey=()=>'asti-daraxt';
-export const nightL={value:0};
-// ---- shakl yig'uvchi
-function builder(seed){let sd=seed;const r=()=>(sd=sd*16807%2147483647)/2147483647,P=[],N=[],C=[],V=[];
-const push=(p,n,c,u,v)=>{P.push(p.x,p.y,p.z);N.push(n.x,n.y,n.z);C.push(...c);V.push(u,v)};
-return{r,
-// egri quvur: nuqtalar va radiuslar bo'yicha
-tube(pts,rad,k,B,white=0){const X=new T.Vector3,Y=new T.Vector3,D=new T.Vector3,ring=pts.map((p,i)=>{D.copy(pts[Math.min(i+1,pts.length-1)]).sub(pts[Math.max(i-1,0)]).normalize();X.set(1,0,0).addScaledVector(D,-D.x).normalize();Y.crossVectors(D,X);const o=[];for(let j=0;j<=k;j++){const a=j/k*PI*2,n=X.clone().multiplyScalar(Math.cos(a)).addScaledVector(Y,-Math.sin(a));o.push([p.clone().addScaledVector(n,rad[i]*(1+(i?0:.35*Math.max(0,Math.sin(a*3))))),n])}return o});
-for(let i=0;i<pts.length-1;i++)for(let j=0;j<k;j++){const q=[ring[i][j],ring[i][j+1],ring[i+1][j+1],ring[i+1][j]],y0=(i%2),u=f=>B[0]+(B[2]-B[0])*(f<=k/2?f/(k/2):2-f/(k/2)),w=[u(j),u(j+1)],h=[B[1]+(B[3]-B[1])*(y0?1:0),B[1]+(B[3]-B[1])*(y0?0:1)];for(const m of[0,1,2,0,2,3]){const c=i<white?4:1;push(q[m][0],q[m][1],[1,1,c],w[m==1||m==2?1:0],h[m>1?1:0])}}},
-// shoxcha kartasi: markaz, qaragan tomoni, o'lchami; soyalash toj markazidan tashqariga
-card(c,dir,s,A,mid,tone,h=s){const n=dir.clone().normalize(),a=r()*PI*2,X=new T.Vector3(0,1,0).cross(n);if(X.lengthSq()<.01)X.set(1,0,0);X.normalize();const Y=n.clone().cross(X),x=X.clone().multiplyScalar(Math.cos(a)).addScaledVector(Y,Math.sin(a)),y=Y.clone().multiplyScalar(Math.cos(a)).addScaledVector(X,-Math.sin(a)),q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>c.clone().addScaledVector(x,i*s/2).addScaledVector(y,j*h/2).addScaledVector(n,-.12*s)),f=r()<.5;
-const o=c.clone().addScaledVector(n,.16*s),e=[[0,1],[1,2],[2,3],[3,0]],uv=[[0,0],[1,0],[1,1],[0,1]],put=(p,u,v)=>{const m=p.clone().sub(mid);m.y*=.8;m.normalize().addScaledVector(n,.35).normalize();const t=tone(p);push(p,m,[t,t,t],A[0]+(A[2]-A[0])*(f?1-u:u),A[1]+(A[3]-A[1])*v)};
-for(const[i,j]of e){put(q[i],...uv[i]);put(q[j],...uv[j]);put(o,.5,.5)}},
-quad(c,x,h,A,t){const n=new T.Vector3(0,1,0),b=[c.clone().addScaledVector(x,-.5),c.clone().addScaledVector(x,.5)],u=b.map(p=>p.clone().setY(p.y+h)),q=[b[0],b[1],u[1],u[0]],uv=[[0,0],[1,0],[1,1],[0,1]];for(const m of[0,1,2,0,2,3]){const k=t*(m<2?.55:1.1);push(q[m],n,[k,k,k],A[0]+(A[2]-A[0])*uv[m][0],A[1]+(A[3]-A[1])*uv[m][1])}},
-done(){const g=new T.BufferGeometry;for(const[k,a,n]of[['position',P,3],['normal',N,3],['color',C,3],['uv',V,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,n));return g}}}
+
 const v3=(x,y,z)=>new T.Vector3(x,y,z);
-// h — tana balandligi, lobes — toj bo'laklari [x,y,z,radius,yassilik], n — karta soni, s — karta o'lchami
-function make(seed,h,rad,lobes,n,s,A,B,near,white){const b=builder(seed),{r}=b,top=lobes.reduce((a,l)=>Math.max(a,l[1]+l[3]*l[4]),0),low=lobes.reduce((a,l)=>Math.min(a,l[1]-l[3]*l[4]),99),mid=v3(0,low+(top-low)*.36,0),k=near?8:4;
-const bend=(r()-.5)*.3,at=y=>v3(Math.sin(y*.8+seed)*.06*y/h+bend*(y/h)**2*.5,y,Math.cos(y*.7+seed)*.06*y/h);
-const ys=near?[0,.35,1.45,h*.72,h]:[0,1.45,h];b.tube(ys.map(at),ys.map(y=>rad*(1-.38*y/h)*(y?1:1.25)),k,B,white?(near?2:1):0);
-const tone=p=>{const y=(p.y-low)/(top-low);let e=9;for(const l of lobes){const d=Math.hypot(p.x-l[0],(p.y-l[1])/l[4],p.z-l[2])/l[3];e=Math.min(e,d)}return(.66+.62*Math.min(1,y*1.25))*(.62+.42*Math.min(1,Math.min(e,1.1)))*1.12};
-if(near)for(const l of lobes){const e=v3(l[0],l[1]+l[3]*.1,l[2]),a=at(h*(.72+r()*.24));b.tube([a,a.clone().lerp(e,.55).add(v3(0,-.12*l[3],0)),e],[rad*.5,rad*.3,rad*.1],5,B)}
-const vol=lobes.reduce((a,l)=>a+l[3]**2,0);for(const l of lobes){const m=Math.max(1,Math.round(n*l[3]**2/vol));for(let i=0;i<m;i++){const y=1-2*(i+.5)/m,a=i*2.39996+r()*.6,q=Math.sqrt(1-y*y),d=v3(Math.cos(a)*q,y,Math.sin(a)*q),f=near?(i%4?.86+r()*.18:.45):.62+r()*.25,c=v3(l[0]+d.x*l[3]*f,l[1]+d.y*l[3]*l[4]*f,l[2]+d.z*l[3]*f);d.x+=(r()-.5)*1.1;d.y+=(r()-.5)*1.1+.25;d.z+=(r()-.5)*1.1;b.card(c,d,s*(.8+r()*.45),A,mid,tone)}}
-return b.done()}
-const pair=(seed,h,rad,L,n,s,A,B,white,fn=.2,fs=1.75)=>[make(seed,h,rad,L,n,s,A,B,1,white),make(seed,h,rad,L,Math.max(9,n*fn|0),s*fs,A,B,0,white)];
-export const CHINOR=pair(5,3.3,.2,[[0,5.1,0,1.55,.9],[1.15,4.1,.4,1.2,.8],[-1,4.2,-.6,1.2,.85],[-.3,3.9,1.1,1.1,.8],[.35,3.8,-1.15,1.05,.8]],72,1.75,CH,B1,1),
-TUTZ=pair(9,2.5,.18,[[0,4,0,1.7,.72],[.95,3.4,-.5,1.15,.75],[-.85,3.5,.7,1.2,.75]],62,1.55,TUT,B2,1),
-TERAK=pair(3,3.4,.17,[[0,3.6,0,.75,1.5],[.08,5.4,0,.9,1.7],[0,7.6,.05,.8,1.7],[.05,9.7,0,.52,1.8]],64,1.3,TER,B1,0,.17,1.9);
-// qarag'ay va archa: ignabargli shoxchalar, pastga qarab kengayadi
-function igna(seed,h,y0,R,n,s,rad,near,white){const b=builder(seed),{r}=b,mid=v3(0,y0+(h-y0)*.3,0),tone=p=>(.6+.5*(p.y-y0)/(h-y0))*(.62+.5*Math.min(1,Math.hypot(p.x,p.z)/(R*(1.05-(p.y-y0)/(h-y0)))));b.tube((near?[0,1.45,h*.5,h*.96]:[0,h*.96]).map(y=>v3(0,y,0)),near?[rad*1.15,rad,rad*.7,rad*.12]:[rad,rad*.12],near?7:4,B2,white&&near?1:0);
-for(let i=0;i<n;i++){const t=(i+.5)/n,u=1-Math.sqrt(1-t),a=i*2.39996+r()*.7,q=R*(1.02-u)*(.55+r()*.35),c=v3(Math.cos(a)*q,y0+(h-y0)*u+s*.15,Math.sin(a)*q),k=s*(1.12-u*.55);b.card(c,v3(Math.cos(a)*.75,.9+r()*.3,Math.sin(a)*.75),k,IGNA,mid,tone,k)}return b.done()}
-export const QARAGAY=[igna(21,12,4.2,2.5,70,2.1,.26,1),igna(21,12,4.2,2.3,16,3.4,.26,0)],
-// ko'cha qarag'ayi: tanasi oqlangan, toji kengroq va past
-OQQARAGAY=[igna(27,10.6,3.1,3,74,2.2,.24,1,1),igna(27,10.6,3.1,2.8,17,3.6,.24,0)],ARCHA=[igna(33,4.6,.35,1.15,34,1.15,.1,1),igna(33,4.6,.35,1.05,10,1.9,.1,0)];
-// katakdan tashqaridagi (kampus) daraxtlar: [x,z,o'lcham]. Uzoqda va sekin qurilmada yengil shakl
-export const ormon=[];
-export function ek(L,geos,parent,x0=0,z0=0){const o=new T.InstancedMesh(geos[1],leafM,L.length),m=new T.Matrix4,q=new T.Quaternion,Y=new T.Vector3(0,1,0),c=new T.Color;let X=0,Z=0;L.forEach(([x,z,s=1],i)=>{const r=(i*2654435761>>>0)/4294967296;o.setMatrixAt(i,m.compose(v3(x,-.05,z),q.setFromAxisAngle(Y,i*1.7),v3(s,s*(.94+r*.18),s)));o.setColorAt(i,c.setRGB(.88+(r*13%1)*.28,.9+(r*5%1)*.18,.85+(r*3%1)*.2));X+=x/L.length;Z+=z/L.length});o.castShadow=o.receiveShadow=true;o.computeBoundingSphere();parent.add(o);ormon.push({o,geos,x:X+x0,z:Z+z0,r:o.boundingSphere.radius});return o}
-export const lodlar=(p,level)=>{aniqlik(level);for(const w of ormon)w.o.geometry=w.geos[Math.hypot(w.x-p.x,w.z-p.z)-w.r<[-1e9,30,110][level]?0:1]};
 // o't tupi: ko'k maysa va quruq xas
-export const OTLAR=[OT,XAS].map((A,k)=>{const b=builder(7+k);for(let i=0;i<3;i++){const a=i*PI/3+b.r()*.4;b.quad(v3(0,-.05,0),v3(Math.cos(a)*(k?.62:.55),0,Math.sin(a)*(k?.62:.55)),k?.42:.24,A,k?.62:.8)}return b.done()});
+function tup(k,A){let sd=7+k;const r=()=>(sd=sd*16807%2147483647)/2147483647,P=[],N=[],C=[],V=[],w=k?.62:.55,h=k?.42:.24,t=k?.62:.8;for(let i=0;i<3;i++){const a=i*PI/3+r()*.4,x=Math.cos(a)*w/2,z=Math.sin(a)*w/2,q=[[-x,-.05,-z],[x,-.05,z],[x,h-.05,z],[-x,h-.05,-z]],uv=[[0,0],[1,0],[1,1],[0,1]];for(const m of[0,1,2,0,2,3]){const c=t*(m<2?.55:1.1);P.push(...q[m]);N.push(0,1,0);C.push(c,c,c);V.push(A[0]+(A[2]-A[0])*uv[m][0],A[1]+(A[3]-A[1])*uv[m][1])}}
+const g=new T.BufferGeometry;for(const[n,a,s]of[['position',P,3],['normal',N,3],['color',C,3],['uv',V,2]])g.setAttribute(n,new T.Float32BufferAttribute(a,s));return g}
+export const OTLAR=[OT,XAS].map((A,k)=>tup(k,A));
+// ---- daraxt shakllari: d.json — [[baytdagi joyi, nuqtalar, indekslar] ×2, [eni, bo'yi], suratdagi o'rni]
+const[D,J]=await Promise.all(['bin','json'].map(async k=>{const r=await fetch('daraxt/d.'+k);if(!r.ok)throw Error('daraxt/d.'+k+' '+r.status);return k=='bin'?r.arrayBuffer():r.json()}));
+function shakl([o,n,m]){const g=new T.BufferGeometry,p=new Int16Array(D,o,n*4),P=new Float32Array(n*3),N=new Int8Array(D,o+n*12,n*4),K=new Uint8Array(D,o+n*16,n*4),Q=new Int8Array(n*4),A=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let k=0;k<3;k++){P[i*3+k]=p[i*4+k]/1000;Q[i*4+k]=N[i*4+k]}A[i*4]=K[i*4];A[i*4+1]=K[i*4+1];A[i*4+2]=N[i*4+3]*100}
+g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(new Uint16Array(D,o+n*8,n*2),2,true));g.setAttribute('normal',new T.InterleavedBufferAttribute(new T.InterleavedBuffer(Q,4),3,0,true));g.setAttribute('aT',new T.BufferAttribute(A,4,true));g.setIndex(new T.BufferAttribute(new Uint16Array(D,o+n*20,m),1));return g}
+const SH=Object.entries(J).map(([nom,[a,b,[w,h],i]])=>({nom:nom.slice(0,-1),g:[shakl(a),shakl(b)],w,h,i}));
+// tur nomi → uning ko'rinishlari
+const TUR={};SH.forEach((q,i)=>(TUR[q.nom]??=[]).push(i));
+// ---- barg va tana
+const uMk={value:new T.Vector3},uR={value:0};export const uOf={value:new T.Vector3};
+// yaqindagi daraxtlar alohida, to'liqroq chiziladi: umumiy to'plamda ular yig'ib qo'yiladi
+const YIG=`{vec2 d=ob.xz-uOf.xz-uMk.xz;if(dot(d,d)<uR*uR)`;
+function bargli(yaqin){const m=new T.MeshLambertMaterial({map:novda,side:T.DoubleSide,alphaTest:.42,alphaToCoverage:true});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uT:U.uT,uQ:U.uQ,uSun:U.uSun,uNightL:nightL,uNo:{value:qiya},uMk,uR,uOf});
+s.vertexShader='uniform float uT,uQ,uR;uniform vec3 uMk,uOf;attribute vec4 aT;varying vec3 vT,vWp;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+vT=vec3(aT.x*1.2,aT.y,aT.z*2.55);vWp=vec3(0.);
+#ifdef USE_INSTANCING
+{vec3 ob=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,c=ob-uOf;float w=aT.y*uQ,g=.6+.4*sin(uT*.37+c.x*.02+c.z*.03);transformed.x+=(sin(uT*1.1+c.x*.7+c.z)*.10+sin(uT*2.9+position.y*1.7+position.x*2.+c.z)*.035)*w*g;transformed.z+=(cos(uT*.9+c.z*.6)*.08+sin(uT*2.5+position.z*2.3+position.y)*.03)*w*g;${yaqin?'':YIG+'transformed=vec3(0.,-50.,0.);}'}vWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;}
+#endif`);
+s.fragmentShader='uniform vec3 uSun;uniform float uQ,uNightL;uniform sampler2D uNo;varying vec3 vT,vWp;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);bool leaf=vT.z<.5;
+{vec2 d=fwidth(vMapUv)*2048.;float mp=max(0.,.5*log2(max(1e-6,dot(d,d))));tx.a=leaf?clamp(tx.a*(1.+mp*.30),0.,1.):1.;}diffuseColor*=tx;`)
+.replace('#include <color_fragment>',`if(vT.z>1.5){diffuseColor.rgb=vec3(.72,.715,.68)*(.62+dot(tx.rgb,vec3(1.35)))*mix(.55,1.,smoothstep(.0,.4,vWp.y));diffuseColor.rgb*=mix(1.,.5,smoothstep(1.3,1.42,vWp.y+tx.r*.3));}else{diffuseColor.rgb*=leaf?.26+.78*vT.x:vT.x;if(leaf)diffuseColor.rgb*=vColor.rgb*vec3(1.42,1.36,1.2);}`)
+.replace('#include <normal_fragment_begin>',`float faceDirection=1.;vec3 normal=normalize(vNormal);
+{vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);vec2 d=dFdx(vMapUv),e=dFdy(vMapUv);vec3 t=a*e.y-b*d.y,q=b*d.x-a*e.x;float l=max(dot(t,t),dot(q,q));if(l>1e-20&&uQ>.5){float k=inversesqrt(l)*sign(d.x*e.y-e.x*d.y);vec3 n=texture2D(uNo,vMapUv).xyz*2.-1.;normal=normalize(normal+(t*k*n.x+q*k*n.y)*(leaf?.85:1.1));}}
+vec3 nonPerturbedNormal=normal;`)
+.replace('#include <emissivemap_fragment>',`if(leaf){vec3 v=normalize(vWp-cameraPosition),ns=normalize((vec4(normal,0.)*viewMatrix).xyz);float day=smoothstep(-.02,.2,uSun.y)*(1.-.92*uNightL),t2=vT.x*vT.x;
+totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,1.12,.42)*(.09+.55*pow(max(dot(v,uSun),0.),4.))*t2*day;totalEmissiveRadiance+=vec3(1.,.97,.88)*pow(max(dot(ns,normalize(uSun-v)),0.),22.)*.075*t2*day*uQ;}`)};
+m.customProgramCacheKey=()=>'asti-barg'+yaqin;return m}
+const bargM=bargli(0),yaqinM=bargli(1);
+// ---- uzoqdagi surat: kameraga burilib turadi, ikki tomonining qaysi biri ko'rinsa o'shani oladi
+const olisG=new T.PlaneGeometry(1,1).translate(0,.5,0),olisM=new T.MeshLambertMaterial({map:olis,side:T.DoubleSide,alphaTest:.4,alphaToCoverage:true});
+olisM.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.uSun,uNightL:nightL,uMk,uR,uOf});s.vertexShader='uniform float uR;uniform vec3 uMk,uOf;attribute vec4 aO;varying vec3 vWp;\n'+s.vertexShader.replace('#include <uv_vertex>','').replace('#include <defaultnormal_vertex>','vec3 transformedNormal=vec3(0.,0.,1.);').replace('#include <project_vertex>',`vec3 ob=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,dc=cameraPosition-ob;vec2 h=normalize(dc.xz+1e-4);vec3 R3=vec3(h.y,0.,-h.x),F3=vec3(h.x,0.,h.y),U3=normalize(vec3(0.,1.,0.)-F3*clamp(dc.y/length(dc.xz)*.55,-.2,.55));
+float an=atan(h.x,h.y)-aO.w,cv=cos(an),sv=sin(an),b=step(abs(cv),abs(sv)),fl=mix(sign(cv),sign(sv),b);vec2 q=vec2(position.x*fl+.5,position.y);float ce=aO.x*2.+b;vMapUv=vec2((mod(ce,8.)+mix(.008,.992,q.x))/8.,1.-(floor(ce/8.)+1.-mix(.008,.992,q.y))/4.);
+vWp=ob+R3*position.x*aO.y+U3*position.y*aO.z;vNormal=normalize((viewMatrix*vec4(R3*position.x*1.7+vec3(0.,position.y*1.5-.35,0.)+F3*.75,0.)).xyz);${YIG}vWp=vec3(0.,-900.,0.);}vec4 mvPosition=viewMatrix*vec4(vWp,1.);gl_Position=projectionMatrix*mvPosition;`);
+s.fragmentShader='uniform vec3 uSun;uniform float uNightL;varying vec3 vWp;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);{vec2 d=fwidth(vMapUv)*vec2(2048.,1024.);tx.a=clamp(tx.a*(1.+max(0.,.5*log2(max(1e-6,dot(d,d))))*.22),0.,1.);}diffuseColor*=tx;`).replace('#include <color_fragment>','diffuseColor.rgb*=vColor.rgb*vec3(.84,.92,.90);')
+.replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+.replace('#include <emissivemap_fragment>','{vec3 v=normalize(vWp-cameraPosition);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,1.12,.42)*(.03+.3*pow(max(dot(v,uSun),0.),4.))*smoothstep(-.02,.2,uSun.y)*(1.-.92*uNightL);}')};olisM.customProgramCacheKey=()=>'asti-olis';
+// ---- guruh: bir joydagi daraxtlar. L: [x,z,o'lcham,tur nomi,yer balandligi]
+const guruhlar=new Set;let yangi=1;
+const M=new T.Matrix4,Qt=new T.Quaternion,Y=new T.Vector3(0,1,0),S3=new T.Vector3,P3=new T.Vector3,c3=new T.Color;
+const tasodif=i=>{const r=Math.sin(i*127.1+311.7)*43758.5453;return r-Math.floor(r)};
+export function guruh(L,parent,x0=0,z0=0){const n=L.length,o=new T.InstancedMesh(olisG.clone(),olisM,n),a=new Float32Array(n*4),B=[];let X=0,Z=0,r=0;
+L.forEach(([x,z,s=1,tur='chinor'],i)=>{const k=tasodif(x*1.31+z*2.17),V=TUR[tur],t=V[Math.floor(tasodif(x*.73-z*1.9)*V.length)],q=SH[t],sy=s*(.92+tasodif(z*3.3+x)*.2),an=k*6.283,c=[.86+tasodif(x+z*5)*.30,.88+tasodif(x*7-z)*.22,.80+tasodif(z*9+x*2)*.26];B.push([x,z,s,sy,an,t,c]);o.setMatrixAt(i,M.makeTranslation(x,-.08,z));o.setColorAt(i,c3.setRGB(...c));a.set([q.i,q.w*s,q.h*sy,an],i*4);X+=x/n;Z+=z/n});
+for(const[x,z]of B)r=Math.max(r,Math.hypot(x-X,z-Z));o.geometry.setAttribute('aO',new T.InstancedBufferAttribute(a,4));o.boundingSphere=new T.Sphere(v3(X,6,Z),r+13);o.receiveShadow=false;parent.add(o);
+const g={o,B,x:X+x0,z:Z+z0,r,parent,orta:null};guruhlar.add(g);yangi=1;return g}
+const ortaYasa=g=>{const by={};for(const b of g.B)(by[b[5]]??=[]).push(b);g.orta=Object.entries(by).map(([t,L])=>{const m=toplam(SH[t].g[1],bargM,L.length);L.forEach((b,i)=>qoy(m,i,b));m.boundingSphere=g.o.boundingSphere;m.castShadow=m.receiveShadow=true;g.parent.add(m);return m})};
+const toplam=(geo,mat,n)=>{const m=new T.InstancedMesh(geo,mat,n);m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);return m};
+const qoy=(m,i,[x,z,s,sy,an,,c],E)=>{M.compose(P3.set(x,-.08,z),Qt.setFromAxisAngle(Y,an),S3.set(s,sy,s));if(E)M.premultiply(E);m.setMatrixAt(i,M);m.setColorAt(i,c3.setRGB(...c))};
+const ortaBuz=g=>{for(const m of g.orta??[]){m.removeFromParent();m.dispose()}g.orta=null};
+export function guruhBuz(g){ortaBuz(g);g.o.removeFromParent();g.o.geometry.dispose();g.o.dispose();guruhlar.delete(g);yangi=1}
+export const ek=(L,tur,parent,x0=0,z0=0)=>guruh(L.map(([x,z,s=1])=>[x,z,s,tur]),parent,x0,z0);
+// ---- har kadrda: qaysi guruh qanday ko'rinishda, yaqindagi daraxtlar hovuzi
+const hovuz=new T.Group,SIG=[[16,14],[30,36],[40,72]];let H=null,oxl=-1;const oxp=v3(1e9,0,0);
+export function lodlar(p,level,scene){aniqlik(level);if(scene&&!hovuz.parent){scene.add(hovuz);uOf.value=scene.position}
+for(const g of guruhlar){const d=Math.hypot(g.x-p.x,g.z-p.z)-g.r,orta=level>1&&d<62;if(orta&&!g.orta)ortaYasa(g);else if(g.orta&&(d>170||level<2))ortaBuz(g);g.o.visible=!orta;if(g.orta)for(const m of g.orta){m.visible=orta;m.castShadow=d<42}}
+if(!yangi&&level==oxl&&Math.hypot(p.x-oxp.x,p.z-oxp.z)<(level>1?3:2))return;yangi=0;if(level!=oxl||!H){for(const m of H??[]){m.removeFromParent();m.dispose()}oxl=level;H=SH.map(q=>{const m=toplam(q.g[level>1?0:1],yaqinM,SIG[level][1]);m.castShadow=level==1;m.receiveShadow=true;m.count=0;m.frustumCulled=false;hovuz.add(m);return m})}
+oxp.set(p.x,0,p.z);const[R,N]=SIG[level],L=[],of=uOf.value;for(const g of guruhlar){if(Math.hypot(g.x-p.x,g.z-p.z)-g.r>R)continue;g.parent.updateWorldMatrix(true,false);const E=g.parent.matrixWorld.clone();E.elements[12]-=of.x;E.elements[14]-=of.z;for(const b of g.B){P3.set(b[0],0,b[1]).applyMatrix4(E);const d=Math.hypot(P3.x-p.x,P3.z-p.z);if(d<R)L.push([d,b,E])}}
+L.sort((a,b)=>a[0]-b[0]);uR.value=L.length>N?(L[N-1][0]+L[N][0])/2:R;L.length=Math.min(L.length,N);uMk.value.set(p.x,0,p.z);hovuz.position.set(p.x,0,p.z);const n=SH.map(()=>0),K=new T.Matrix4().makeTranslation(-p.x,0,-p.z);for(const[,b,E]of L){const t=b[5];qoy(H[t],n[t]++,b,E.clone().premultiply(K))}
+H.forEach((m,t)=>{m.count=n[t];m.visible=n[t]>0;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true})}

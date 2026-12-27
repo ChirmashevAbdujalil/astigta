@@ -41,3 +41,6 @@ s.fragmentShader='uniform float uT,uQ;'+V+NOISE+(kind=="glass"?"float wF=0.,wB=0
 if(kind=='glass')s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 if(uQ>.5){vec2 k=vCell.xz*3.1+vCell.y*7.3;normal=normalize(normal+(vec3(h21(k),h21(k+3.),h21(k+7.))-.5)*.09+(vec3(vn(vWP.xy*1.3+vWP.z),vn(vWP.zy*1.3+vWP.x),0.)-.5)*.05);}`).replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-max(wF,wB*.9);roughnessFactor=mix(roughnessFactor,.7,wF);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=(1.-wF)*(1.-wB*.35);')};
 m.customProgramCacheKey=()=>'asti-'+kind;return m}
+
+// yer qatlamlari o'zgarganini bildiradi: shahar maysasi yer suratini yangilaydi (gfx.js)
+export const YV={n:0};
