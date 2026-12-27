@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {detail} from './mat.js';
+import {sirt,ek,QARAGAY,TUTZ} from './daraxt.js';
 export const scene=new T.Scene(),W=new T.Group(),base=new T.Group(),lights=[],solids=[],nightOnly=[],nightHooks=[];scene.add(W,base);
 let sd=7;export const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
 const mats={};export const M=c=>mats[c]??=Object.assign(new T.MeshLambertMaterial({color:c}),{userData:{b:1}});
@@ -30,10 +31,11 @@ export function inst(g,m,ps,p=W,ry){const o=new T.InstancedMesh(g,m,ps.length),d
 const I=c=>new T.MeshLambertMaterial({color:c});
 const SL=0x4a5564,CR=0xf1eed8,GR=0x8b929b,WH=0xe9ebea,DK=0x20262f;
 // yer
-// to'q choklar, qirrasi yorug' g'ishtchalar va mayda zarralar; bump xaritasi sifatida ham ishlaydi
-export const cobble=canvas(1024,1024,g=>{g.scale(2,2);g.fillStyle='#7b7a76';g.fillRect(0,0,512,512);let k=5;const r=()=>(k=k*16807%2147483647)/2147483647;for(let y=0;y<16;y++){const c=[];for(let x=0;x<8;x++)c.push(r());for(let x=-1;x<9;x++){const q=c[(x+8)%8],v=150+q*44|0,w=q*10|0,X=x*64+(y%2)*32+2,Y=y*32+2;g.fillStyle=`rgb(${v+w},${v+4},${v+3-w})`;g.beginPath();g.roundRect(X,Y,60,28,3);g.fill();g.fillStyle='#ffffff2e';g.fillRect(X+2,Y+1,56,2);g.fillStyle='#0000001f';g.fillRect(X+2,Y+25.5,56,2)}}for(let i=0;i<16000;i++){g.fillStyle=r()>.5?'#ffffff16':'#0000001a';g.fillRect(r()*512,r()*512,1.3,1.3)}});cobble.bs=2.4;
-export const asph=canvas(1024,1024,g=>{let k=9;const r=()=>(k=k*16807%2147483647)/2147483647;g.fillStyle='#626366';g.fillRect(0,0,1024,1024);for(let i=0;i<70000;i++){const v=66+r()*66|0;g.fillStyle=`rgba(${v},${v},${v+3},.5)`;const s=1+r()*2.4;g.fillRect(r()*1024,r()*1024,s,s)}g.strokeStyle='#2c2d30a0';g.lineCap='round';for(let i=0;i<5;i++){let x=150+r()*700,y=150+r()*700,a=r()*6.3;g.lineWidth=1.2+r()*1.4;g.beginPath();g.moveTo(x,y);for(let j=0;j<14;j++){a+=(r()-.5)*1.1;x+=Math.cos(a)*22;y+=Math.sin(a)*22;g.lineTo(x,y)}g.stroke()}});asph.bs=1.5;
-export const flat=(t,w,d,x,y,z,s,p=W)=>{const q=t.clone();q.wrapS=q.wrapT=T.RepeatWrapping;q.repeat.set(w/s,d/s);const o=add(new T.PlaneGeometry(w,d),detail(new T.MeshLambertMaterial({map:q,bumpMap:q,bumpScale:t.bs??1}),'ground'),x,y,z,p);o.rotation.x=-Math.PI/2;o.castShadow=false};
+// asfalt va bruschatka: haqiqiy surat (static/sirt/), dunyo koordinatasida
+const yuza=(u,c)=>{const m=detail(new T.MeshLambertMaterial(),'ground'),f=m.onBeforeCompile,a={value:sirt(u)},b=yuza.y??={value:sirt('yoriq')};m.onBeforeCompile=(s,r)=>{s.uniforms.uA=a;s.uniforms.uY=b;s.fragmentShader='uniform sampler2D uA,uY;vec2 gN=vec2(0.);\n'+s.fragmentShader.replace('#include <map_fragment>',c).replace('#include <normal_fragment_maps>','normal=normalize(normal+(viewMatrix*vec4(gN.x,0.,-gN.y,0.)).xyz);');f(s,r)};m.customProgramCacheKey=()=>'asti-yuza'+u;return m};
+export const asph=yuza('asfalt',`{vec2 W=vWP.xz;vec3 t=texture2D(uA,W/4.).rgb,k=texture2D(uY,W/25.).rgb;float n=texture2D(uY,W/62.5).b;diffuseColor.rgb=vec3(.168,.167,.166)*mix(.45,1.55,t.b)*mix(.75,1.22,k.r)*mix(.78,1.2,n);gN=(t.rg-.5)*1.3;}`),
+cobble=yuza('yolka',`{vec2 W=vWP.xz;vec3 t=texture2D(uA,W/2.).rgb;float n=texture2D(uY,W/31.25).b;diffuseColor.rgb=mix(mix(vec3(.24,.22,.205),vec3(.55,.53,.50),t.b),vec3(.42,.405,.385),.2)*mix(.78,1.15,n);gN=(t.rg-.5)*.9;}`);
+export const flat=(t,w,d,x,y,z,s,p=W)=>{const o=add(new T.PlaneGeometry(w,d),t,x,y,z,p);o.rotation.x=-Math.PI/2;o.castShadow=false};
 box(270,.2,179,0x6f8a4c,0,-.14,14.5,base);box(296,.2,313,0x6f8a4c,433,-.14,-75.5,base);flat(asph,800,16,185,.02,62,6,base);flat(cobble,712,10,224,.05,49,3,base);flat(cobble,712,5,224,.05,72.5,3,base);
 flat(cobble,12,98,-5,.04,-5,3);flat(cobble,96,10,2,.035,-12,3);flat(cobble,30,20,14,.036,34,3);flat(cobble,26,12,-20,.036,34,3);flat(cobble,80,9,-2,.034,-24,3);
 for(let x=-212;x<582;x+=8)box(3.5,.02,.18,0xf4f4ee,x,.03,62,base);for(let i=0;i<8;i++)box(.7,.02,14,0xf4f4ee,3+i*1.2,.035,62);
@@ -77,8 +79,8 @@ plane(canvas(512,512,g=>{g.fillStyle='#12805a';g.fillRect(0,0,512,512);g.fillSty
 {const p=new T.Group,w=54,d=14;p.position.set(62,0,10);W.add(p);box(w,14.6,d,0x737e8c,0,7.3,0,p);box(w+.6,.5,d+.6,WH,0,14.7,0,p);box(w+.3,1,d+.3,0x4b525c,0,.5,0,p);const A=[],B=[];for(let k=0;k<4;k++)for(let i=0;i<16;i++)for(const s of[-1,1]){const q=[(i-7.5)*3.3,k*3.4+2.7,s*d/2];A.push(q);for(const e of[-.8,0,.8])B.push([q[0]+e,q[1],s*(d/2+.05)])}inst(new T.BoxGeometry(2.7,2,.16),I(0xf2f4f5),A,p);const lg=detail(glass.clone(),'glass');nightHooks.push(n=>{lg.emissive.set(0xcfe0ff);lg.emissiveIntensity=n?.3:0});inst(new T.BoxGeometry(.68,1.8,.14),lg,B,p);solid(62,10,w,d,15)}
 banded(-46,-34,50,13,3,{ry:0});{const p=banded(16,-40,46,15,2,{dim:1});box(22,1.4,.2,SL,0,7.2,7.95,p);letters('AXBOROT-RESURS MARKAZI',20,1,0,7.2,8.1,0xf1eed8,0xffffff,p)}banded(70,-34,40,13,1,{dim:1});
 // qarag'aylar
-function pine(x,z,s=1){const p=new T.Group;p.position.set(x,0,z);p.scale.setScalar(s);W.add(p);cyl(.16,.32,9,0x6b4a38,0,4.5,0,p,7);const c=[0x26492f,0x2f5737,0x1f3f2b];for(let i=0;i<11;i++){const t=i/10,r=2.5*(1-t*.75),a=i*2.4,o=ball(1.25*(1.15-t*.5),c[i%3],Math.cos(a)*r*.75,4.8+t*7,Math.sin(a)*r*.75,p);o.scale.y=.75;const q=o.geometry.attributes.position;for(let j=0;j<q.count;j++){const k=1+.25*Math.sin(q.getX(j)*9.1+q.getY(j)*7.3+q.getZ(j)*5.7);q.setXYZ(j,q.getX(j)*k,q.getY(j)*k,q.getZ(j)*k)}o.geometry.computeVertexNormals()}solids.push([x-.4,z-.4,x+.4,z+.4,3])}
-for(const[x,z]of[[31,38],[37,33],[43,39],[49,34],[56,39],[63,34],[70,39],[78,35],[88,38],[30,28],[40,25],[53,26],[68,26],[84,26],[-14,-20],[4,-20],[30,-20],[46,-20],[-28,-4],[-44,-4],[-60,-4],[100,30],[104,10]])pine(x,z,.85+rnd()*.35);
+const ARX=[],pine=(x,z,s=1)=>{ARX.push([x,z,s]);solids.push([x-.4,z-.4,x+.4,z+.4,3])};
+for(const[x,z]of[[31,38],[37,33],[43,39],[49,34],[56,39],[63,34],[70,39],[78,35],[88,38],[30,28],[40,25],[53,26],[68,26],[84,26],[-14,-20],[4,-20],[30,-20],[46,-20],[-28,-4],[-44,-4],[-60,-4],[100,30],[104,10]])pine(x,z,.85+rnd()*.35);ek(ARX,QARAGAY,scene);
 // YANGI YIL ARCHASI
 export const tree=[-18,3.5];{const[x,z]=tree,p=new T.Group;p.position.set(x,0,z);W.add(p);const c=[0x1f5a34,0x2b6b3c];for(let i=0;i<7;i++)add(new T.ConeGeometry(2.3-i*.28,2.4,14),c[i%2],0,1.9+i*1.05,0,p);add(new T.TorusGeometry(.42,.13,8,16),0x2f8a45,0,10,0,p);
 const P=[],C=[],pal=[[1,.75,.2],[1,1,1],[.75,.9,1],[1,.3,.25],[.4,1,.5]];for(let i=0;i<620;i++){const t=i/620,a=i*2.399,r=2.55*(1-t)+.35;P.push(x+Math.cos(a)*r,1+t*8.6,z+Math.sin(a)*r);C.push(...pal[i%7<3?i%2:i%5])}tree.pts=dots(P,C,.42);for(let i=0;i<60;i++){const t=i/60,a=i*1.7,r=2.4*(1-t)+.35;ball(.13,[0xd12b34,0xe2b22e,0xd8dde2][i%3],Math.cos(a)*r,1+t*8,Math.sin(a)*r,p,1)}
@@ -86,7 +88,7 @@ const bn=(bg,fg,f2)=>canvas(512,220,g=>{g.fillStyle=bg;g.fillRect(0,0,512,220);g
 for(let i=0;i<6;i++){const a=i*Math.PI/3;plane(b[i%2],3.5,1.5,Math.sin(a)*3.03,.8,Math.cos(a)*3.03,a,p,{side:T.DoubleSide})}solid(x,z,6.4,6.4,2);glow(0x6b5528,14,x,5,z)}
 // chiroqlar, butalar, o'rindiqlar
 for(const[x,z]of[[-12,-6],[2.5,-6],[-12,34],[2.5,30],[-30,-18],[36,-12],[-2,-30],[25,30]]){cyl(.07,.1,3.2,SL,x,1.6,z);add(new T.SphereGeometry(.28,12,8),new T.MeshBasicMaterial({color:0xf5f3ea}),x,3.35,z);glow(0xeaf0ff,4.5,x,3.35,z);solids.push([x-.15,z-.15,x+.15,z+.15,3])}
-for(let x=-108;x<=108;x+=18){cyl(.08,.12,8,0x3a3f44,x,4,53.3);box(.2,.12,2.6,0x3a3f44,x,8,54.4);glow(0xb8935c,3.6,x,7.8,55.4)}
+for(let x=-108;x<=108;x+=18){cyl(.08,.12,8,0x969b9e,x,4,53.3);box(.2,.12,2.6,0x7b8083,x,8,54.4);glow(0xb8935c,3.6,x,7.8,55.4)}
 for(const[x,z,c]of[[-27,4,[1,.35,.8]],[-31,5,[.6,.5,1]],[-24,10.5,[1,.5,.4]],[-11.6,14,[1,.35,.8]]]){for(let i=0;i<9;i++){const o=cyl(.02,.04,1.7,0x7a4a42,x+Math.cos(i)*.3,.9,z+Math.sin(i)*.3);o.rotation.set(Math.sin(i)*.35,0,-Math.cos(i)*.35)}for(let i=0;i<40;i++){const a=rnd()*6.3,r=rnd()*.8;putDot(x+Math.cos(a)*r,.7+rnd()*1.3,z+Math.sin(a)*r,c)}}
 dots(garP,garC,.26);
 for(const x of[-34,-24,20,30]){box(2.4,.12,.7,0x9b6a3c,x,.55,-16);box(2.4,.6,.1,0x9b6a3c,x,1,-16.35);for(const a of[-1,1])box(.12,.55,.6,DK,x+a,.27,-16)}
@@ -97,7 +99,7 @@ inst(new T.BoxGeometry(1.7,1.6,.14),glass,g);const m=new T.MeshLambertMaterial({
 [[8,'DORIXONA','#2a7d4a',0xe9dfca],[24,'NON • SOMSA','#b8432f',0xddd2be],[40,'OZIQ-OVQAT','#1f7f93',0xe6d9c6]].forEach(([x,t,b,c])=>{box(14,4.2,8,c,x,2.1,84);box(13,2.4,.2,glass,x,1.7,80);sign(t,12,1.1,x,3.6,79.85,b,'#fff',Math.PI);solid(x,84,14,8,4);glow(0xffd9a0,13,x,2.4,78.6,W,5)});
 {const p=new T.Group;p.position.set(-40,0,85);W.add(p);box(26,.5,13,0xa98b66,0,.25,0,p);box(26,4.6,.4,0xe8d9b8,0,2.5,6.3,p);for(let i=0;i<6;i++){cyl(.17,.24,4.3,0x7a4a26,-12+i*4.8,2.6,-6,p);box(1.1,.3,.5,0x8d5a30,-12+i*4.8,4.6,-6,p)}box(28,.45,15,0x7a4a26,0,5,0,p);add(new T.ConeGeometry(12,2.6,4,1).rotateY(Math.PI/4),0x2a8fa3,0,6.5,0,p).scale.set(1.7,1,.92);sign('CHOYXONA «ANDIJON»',14,1.2,0,4.2,-7.6,'#1f7f93','#ffe9a8',Math.PI,p);
 for(const x of[-8.5,0,8.5]){box(4,.9,3,0x8d5a30,x,.7,-2.5,p);box(3.8,.12,2.8,0xa92f3a,x,1.18,-2.5,p);box(1.4,.35,.9,0xc98f55,x,1.4,-2.5,p);box(4,.8,.15,0x8d5a30,x,1.6,-1,p);cyl(.16,.2,.3,0x2456a6,x,1.72,-2.5,p)}solid(-40,85,26,12.5,5);glow(0xffc070,22,-40,2.6,79,W,6)}
-for(let x=-104;x<110;x+=13)if(x<-56||x>-24){cyl(.16,.28,3,0x6d5238,x,1.5,74.4,W,7);for(let i=0;i<4;i++)ball(1.1+rnd()*.5,[0x5f7a3a,0x8a8a3c,0x54703a][i%3],x+(rnd()-.5)*1.8,3.6+rnd()*1.5,74.4+(rnd()-.5)*1.4)}
+{const L=[];for(let x=-104;x<110;x+=13)if(x<-56||x>-24)L.push([x,74.4,1.02+rnd()*.25]);ek(L,TUTZ,scene)}
 bake(W,bake.w);bake(base,bake.w);
 // chiroq manbalari
 for(const[c,i,x,y,z,r,b]of[[0xffb765,110,0,3.6,52,34,[430,5,-62]],[0xffd890,45,-13,4,0,24,[430,5,-20]],[0x8d8dff,30,-24,2.4,39,24,[464,4,-124]],[0xe6ecff,80,2,5,-8,34,[430,12,-180]],[0xffb765,80,-40,3.4,75,28,[430,4,34]]]){const l=new T.PointLight(c,i,r,1.6);l.position.set(x,y,z);scene.add(l);lights.push([l,[x,y,z],b]);nightHooks.push(n=>l.intensity=n?i:0)}

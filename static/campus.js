@@ -1,4 +1,5 @@
 // Yangi kampus — institut taqdimotidagi bosh reja (render) asosida. Bino nomlari va o'lchamlari taxminiy.
+import {ek,ARCHA,CHINOR} from './daraxt.js';
 import * as T from 'three';
 import {detail} from './mat.js';
 import {nightHooks,solid,bake,box as wbox,cyl as wcyl,add as wadd,sign,letters,glow,flat,cobble,asph,canvas,rnd,scene,glass} from './world.js';
@@ -60,12 +61,10 @@ park(-104,-182,46,48);park(104,-182,46,48);park(114,-92,20,56);park(-116,-92,16,
 for(const s of[-1,1]){for(const[x0,x1,z]of[[78,126,-156],[78,126,-210],[80,124,-148]]){lawn(s*(x0+x1)/2,z,x1-x0,2.6);row(s*x0,z,s*x1,z,4.4,1.1)}lawn(s*75,-183,3,46);row(s*75,-162,s*75,-204,4.4,1.1);lawn(s*46,-101,8,12);row(s*44,-97,s*44,-105,4,.9);row(s*48,-97,s*48,-105,4,.9);for(const x of[37,59])tree(s*x,27,.9);lawn(s*82,-64,40,2.4);row(s*64,-64,s*100,-64,5,.8);
 for(let z=20;z>-60;z-=20){cyl(.07,.1,4,GY,s*4.6,2,z,8);const b=add(new T.SphereGeometry(.3,12,8),new T.MeshBasicMaterial({color:0xf5f3ea}),s*4.6,4.1,z);glow(0xfff0d0,4,s*4.6,4.1,z,N)}
 box(15,1.5,1,0xe9e6da,s*17,.9,42);box(15.4,.4,1.4,DK,s*17,.2,42);letters(s<0?'YANGI KAMPUS':'TEXNIKA INSTITUTI',12.5,1,s*17,.95,42.55,0x1f4f94,0xdfe8ff,N);S(s*17,42,15.4,1.2,2)}
-for(let x=-300;x<=126;x+=18){cyl(.08,.12,8,0x3a3f44,x,4,53.3,8);box(.2,.12,2.6,0x3a3f44,x,8,54.4);glow(0xb8935c,3.6,x,7.8,55.4,N)}
+for(let x=-300;x<=126;x+=18){cyl(.08,.12,8,0x969b9e,x,4,53.3,8);box(.2,.12,2.6,0x7b8083,x,8,54.4);glow(0xb8935c,3.6,x,7.8,55.4,N)}
 // ko'cha bo'yidagi shahar (taxminiy)
 for(let i=0;i<9;i++)block(-218+i*42,108+i%2*6,32,12,4+i%4,{c:[0xd9c7a6,0xcfb8a0,0xe4dccb,0xc9d0d0][i%4]});for(let x=-296;x<140;x+=13)tree(x,76.4,1.2,0);for(let i=0;i<26;i++)tree(-262+rnd()*105,34-rnd()*95,1.1+rnd()*.7,i%2);
 // daraxtlarni joylash
-const plant=(L,mk)=>{const g=new T.Group;mk(g);bake(g);const o=new T.InstancedMesh(g.children[0].geometry,bake.leaf,L.length),d=new T.Object3D;L.forEach((q,i)=>{d.position.set(q[0],0,q[1]);d.scale.setScalar(q[2]);d.rotation.y=i*1.7;d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;N.add(o)};
-plant(T1,g=>{wcyl(.1,.16,1,0x6b4a38,0,.5,0,g,5);for(const[r,h,y,c]of[[1.25,2.2,1.6,0x3f7a35],[1,2,2.7,0x4a8a3c],[.65,1.7,3.8,0x5a9c45]])wadd(new T.ConeGeometry(r,h,8),c,0,y,0,g)});
-plant(T2,g=>{wcyl(.14,.24,3,0x6d5238,0,1.5,0,g,6);for(const[x,y,z,r]of[[0,4.2,0,1.6],[1,3.5,.4,1.1],[-.9,3.6,-.5,1.2]])wadd(new T.IcosahedronGeometry(r,1),0x5f8a3c,x,y,z,g)});
+ek(T1,ARCHA,N,CX);ek(T2.map(([x,z,s])=>[x,z,s*.85]),CHINOR,N,CX);
 bake(N,bake.w);
 {const mk=(A,m)=>{const o=new T.InstancedMesh(new T.PlaneGeometry(1,1),m,A.length),d=new T.Object3D;A.forEach((q,i)=>{d.position.set(q[0],q[1],q[2]);d.rotation.y=q[3];d.scale.set(q[4],q[5],1);d.updateMatrix();o.setMatrixAt(i,d.matrix)});N.add(o)},M=(c,e)=>detail(new T.MeshStandardMaterial({color:c,roughness:.1,metalness:.78,emissive:e,emissiveIntensity:0,polygonOffset:c!=0x566c82,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),'glass'),l=M(0x566c82,0xffc873),b=M(0x5a9fd8,0x9fc4ff);nightHooks.push(n=>{l.emissiveIntensity=n?.8:0;b.emissiveIntensity=n?.4:0});mk(G,M(0x566c82,0));mk(L,l);mk(B,b)}

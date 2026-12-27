@@ -69,7 +69,8 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/panels.js` | Menyu, reyting, yutuqlar, grafika, telefonda yonbosh ekran |
 | `static/city.js`, `static/city/` | Haqiqiy Andijon viloyati: 16 tuman va shahar, ko‘chalar, uylar, daraxtlar, qatnov, yo‘l topish. O‘yinchi atrofi 2,5 km li bo‘laklarda yuklanadi |
 | `static/bino.js` | Binolar ko‘rinishi: devor, deraza va xona ichi, balkon, darvoza, peshtaxta, tomlar |
-| `tools/devor.py` | Suvoq va g‘isht teksturalarini yasaydi |
+| `tools/devor.py` | G‘isht teksturasini yasaydi |
+| `tools/sirt.py` | Asfalt, bruschatka, suvoq, yer va barg teksturalarini haqiqiy suratlardan yasaydi (`static/sirt/`) |
 | `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan va Sentinel-2 suratidan yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/` | Baza (SQLite bo‘lsa), maxfiy kalit, xatolar jurnali. GitHub’ga yuklanmaydi |
@@ -83,6 +84,8 @@ Nima haqiqiy, nima taxminiy:
 - Asaka, Shahrixon, Baliqchi, Marhamat, Ulug‘nor, Bo‘ston, Izboskan, Oltinko‘l tumanlarida uylar OSM’ga deyarli chizilmagan, Andijon, Jalaquduq tumanlari va Xonobodda esa ba’zi joylari yo‘q. Shunday joylarda ko‘chalar bo‘ylab 540 mingga yaqin hovli taxminan qo‘yilgan.
 - Yer tekis: tog‘ va adirlar balandligi yo‘q.
 - Institutning ikki kampusi qo‘lda yasalgan, ularning o‘rnidagi OSM binolari olib tashlangan; yangi kampus o‘rni o‘yin uchun tanlangan. Hudud institut ko‘chasiga moslab burilgan: o‘yin xaritasining tepasi haqiqiy shimolga to‘g‘ri kelmaydi.
+
+Asfalt, bruschatka, suvoq, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
 
 Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.
 

@@ -1,4 +1,4 @@
-"""Devor teksturalari (static/city/suvoq.webp, gisht.webp): R,G — sirt qiyaligi, B — och-to'qligi. Takrorlanadi, hammasi shu yerda yasalgan.
+"""G'isht teksturasi (static/city/gisht.webp): R,G — sirt qiyaligi, B — och-to'qligi. Takrorlanadi, hammasi shu yerda yasalgan.
 
   python tools/devor.py static/city
 """
@@ -26,11 +26,6 @@ def pack(height, tone, strength, path):
 
 
 out = sys.argv[1]
-trowel = gaussian_filter(noise(1.2, 6), (1.5, 5), mode="wrap")  # molali suvoq izi
-pits = gaussian_filter((rng.random((N, N)) > .9965) * 1., 1.3, mode="wrap") * 9
-plaster = noise(1.1, 10) * .35 + trowel * .5 - pits
-pack(plaster, .5 + .13 * noise(1.7) + .035 * noise(.6, 20) - pits * .12, .42, f"{out}/suvoq.webp")
-
 W, H = N // 8, N // 16
 y, x = np.mgrid[:N, :N]
 row = y // H
