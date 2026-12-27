@@ -139,7 +139,7 @@ async def team():
     for bad in ('[', '[]', '{"t":[]}', '{"t":"start","k":[]}', '{"t":"start","k":"__init__"}', '{"t":"p","p":[NaN,1,1,1,1,1]}',
                 '{"t":"p","p":[1e999,1,1,1,1,1]}', '{"t":"say","i":true}', '{"t":"invite","to":{}}', '[' * 900):
         await T[1].raw(bad)
-    for key in ("estafeta", "chiroq", "hashar", "dars"):
+    for key in ("estafeta", "chiroq", "hashar", "dars", "toy", "posbon"):
         for p in T:
             p.seen.clear()
         await host.send(t="start", k=key)
@@ -447,6 +447,9 @@ def scores():
     SOLO = ast.literal_eval(re.search(r"SOLO = (\{.*?\})", source, re.S)[1])
     game = (ROOT / "static/game.js").read_text(encoding="utf-8")
     ok("missiya nomlari o'yin va serverda bir xil", all(f"g:'{name}'" in game for name in SOLO) and len(SOLO) == 13)
+    JOBS = ast.literal_eval(re.search(r"JOBS = (\{.*?\})", source, re.S)[1])
+    jobs = re.findall(r"^\{id:'\w+',g:'\w+',n:'([^']+)'", (ROOT / "static/ishlar.js").read_text(encoding="utf-8"), re.M)
+    ok("kasb nomlari o'yin va serverda bir xil", set(jobs) == JOBS and len(jobs) == len(JOBS) >= 40)
     _, u, c = register("reyting", team="K-21")
     _, _, d = register("reyting2", team="k 21")
 
@@ -471,8 +474,10 @@ def scores():
     ok("hududlar reytingi", table["regions"][0]["name"] == "Andijon viloyati")
     ok("reytingda shaxsiy ma'lumot yo'q", set(table["players"][0]) == {"id", "name", "team", "p"})
     ok("reyting faqat kirganlarga", call("/api/rating")[0] == 401 and call("/api/awards")[0] == 401)
-    sync(c, ("profile", {"money": 5000, "own": ["atlas", "<b>", 5], "wear": {"shirt": "atlas", "hat": ["x"], "A B": "x"}}))
-    ok("profil tozalanadi", call("/api/me", cookie=c)[1]["profile"] == {"money": 5000, "own": ["atlas"], "wear": {"shirt": "atlas"}})
+    sync(c, ("profile", {"money": 5000, "own": ["atlas", "<b>", 5], "wear": {"shirt": "atlas", "hat": ["x"], "A B": "x"},
+                         "done": ["j_novvoy", "j_novvoy", "<b>", 7]}))
+    ok("profil tozalanadi", call("/api/me", cookie=c)[1]["profile"] == {"money": 5000, "own": ["atlas"], "wear": {"shirt": "atlas"},
+                                                                               "done": ["j_novvoy"]})
     for bad in ({}, {"money": "5", "own": [], "wear": {}}, {"money": True, "own": [], "wear": {}}, {"money": 1, "own": {}, "wear": []}):
         sync(c, ("profile", bad))
     ok("buzuq profil saqlanmaydi", call("/api/me", cookie=c)[1]["profile"]["money"] == 5000)

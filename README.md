@@ -30,7 +30,7 @@ Shart: o‘yindagi ism, jins, login, parol, rozilik. Ixtiyoriy: hudud, jamoa (ma
 
 | Natija | Ochko | 24 soatda ko‘pi bilan |
 |---|---|---|
-| Yakka missiya | 20 (faqat birinchi marta) | har biri bir marta |
+| Yakka missiya yoki kasb ishi | 20 (faqat birinchi marta) | har biri bir marta |
 | O‘quv kuni | 10 | 10 ta |
 | O‘quv haftasi | hafta bali (0–100) | 2 ta |
 | Sessiya | balning yarmi (0–50) | 2 ta |
@@ -56,6 +56,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `apps/core/` | JSON API uchun umumiy tekshiruvlar, `tayyorla` buyrug‘i |
 | `templates/` | O‘yin sahifasi va parolni tiklash sahifalari |
 | `passenger_wsgi.py`, `run.py`, `deploy/` | cPanel, VDS va nginx uchun ishga tushirish fayllari |
+| `static/ishlar.js` | Oddiy aholi uchun 42 ta ish: mahalla, shahar xizmati, haydovchi, hunar, qishloq, ziyoli, sport. Yangi ish qo‘shsang, nomini `apps/game/scoring.py` dagi `JOBS` ga ham yoz |
 | `static/day.js` | Talaba hayoti: dars jadvali, savollar, voqealar |
 | `static/friends.js` | Do‘stlar, boshqa o‘yinchilar, taklif va jamoa |
 | `static/people.js`, `static/people/` | Odamlar: tana, kiyim, soch, yurish, yugurish, o‘tirish |

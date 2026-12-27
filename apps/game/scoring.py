@@ -22,6 +22,17 @@ SOLO = {
     "Stadionda bir aylana", "Fakultetlar futboli", "Halqa poygasi", "Issiq osh", "Ochilish kechasi",
     "Yo‘qolgan guvohnomalar", "Tungi qorovul", "Shahar kuryeri",
 }
+# static/ishlar.js dagi kasb va mahalla ishlari (n) bilan bir xil
+JOBS = {
+    "Shahar bilan tanishuv", "Mahalla hashari", "Qo‘shni buviga yordam", "Adashgan bolakay", "To‘yga tayyorgarlik",
+    "Navro‘z sumalagi", "Mehmon kutish", "Tez yordam", "O‘t o‘chiruvchi", "YPX inspektori", "Elektrik", "Santexnik",
+    "Shahar tozalovchisi", "Bog‘bon", "Avtobus haydovchisi", "Pochtachi", "Yuk mashinasi", "Haydovchilik imtihoni",
+    "Qishloqqa kitob", "Novvoy", "To‘y oshpazi", "Bozorchi", "Sartarosh", "Quruvchi", "Duradgor", "Atlas tikuvchi",
+    "Avtousta", "Dorixonachi", "Kulol", "Paxta terimi", "Cho‘pon", "Bog‘ hosili", "Asalarichi", "Mirob",
+    "Maktab o‘qituvchisi", "Oilaviy shifokor", "Muxbir", "Sayyohga gid", "Dasturchi", "Tonggi yugurish",
+    "Shahar rallisi", "Mahalla zakovati",
+}
+MISSIONS = SOLO | JOBS
 DAILY = {"day": 10, "week": 2, "exam": 2, "coop": 10}  # 24 soatda ko'pi bilan nechta natija ochko beradi
 
 
@@ -36,7 +47,7 @@ def points(uid: int, kind: str, data: dict, t, coop: bool = False) -> int:
     mine = Result.objects.filter(player=uid, kind=kind, coop=coop, pts__gt=0)
     if kind == "mission" and not coop:
         name = data.get("name")
-        return 20 if isinstance(name, str) and name in SOLO and not mine.filter(name=name).exists() else 0
+        return 20 if isinstance(name, str) and name in MISSIONS and not mine.filter(name=name).exists() else 0
     used = mine.filter(at__gt=t - datetime.timedelta(days=1)).count()
     if used >= DAILY.get("coop" if coop else kind, 0):
         return 0
@@ -103,8 +114,10 @@ def rating(uid: int, period: str) -> dict:
 # ---------------------------------------------------------------- yutuqlar: id, belgi, nom, izoh, o'lchov, maqsad
 AWARDS = [
     ("m1", "🎒", "Birinchi qadam", "Birinchi missiyani bajar", "missions", 1),
-    ("m5", "🗺️", "Kampus bilimdoni", "5 ta har xil missiyani bajar", "missions", 5),
-    ("mall", "🏆", "Hammasini uddaladi", "Barcha yakka missiyalarni bajar", "missions", len(SOLO)),
+    ("m5", "🗺️", "Shahar bilimdoni", "5 ta har xil missiyani bajar", "missions", 5),
+    ("j5", "🧰", "Qo‘li gul", "5 ta har xil kasb yoki mahalla ishini bajar", "jobs", 5),
+    ("j20", "🏅", "Yurt tayanchi", "20 ta har xil ishni bajar", "jobs", 20),
+    ("mall", "🏆", "Hammasini uddaladi", "Barcha yakka missiyalarni bajar", "missions", len(MISSIONS)),
     ("d1", "☀️", "Bir kunlik talaba", "Talaba hayotida bir kunni tugat", "days", 1),
     ("w1", "📅", "Hafta qahramoni", "To‘liq o‘quv haftasini tugat", "weeks", 1),
     ("best", "🌟", "A’lochi", "Haftani 82 ball yoki undan yuqori tugat", "best", 82),
@@ -116,13 +129,13 @@ AWARDS = [
     ("f5", "🫂", "Katta davra", "5 ta do‘st qo‘sh", "friends", 5),
     ("c1", "👥", "Jamoa ruhi", "Do‘sting bilan birga missiya bajar", "coop", 1),
     ("c20", "🚀", "Ajralmas jamoa", "20 marta birga o‘yna", "coop", 20),
-    ("shop", "🧢", "Didli talaba", "Do‘kondan 5 ta narsa ol", "items", 5),
+    ("shop", "🧢", "Didli odam", "Do‘kondan 5 ta narsa ol", "items", 5),
 ]
 
 
 def metrics(uid: int) -> dict:
     m = dict.fromkeys(("missions", "days", "weeks", "best", "attendance", "types", "exams", "exam", "friends", "coop",
-                       "items"), 0)
+                       "items", "jobs"), 0)
     types, solo = set(), set()
     for kind, coop, d in Result.objects.filter(player=uid).order_by().values_list("kind", "coop", "data"):
         if kind == "day":
@@ -138,9 +151,9 @@ def metrics(uid: int) -> dict:
             m["exam"] = max(m["exam"], number(d.get("score")))
         elif coop:
             m["coop"] += 1
-        elif isinstance(d.get("name"), str) and d["name"] in SOLO:
+        elif isinstance(d.get("name"), str) and d["name"] in MISSIONS:
             solo.add(d["name"])
-    m["types"], m["missions"] = len(types), len(solo)
+    m["types"], m["missions"], m["jobs"] = len(types), len(solo), len(solo & JOBS)
     m["friends"] = len(Friendship.ids(uid))
     m["items"] = len((Player.objects.values_list("profile", flat=True).get(id=uid) or {}).get("own", []))
     return m
@@ -172,6 +185,8 @@ def clean_profile(d: dict):
     if type(d.get("money")) not in (int, float) or not isinstance(own, list) or not isinstance(wear, dict):
         return None
     own = sorted({x for x in own[:200] if isinstance(x, str) and ident.fullmatch(x)})[:100]
+    done = d.get("done") if isinstance(d.get("done"), list) else []
+    done = sorted({x for x in done[:200] if isinstance(x, str) and ident.fullmatch(x)})[:120]
     wear = {k: v for k, v in list(wear.items())[:16]
             if ident.fullmatch(k) and isinstance(v, str) and ident.fullmatch(v)}
-    return {"money": number(d["money"], 0, 10 ** 9), "own": own, "wear": wear}
+    return {"money": number(d["money"], 0, 10 ** 9), "own": own, "wear": wear, "done": done}

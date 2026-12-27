@@ -35,6 +35,27 @@ MISSIONS = {
         "cars": [[0, *n(-14, 30.8), 1.5708], [8, *n(-14, 35), 1.5708], [11, *n(-21, 30.8), 1.5708], [12, *n(-21, 35), 1.5708]],
         "steps": [{"k": "race", "R": RING, "t": ""}],
     },
+    "toy": {
+        "name": "Mahallada to‘y", "info": "Mahalla ko‘chasida stol va gullarni bo‘lishib yig‘inglar",
+        "time": 120, "pay": 80000, "start": [-20, 74],
+        "steps": [
+            _all([-40, 73], "Choyxona oldida to‘planinglar: ish taqsimlaymiz."),
+            {"k": "get", "t": "To‘y buyumlarini bo‘lishib yig‘inglar!",
+             "P": [[-84, 77], [-70, 74], [-52, 73], [-30, 74], [-8, 74], [8, 77], [24, 77], [40, 77]]},
+            {"k": "split", "Q": [[-70, 74], [24, 77]], "t": "Bittang karnay yoniga, bittang nonga: bir vaqtda turinglar."},
+            _all([-40, 73], "Kelin-kuyovni birga kutib olinglar!"),
+        ],
+    },
+    "posbon": {
+        "name": "Mahalla posbonlari", "info": "Tunda ko‘chaning ikki boshini bir vaqtda qo‘riqlash",
+        "time": 150, "pay": 90000, "night": True, "start": [-5, 74],
+        "steps": [
+            _all([-5, 74], "Navbatni qabul qilinglar."),
+            *({"k": "split", "Q": Q, "t": "Har kim o‘z postida tursin. Ikkovlon yetganda keyingisi ochiladi."}
+              for Q in ([[-84, 77], [40, 77]], [[-52, 73], [8, 77]], [[-70, 74], [24, 77]])),
+            _all([-40, 73], "Choyxonada uchrashinglar: tun tinch o‘tdi!"),
+        ],
+    },
     "dars": {
         "name": "Birga darsga", "info": "Hamma belgida birga tursa, keyingisi ochiladi",
         "time": 90, "pay": 60000, "start": [2, 51.5],
