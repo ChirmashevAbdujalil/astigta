@@ -416,9 +416,30 @@ def admin():
     ok("CSV yuklab olinadi", "Test reyting" in text and text.count("\n") == 2)
     new = page("/admin/accounts/player/add/", csrfmiddlewaretoken=token(page("/admin/accounts/player/add/")), username="yangi_1", name="Yangi", usable_password="true", password1="Uzun-parol-77", password2="Uzun-parol-77")
     ok("admin yangi hisob ochadi", "yangi_1" in new and call("/api/login", {"login": "yangi_1", "pass": "Uzun-parol-77"})[0] == 200)
+    # hokimlar: 17 ta hudud, har biriga bazadagi bitta odam
+    path = "/admin/accounts/hokim/"
+    other = json.loads(page("/admin/autocomplete/?app_label=accounts&model_name=hokim&field_name=player&term=yangi_1"))["results"][0]
+    ok("hokim ism va login bilan qidiriladi", other["text"] == "Yangi (yangi_1)")
+    html = page(path)
+    towns = json.loads((ROOT / "static/city/viloyat.json").read_text(encoding="utf-8"))["tumanlar"]
+    ok("hamma tuman va shaharlar hokimlar jadvalida", len(towns) == 16 and all(f">{t}<" in html for t in [*towns, "Andijon viloyati"]))
+
+    def appoint(**chosen):
+        html = page(path)
+        form = {k: v for k, v in re.findall(r'type="hidden" name="(form-[\w-]+)" value="(\d*)"', html)}
+        form.update({k: v[0] if (v := re.findall(r'value="(\d+)" selected', box)) else ""
+                     for k, box in re.findall(r'<select name="(form-\d+-player)"(.*?)</select>', html, re.S)})
+        form.update({f"form-{k[1:]}-player": v for k, v in chosen.items()})
+        return page(path, csrfmiddlewaretoken=token(html), _save="Saqlash", **form)
+    html = appoint(n0=uid, n4=other["id"])
+    ok("hokimlar biriktiriladi", "17 ta hududdan 2 tasiga" in html and "Test reyting (reyting)" in html and "Saqlandi: 2 ta" in html)
+    ok("hokimlik o'yinchi sahifasida ko'rinadi", "Andijon viloyati hokimi" in page(f"/admin/accounts/player/{uid}/change/"))
+    ok("bir odam ikki hududga hokim bo'lmaydi", "boshqa hududning hokimi" in appoint(n5=uid) and "17 ta hududdan 2 tasiga" in page(path))
+    ok("hokim olib tashlanadi", "17 ta hududdan 1 tasiga" in appoint(n4=""))
     html = page(f"/admin/accounts/player/{uid}/delete/")
     page(f"/admin/accounts/player/{uid}/delete/", csrfmiddlewaretoken=token(html), post="yes")
     ok("admin o'yinchini o'chiradi", call("/api/login", {"login": "reyting", "pass": "parol-1234"})[0] == 401)
+    ok("hisob o'chsa, hokimlik o'rni bo'shaydi", "17 ta hududdan 0 tasiga" in page(path))
 
 
 def password():

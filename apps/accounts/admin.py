@@ -4,6 +4,7 @@ import csv
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
+from django.contrib.admin.views.autocomplete import AutocompleteJsonView
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.contrib.auth.models import Group
@@ -19,7 +20,7 @@ from apps.game.scoring import awards
 from apps.live import bridge
 from apps.social.models import Friendship
 
-from .models import Player
+from .models import Hokim, Player
 
 DAYS = ("Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma")
 LIFE = {"dorm": "yotoqxona", "home": "uydan qatnov"}
@@ -42,6 +43,19 @@ admin.site.login_form = LoginForm
 admin.site.site_header = admin.site.site_title = "ASTI CITY GAME, admin"
 admin.site.index_title = "Boshqaruv"
 admin.site.unregister(Group)
+
+
+def label(obj) -> str:
+    """Ismlar takrorlanadi, shuning uchun tanlash ro'yxatida login ham ko'rinadi."""
+    return f"{obj} ({obj.username})" if isinstance(obj, Player) else str(obj)
+
+
+class Autocomplete(AutocompleteJsonView):
+    def serialize_result(self, obj, to_field_name):
+        return {**super().serialize_result(obj, to_field_name), "text": label(obj)}
+
+
+admin.site.autocomplete_view = lambda request: Autocomplete.as_view(admin_site=admin.site)(request)
 
 
 class CreationForm(AdminUserCreationForm):
@@ -70,12 +84,12 @@ class PlayerAdmin(UserAdmin):
     actions = ("export",)
     fieldsets = (
         (None, {"fields": ("username", "password", "name", "gender", "region", "team", "email")}),
-        ("O‘yindagi holati", {"fields": ("played", "now", "money", "friend_list", "award_list", "history")}),
+        ("O‘yindagi holati", {"fields": ("post", "played", "now", "money", "friend_list", "award_list", "history")}),
         ("Ruxsatlar", {"classes": ("collapse",), "fields": ("is_active", "is_staff", "is_superuser")}),
         ("Sanalar", {"fields": ("date_joined", "seen")}),
     )
     add_fieldsets = ((None, {"classes": ("wide",), "fields": ("username", "name", "password1", "password2")}),)
-    readonly_fields = ("played", "now", "money", "friend_list", "award_list", "history", "date_joined", "seen")
+    readonly_fields = ("post", "played", "now", "money", "friend_list", "award_list", "history", "date_joined", "seen")
     filter_horizontal = ()
 
     def get_queryset(self, request):
@@ -131,6 +145,11 @@ class PlayerAdmin(UserAdmin):
         return u.points_
 
     # --- bitta o'yinchi sahifasi
+    @admin.display(description="Lavozimi")
+    def post(self, u):
+        hokim = getattr(u, "hokim", None)
+        return f"{hokim} hokimi" if hokim else "Yo‘q"
+
     @admin.display(description="Hamyoni")
     def money(self, u):
         return f"{(u.profile or {}).get('money', 0):,} so‘m".replace(",", " ")
@@ -183,3 +202,41 @@ class PlayerAdmin(UserAdmin):
         for uid in queryset.values_list("id", flat=True):
             bridge.ask("kick", uid)
         super().delete_queryset(request, Player.objects.filter(id__in=[u.id for u in queryset]))
+
+
+@admin.register(Hokim)
+class HokimAdmin(admin.ModelAdmin):
+    """Bitta jadval: har bir hudud yonida odam qidirib tanlanadi."""
+    list_display, list_display_links, list_editable = ("area", "player", "since"), None, ("player",)
+    autocomplete_fields, list_select_related, actions = ("player",), ("player",), None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        busy, total = Hokim.objects.filter(player__isnull=False).count(), Hokim.objects.count()
+        text = f"{total} ta hududdan {busy} tasiga hokim biriktirilgan. Odamni ismi yoki logini bilan qidiring, so‘ng saqlang."
+        return super().changelist_view(request, {**(extra_context or {}), "title": "Hokimlarni biriktirish", "subtitle": text})
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        field = super().formfield_for_foreignkey(db_field, request, **kwargs)
+        field.label_from_instance = label
+        return field
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name == "player":  # yonidagi qalam va qo'shish belgilari ortiqcha
+            field.widget = field.widget.widget
+        return field
+
+    @admin.display(description="Biriktirilgan vaqti", ordering="at")
+    def since(self, h):
+        return f"{localtime(h.at):%d.%m.%Y %H:%M}" if h.player_id and h.at else "Hokim yo‘q"
+
+    def save_model(self, request, obj, form, change):
+        if "player" in form.changed_data:
+            obj.at = timezone.now() if obj.player_id else None
+        super().save_model(request, obj, form, change)

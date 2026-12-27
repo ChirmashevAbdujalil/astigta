@@ -198,3 +198,7 @@ msgstr[0] "%(total_count)s ta tanlandi"
 msgid "Your password must contain at least %(min_length)d character."
 msgid_plural "Your password must contain at least %(min_length)d characters."
 msgstr[0] "Parol kamida %(min_length)d belgi bo‘lsin."
+
+msgid "%(count)s %(name)s was changed successfully."
+msgid_plural "%(count)s %(name)s were changed successfully."
+msgstr[0] "Saqlandi: %(count)s ta o‘zgarish."

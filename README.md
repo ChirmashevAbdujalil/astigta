@@ -47,7 +47,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | Fayl | Vazifasi |
 |---|---|
 | `config/` | Sozlamalar, manzillar, `wsgi.py` (cPanel), `asgi.py` (VDS) |
-| `apps/accounts/` | O‘yinchi modeli, ro‘yxatdan o‘tish, kirish, parolni tiklash, admin panel |
+| `apps/accounts/` | O‘yinchi modeli, ro‘yxatdan o‘tish, kirish, parolni tiklash, admin panel, viloyat, shahar va tuman hokimlari |
 | `apps/game/` | Natijalar, ochkolar, reyting, yutuqlar |
 | `apps/social/` | Do‘stlik so‘rovlari |
 | `apps/live/hub.py`, `world.py`, `missions.py` | Umumiy shahar, jamoa, hamkorlik missiyalari |

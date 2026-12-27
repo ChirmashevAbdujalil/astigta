@@ -50,3 +50,40 @@ class Player(AbstractUser):
 
     def __str__(self):
         return self.name or self.username
+
+
+class Area(models.TextChoices):
+    """Hokim biriktiriladigan hududlar. Nomlari static/city/viloyat.json dagi bilan bir xil."""
+    VILOYAT = "viloyat", "Andijon viloyati"
+    ANDIJON_SH = "andijon_sh", "Andijon shahri"
+    XONOBOD = "xonobod", "Xonobod shahri"
+    ANDIJON = "andijon", "Andijon tumani"
+    ASAKA = "asaka", "Asaka tumani"
+    BALIQCHI = "baliqchi", "Baliqchi tumani"
+    BOSTON = "boston", "Bo‘ston tumani"
+    BULOQBOSHI = "buloqboshi", "Buloqboshi tumani"
+    IZBOSKAN = "izboskan", "Izboskan tumani"
+    JALAQUDUQ = "jalaquduq", "Jalaquduq tumani"
+    MARHAMAT = "marhamat", "Marhamat tumani"
+    OLTINKOL = "oltinkol", "Oltinko‘l tumani"
+    PAXTAOBOD = "paxtaobod", "Paxtaobod tumani"
+    QORGONTEPA = "qorgontepa", "Qo‘rg‘ontepa tumani"
+    SHAHRIXON = "shahrixon", "Shahrixon tumani"
+    ULUGNOR = "ulugnor", "Ulug‘nor tumani"
+    XOJAOBOD = "xojaobod", "Xo‘jaobod tumani"
+
+
+class Hokim(models.Model):
+    """Hudud va uning hokimi. 17 ta qatorni migratsiya yaratadi, admin faqat odamni tanlaydi."""
+    area = models.CharField("Hudud", max_length=12, choices=Area, unique=True, editable=False)
+    player = models.OneToOneField(
+        Player, models.SET_NULL, null=True, blank=True, verbose_name="Hokim",
+        error_messages={"unique": "Bu odam boshqa hududning hokimi. Avval uni o‘sha yerdan olib, saqlang."})
+    at = models.DateTimeField("Biriktirilgan vaqti", null=True, editable=False)
+
+    class Meta:
+        verbose_name, verbose_name_plural = "hokim", "hokimlar"
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.get_area_display()
