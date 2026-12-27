@@ -49,7 +49,9 @@ CSRF_TRUSTED_ORIGINS = ["https://" + h for h in ALLOWED_HOSTS if h != "*"]
 
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
-    "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
+    "django.contrib.sessions", "django.contrib.messages",
+    "whitenoise.runserver_nostatic",  # runserver ham "no-cache" bersin: git pull dan keyin brauzer eski faylni ishlatmaydi
+    "django.contrib.staticfiles",
     "apps.core", "apps.accounts", "apps.game", "apps.social", "apps.live",
 ]
 MIDDLEWARE = [
