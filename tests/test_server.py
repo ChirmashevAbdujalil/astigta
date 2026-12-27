@@ -1,21 +1,31 @@
-"""Serverni vaqtinchalik baza bilan ishga tushirib, asosiy holatlarni tekshiradi."""
+"""Serverni vaqtinchalik baza bilan ishga tushirib, asosiy holatlarni tekshiradi.
+
+python tests/test_server.py vds       WebSocket, bitta jarayon (run.py)
+python tests/test_server.py hosting   HTTP so'rovlar, to'rtta alohida jarayon (cPanel'dagi kabi)
+Ikkinchi so'z 1, 2 yoki 3 bo'lsa, faqat shu qism yuradi.
+"""
 import asyncio
 import json
 import os
 import re
-import sqlite3
+import signal
 import subprocess
 import sys
 import tempfile
 import time
-import uuid
 import urllib.error
+import urllib.parse
 import urllib.request
+import uuid
+from http.cookiejar import CookieJar
 from pathlib import Path
 
 import websockets
 
-ROOT, PORT = Path(__file__).resolve().parent.parent, 3981
+ROOT = Path(__file__).resolve().parent.parent
+MODE = sys.argv[1] if len(sys.argv) > 1 else "vds"
+PART = sys.argv[2] if len(sys.argv) > 2 else ""  # 1, 2 yoki 3: faqat shu qismi, bir vaqtda yuritsa tezroq
+PORT = {"vds": 3980, "hosting": 3990}[MODE] + int(PART or 0) + int(os.environ.get("PORT_SHIFT", 0))
 URL, failed = f"http://127.0.0.1:{PORT}", []
 
 
@@ -30,13 +40,15 @@ def call(path, body=None, cookie="", raw=None, ctype="application/json"):
     r = urllib.request.Request(URL + path, data, {"content-type": ctype, "cookie": cookie})
     try:
         with urllib.request.urlopen(r, timeout=20) as x:
-            return x.status, json.loads(x.read()), (x.headers.get("set-cookie") or "").split(";")[0]
+            return x.status, json.loads(x.read()), next(
+                (c.split(";")[0] for c in x.headers.get_all("set-cookie") or [] if c.startswith("sessionid=")), "")
     except urllib.error.HTTPError as e:
-        return e.code, json.loads(e.read()), ""
+        text = e.read()
+        return e.code, json.loads(text) if text[:1] in (b"{", b"[") else None, ""
 
 
 def register(login, **extra):
-    return call("/api/register", {"name": "Test " + login, "faculty": "F", "grp": "G", "course": 1, "login": login, "gender": "ayol",
+    return call("/api/register", {"name": "Test " + login, "region": "andijon", "team": "J", "login": login, "gender": "ayol",
                                   "pass": "parol-1234", "agree": True, **extra})
 
 
@@ -45,19 +57,54 @@ class Player:
         self.uid, self.cookie, self.seen = uid, cookie, []
 
     async def open(self):
-        self.ws = await websockets.connect(f"ws://127.0.0.1:{PORT}/ws", origin=URL, additional_headers={"cookie": self.cookie})
-        self.task = asyncio.create_task(self.read())
+        r = (await asyncio.to_thread(call, "/api/live/open", {}, self.cookie))[1]
+        self.sid, self.code, self.out, self.asap = r["sid"], None, [], asyncio.Event()
+        assert r["ws"] == (MODE == "vds")
+        if r["ws"]:
+            self.ws = await websockets.connect(f"ws://127.0.0.1:{PORT}/ws", origin=URL)
+            await self.ws.send(self.sid)
+        self.task = asyncio.create_task(self.read() if r["ws"] else self.poll())
         return self
 
     async def read(self):
         try:
             async for m in self.ws:
-                self.seen.append(json.loads(m))
+                self.seen += json.loads(m)
         except websockets.ConnectionClosed:
             pass
+        self.code = self.ws.close_code
+
+    async def poll(self):
+        while self.code is None:
+            out, self.out = self.out, []
+            code, r, _ = await asyncio.to_thread(call, "/api/live/poll", {"sid": self.sid, "m": out})
+            if code == 400:  # sinov ataylab buzuq xabar yuborgan
+                continue
+            self.seen += r["m"]
+            self.code = r.get("end")
+            try:
+                await asyncio.wait_for(self.asap.wait(), r.get("next", 0) / 1000)
+            except asyncio.TimeoutError:
+                pass
+            self.asap.clear()
 
     async def send(self, **m):
-        await self.ws.send(json.dumps(m))
+        await self.raw(json.dumps(m))
+
+    async def raw(self, text):
+        if MODE == "vds":
+            return await self.ws.send(text)
+        try:
+            self.out.append(json.loads(text))
+        except (ValueError, RecursionError):
+            return
+        self.asap.set()
+
+    async def close(self):
+        if MODE == "vds":
+            return await self.ws.close()
+        self.code = 1000
+        await asyncio.to_thread(call, "/api/live/close", {"sid": self.sid})
 
     async def wait(self, kind, seconds=4, where=lambda m: True):
         end = time.time() + seconds
@@ -91,7 +138,7 @@ async def team():
     T = P[:4]
     for bad in ('[', '[]', '{"t":[]}', '{"t":"start","k":[]}', '{"t":"start","k":"__init__"}', '{"t":"p","p":[NaN,1,1,1,1,1]}',
                 '{"t":"p","p":[1e999,1,1,1,1,1]}', '{"t":"say","i":true}', '{"t":"invite","to":{}}', '[' * 900):
-        await T[1].ws.send(bad)
+        await T[1].raw(bad)
     for key in ("estafeta", "chiroq", "hashar", "dars"):
         for p in T:
             p.seen.clear()
@@ -132,10 +179,10 @@ async def team():
     begin = [await p.wait("begin") for p in T]
     ok("poygada har kimga alohida mashina", len({b["drive"] for b in begin}) == 4)
     await T[1].send(t="p", p=[560, 33, 0, 0, -1, -1])  # piyoda: hisobga o'tmasligi kerak
-    for _ in range(80):
+    for _ in range(80 if MODE == "vds" else 160):
         for i, p in enumerate(T[:2]):
             m = next((m for m in reversed(p.seen) if m["t"] == "mis"), None)
-            if m and m["q"] and (i == 0 or _ % 2):
+            if m and m["q"] and (i == 0 or _ % 5 == 1):
                 await p.send(t="p", p=[*m["q"], 0, 20, begin[i]["drive"], -1])
         if all(any(m["t"] == "note" and f"{n}-o‘rin" in m["m"] for m in host.seen) for n in (1, 2)):
             break
@@ -144,14 +191,13 @@ async def team():
         await T[i].send(t="p", p=[560, 33, 0, 0, begin[i]["drive"], -1])
     ends = [await p.wait("end", 25) for p in T]
     ok("poyga: birinchi kelgan yutadi, qolganlarga 20 soniya beriladi",
-       [bool(e and e["win"]) for e in ends] == [True, False, False, False])
-    admin = call("/api/login", {"login": "admin", "pass": "test-parol-123"})[2]
-    points = {u["login"]: u["points"] for u in call("/api/admin/users", cookie=admin)[1]}
-    ok("jamoa missiyalari ochko beradi", (points["jamoa0"], points["jamoa1"], points["jamoa2"]) == (100, 90, 95) and "Jamoa ruhi" in str(call("/api/awards", cookie=host.cookie)[1]))
+       [bool(e and e["win"]) for e in ends] == [True, False, False, False] or print(ends, host.seen[-6:]))
+    points = [call("/api/rating", cookie=p.cookie)[1]["me"]["p"] for p in T[:3]]
+    ok("jamoa missiyalari ochko beradi", points == [100, 90, 95] and "Jamoa ruhi" in str(call("/api/awards", cookie=host.cookie)[1]))
     # uzilib qayta ulanish
     for p in T:
         p.seen.clear()
-    await T[1].ws.close()
+    await T[1].close()
     await asyncio.sleep(0.3)
     await host.send(t="start", k="dars")
     ok("aloqasi uzilgan do'st bilan boshlanmaydi", await host.wait("note", where=lambda m: "uzilgan" in m["m"]))
@@ -159,19 +205,26 @@ async def team():
     ok("qayta ulanganda jamoada qoladi", await T[1].wait("room", where=lambda m: len(m.get("m", [])) == 4))
     second = await Player(T[2].uid, T[2].cookie).open()
     await asyncio.sleep(0.4)
-    ok("ikkinchi oyna eskisini yopadi", T[2].ws.close_code == 4001 and await second.wait("room"))
+    ok("ikkinchi oyna eskisini yopadi", T[2].code == 4001 and await second.wait("room"))
     for p in (T[1], T[3], second):
         await p.send(t="leave")
     ok("yolg'iz qolsa jamoa tugaydi", await host.wait("room", where=lambda m: m["id"] is None))
     for p in P:
-        await p.ws.close()
-    await second.ws.close()
+        await p.close()
+    await second.close()
 
 
 def city_files():
+    with urllib.request.urlopen(URL + "/") as x:
+        html = x.read().decode()
+    ok("bosh sahifa va uning fayllari ochiladi", "{%" not in html and all(
+        urllib.request.urlopen(urllib.parse.urljoin(URL + "/static/", u)).status == 200
+        for u in re.findall(r'<(?:link|script)[^>]*?(?:href|src)="([^":]+)"', html)))
+    ok("server fayllari yopiq", all(call(p)[0] == 404 for p in (
+        "/.env", "/static/../.env", "/static/%2e%2e/manage.py", "/config/settings.py", "/data/asti.sqlite3", "/admin.js/..%2f.env")))
     # viloyat fayllari: bor, butun va keshlanadi
     def get(path):
-        with urllib.request.urlopen(URL + "/city/" + path, timeout=20) as x:
+        with urllib.request.urlopen(URL + "/static/city/" + path, timeout=20) as x:
             return x.read(), x.headers["cache-control"]
     data, keep = get("yollar.bin")
     _, roads, points, nodes = (int.from_bytes(data[i:i + 4], "little") for i in range(0, 16, 4))
@@ -230,33 +283,64 @@ async def city():
     ok("menyuga chiqqan odam xaritadan yo'qoladi",
        await far.wait("all", where=lambda m: b.uid not in {r[0] for r in m["L"]}))
     for p in P:
-        await p.ws.close()
+        await p.close()
 
 
 async def access():
-    async def refused(**kw):
-        try:
-            await websockets.connect(f"ws://127.0.0.1:{PORT}/ws", **kw)
-        except websockets.InvalidStatus as e:
-            return e.response.status_code == 403
-        return False
     _, _, c = register("begona")
-    ok("WebSocket hisobsiz yopiq", await refused(origin=URL))
-    ok("WebSocket begona saytdan yopiq", await refused(origin="http://evil.uz", additional_headers={"cookie": c}))
+    ok("jonli o'yin hisobsiz yopiq", call("/api/live/open", {})[0] == 401)
+    ok("noto'g'ri kalit qabul qilinmaydi", call("/api/live/poll", {"sid": "x" * 32, "m": []})[1]["end"] == 4000 and
+       call("/api/live/poll", {"sid": None, "m": 5})[1]["end"] == 4000)
+    r = urllib.request.Request(URL + "/api/live/open", b"{}", {"content-type": "application/json", "cookie": c, "origin": "http://evil.uz"})
+    try:
+        urllib.request.urlopen(r, timeout=9)
+        ok("begona saytdan yopiq", False)
+    except urllib.error.HTTPError as e:
+        ok("begona saytdan yopiq", e.code == 403)
+    if MODE == "vds":
+        ws = await websockets.connect(f"ws://127.0.0.1:{PORT}/ws")
+        await ws.send("soxta")
+        await ws.wait_closed()
+        ok("WebSocket soxta kalitga yopiq", ws.close_code == 4000)
 
 
-async def load():
-    users = await asyncio.gather(*(asyncio.to_thread(register, f"yuk{i}") for i in range(100)))
-    ok("100 kishi birdaniga ro'yxatdan o'tdi", all(u[0] == 200 for u in users))
+async def owner():
+    """Hub yuritayotgan jarayon o'lsa, boshqasi o'rnini oladi va jamoa tarqamaydi."""
+    a, b = [await Player(u["id"], c).open() for _, u, c in (register("ega1"), register("ega2"))]
+    call("/api/friends/add", {"id": b.uid}, a.cookie)
+    call("/api/friends/answer", {"id": a.uid, "ok": True}, b.cookie)
+    await a.send(t="invite", to=b.uid)
+    await b.wait("invite")
+    await b.send(t="accept", id=a.uid)
+    await a.wait("room", where=lambda m: m["id"])
+    await asyncio.sleep(1.2)
+    lock = str((Path(DATA) / "hub.lock").stat().st_ino)
+    pid = next(int(line.split()[4]) for line in Path("/proc/locks").read_text().splitlines() if line.split()[5].endswith(":" + lock))
+    os.kill(pid, signal.SIGKILL)
+    for p in (a, b):
+        while p.code is None:
+            await asyncio.sleep(0.05)
+        p.seen.clear()
+        await p.open()
+    ok("hub jarayoni o'lsa, jamoa boshqa jarayonda tiklanadi", all([await p.wait("room", where=lambda m: len(m.get("m", [])) == 2) for p in (a, b)]))
+    await a.send(t="start", k="dars")
+    ok("tiklangan jamoa missiya boshlaydi", await b.wait("begin"))
+    for p in (a, b):
+        await p.close()
+
+
+async def load(count=100):
+    users = await asyncio.gather(*(asyncio.to_thread(register, f"yuk{i}") for i in range(count)))
+    ok(f"{count} kishi birdaniga ro'yxatdan o'tdi", all(u[0] == 200 for u in users))
     P = await asyncio.gather(*(Player(u[1]["id"], u[2]).open() for u in users))
-    for i in range(0, 100, 2):
+    for i in range(0, count, 2):
         await asyncio.to_thread(call, "/api/friends/add", {"id": P[i + 1].uid}, P[i].cookie)
         await asyncio.to_thread(call, "/api/friends/answer", {"id": P[i].uid, "ok": True}, P[i + 1].cookie)
         await P[i].send(t="invite", to=P[i + 1].uid)
         await P[i + 1].wait("invite")
         await P[i + 1].send(t="accept", id=P[i].uid)
     await asyncio.gather(*(p.wait("room") for p in P))
-    for i in range(0, 100, 2):
+    for i in range(0, count, 2):
         await P[i].send(t="start", k="dars")
     delays = []
     for k in range(40):
@@ -268,12 +352,12 @@ async def load():
         delays.append(time.perf_counter() - t)
         await asyncio.sleep(max(0, 0.1 - delays[-1]))
     delays.sort()
-    print(f"     100 o'yinchi, 50 jamoa: o'rtacha kechikish {delays[20] * 1000:.0f} ms, eng yomoni {delays[-1] * 1000:.0f} ms")
+    print(f"     {count} o'yinchi: o'rtacha kechikish {delays[20] * 1000:.0f} ms, eng yomoni {delays[-1] * 1000:.0f} ms")
     await asyncio.sleep(0.5)
-    ok("100 kishilik shaharda har kimga eng yaqin 24 kishi ko'rinadi",
-       all(any(m["t"] == "w" and len(m["L"]) == 24 for m in p.seen) for p in P))
-    ok("100 o'yinchida kechikish 300 ms dan kam", delays[-2] < 0.3)
-    await asyncio.gather(*(p.ws.close() for p in P))
+    ok("umumiy shaharda har kimga eng yaqin 24 kishi ko'rinadi",
+       all(any(m["t"] == "w" and len(m["L"]) == min(24, count - 2) for m in p.seen) for p in P))
+    ok("kechikish me'yorda", delays[-2] < (0.3 if MODE == "vds" else 0.9))
+    await asyncio.gather(*(p.close() for p in P))
 
 
 def http():
@@ -283,7 +367,7 @@ def http():
     ok("katta so'rov", call("/api/sync", raw=b'"' + b"a" * 70000 + b'"', cookie=c)[0] == 413)
     ok("JSON bo'lmagan so'rov", call("/api/logout", raw=b"a=1", cookie=c, ctype="text/plain")[0] == 415)
     ok("noto'g'ri belgilar", call("/api/friends/find", {"q": "\ud800abc"}, c)[0] == 200 and
-       call("/api/login", {"login": "\ud800", "pass": "\ud800"})[0] == 401 and register("sur1", name="Ali \ud800 V")[0] == 200)
+       call("/api/login", {"login": "\ud800", "pass": "\ud800"})[0] == 401 and register("sur1", name="Ali \ud800\0 V")[1].get("name") == "Ali V")
     for bad in (10 ** 40, -1, None, [], {}, "1 OR 1=1", True):
         if call("/api/friends/add", {"id": bad}, c)[0] != 404:
             ok(f"noto'g'ri id {bad!r}", False)
@@ -302,22 +386,69 @@ def http():
     ok("rad etilgan so'rov qayta bezovta qilmaydi", call("/api/friends", cookie=d)[1]["incoming"] == [])
     call("/api/friends/add", {"id": u["id"]}, d)
     ok("rad etgan odam o'zi so'rasa bo'ladi", len(call("/api/friends", cookie=c)[1]["incoming"]) == 1)
-    ok("qidiruvda shaxsiy ma'lumot yo'q", set(call("/api/friends/find", {"q": "vali_1"}, c)[1][0]) == {"id", "name", "grp"})
+    ok("qidiruvda shaxsiy ma'lumot yo'q", set(call("/api/friends/find", {"q": "vali_1"}, c)[1][0]) == {"id", "name", "team"})
     ok("vaqtni soxtalashtirib bo'lmaydi", call("/api/sync", {"items": [], "play": 1e9}, c)[0] == 200)
-    a = call("/api/login", {"login": "admin", "pass": "test-parol-123"})[2]
-    users = call("/api/admin/users", cookie=a)[1]
-    ok("admin ro'yxati", {x["login"] for x in users} >= {"ali_1", "vali_1"} and all("pass" not in x for x in users))
-    ok("admin jinsni ko'radi", {x["login"]: x["gender"] for x in users}.items() >= {"ali_1": "ayol", "obraz_1": "erkak"}.items())
-    ok("o'yin vaqti cheklangan", next(x for x in users if x["login"] == "ali_1")["play"] <= 120)
+    ok("eng kam maydon bilan ro'yxatdan o'tadi", register("sodda", region="", team="")[0] == 200)
+    ok("noto'g'ri hudud, email va band login", (register("xx1", region="oy")[0], register("xx1", email="a@")[0], register("ALI_1")[0]) == (400, 400, 409))
+    ok("begona login urinishlari cheklanadi", [call("/api/login", {"login": "ali_1", "pass": "yoq"})[0] for _ in range(11)] == [401] * 10 + [429])
+
+
+def admin():
+    web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+
+    def page(path, **form):
+        try:
+            with web.open(URL + path, urllib.parse.urlencode(form).encode() if form else None, timeout=30) as x:
+                return x.read().decode()
+        except urllib.error.HTTPError as e:
+            return str(e.code)
+
+    def token(html):
+        return re.search(r'csrfmiddlewaretoken" value="(\w+)"', html)[1]
+    ok("admin panel parolsiz ochilmaydi", 'name="password"' in page("/admin/accounts/player/"))
+    html = page("/admin/login/?next=/admin/accounts/player/", csrfmiddlewaretoken=token(page("/admin/login/")), username="admin", password="test-parol-123")
+    ok("admin ro'yxatni ko'radi", "reyting2" in html and "Jami" in html and "Andijon viloyati" in html)
+    uid = re.search(r"/admin/accounts/player/(\d+)/change/[^>]*>Test reyting<", html)[1]
+    html = page(f"/admin/accounts/player/{uid}/change/")
+    ok("admin bitta o'yinchining natijalarini ko'radi", "Issiq osh" in html and "🌟" in html)
+    ok("natija va do'stlik sahifalari", "Issiq osh" in page(f"/admin/game/result/?player__id__exact={uid}") and "Rad etilgan" in page("/admin/social/friendship/"))
+    text = page("/admin/accounts/player/", csrfmiddlewaretoken=token(page("/admin/accounts/player/")), action="export", _selected_action=uid)
+    ok("CSV yuklab olinadi", "Test reyting" in text and text.count("\n") == 2)
+    new = page("/admin/accounts/player/add/", csrfmiddlewaretoken=token(page("/admin/accounts/player/add/")), username="yangi_1", name="Yangi", usable_password="true", password1="Uzun-parol-77", password2="Uzun-parol-77")
+    ok("admin yangi hisob ochadi", "yangi_1" in new and call("/api/login", {"login": "yangi_1", "pass": "Uzun-parol-77"})[0] == 200)
+    html = page(f"/admin/accounts/player/{uid}/delete/")
+    page(f"/admin/accounts/player/{uid}/delete/", csrfmiddlewaretoken=token(html), post="yes")
+    ok("admin o'yinchini o'chiradi", call("/api/login", {"login": "reyting", "pass": "parol-1234"})[0] == 401)
+
+
+def password():
+    _, _, old = register("unutgan", email="unutgan@example.com")
+    with urllib.request.urlopen(URL + "/parol/") as x:
+        html, cookie = x.read().decode(), x.headers["set-cookie"].split(";")[0]
+    form = {"csrfmiddlewaretoken": re.search(r'token" value="(\w+)"', html)[1], "email": "unutgan@example.com"}
+    urllib.request.urlopen(urllib.request.Request(URL + "/parol/", urllib.parse.urlencode(form).encode(), {"cookie": cookie}))
+    link = ""
+    for _ in range(30):
+        LOG.seek(0)
+        link = re.search(r"https?://[^/]+(/parol/yangi/\S+)", LOG.read())
+        if link:
+            break
+        time.sleep(0.1)
+    web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+    page = web.open(URL + link[1])
+    form = {"csrfmiddlewaretoken": re.search(r'token" value="(\w+)"', page.read().decode())[1], "new_password1": "yangi-parol-9", "new_password2": "yangi-parol-9"}
+    web.open(page.url, urllib.parse.urlencode(form).encode())
+    ok("parol email orqali tiklanadi, eski kirishlar yopiladi", call("/api/login", {"login": "unutgan", "pass": "yangi-parol-9"})[0] == 200 and call("/api/me", cookie=old)[1] is None)
 
 
 def scores():
-    sys.path.insert(0, str(ROOT))
-    from app.scoring import SOLO
+    import ast
+    source = (ROOT / "apps/game/scoring.py").read_text(encoding="utf-8")
+    SOLO = ast.literal_eval(re.search(r"SOLO = (\{.*?\})", source, re.S)[1])
     game = (ROOT / "static/game.js").read_text(encoding="utf-8")
     ok("missiya nomlari o'yin va serverda bir xil", all(f"g:'{name}'" in game for name in SOLO) and len(SOLO) == 13)
-    _, u, c = register("reyting", grp="K-21")
-    _, _, d = register("reyting2", grp="k 21")
+    _, u, c = register("reyting", team="K-21")
+    _, _, d = register("reyting2", team="k 21")
 
     def sync(cookie, *items):
         return call("/api/sync", {"items": [{"id": f"id-{uuid.uuid4()}", "k": k, "d": v} for k, v in items]}, cookie)[1]
@@ -336,8 +467,9 @@ def scores():
     time.sleep(0.1)
     ok("ochkolar va kunlik chegara", score(c) == 20 + 90 + 100 + 46 + 10 and score(d, "week") == 100)
     table = call("/api/rating", cookie=c)[1]
-    ok("har xil yozilgan guruh nomi birlashadi", [g["p"] for g in table["groups"] if g["n"] == 2] == [366])
-    ok("reytingda shaxsiy ma'lumot yo'q", set(table["players"][0]) == {"id", "name", "grp", "p"})
+    ok("har xil yozilgan jamoa nomi birlashadi", [g["p"] for g in table["teams"] if g["n"] == 2] == [366])
+    ok("hududlar reytingi", table["regions"][0]["name"] == "Andijon viloyati")
+    ok("reytingda shaxsiy ma'lumot yo'q", set(table["players"][0]) == {"id", "name", "team", "p"})
     ok("reyting faqat kirganlarga", call("/api/rating")[0] == 401 and call("/api/awards")[0] == 401)
     sync(c, ("profile", {"money": 5000, "own": ["atlas", "<b>", 5], "wear": {"shirt": "atlas", "hat": ["x"], "A B": "x"}}))
     ok("profil tozalanadi", call("/api/me", cookie=c)[1]["profile"] == {"money": 5000, "own": ["atlas"], "wear": {"shirt": "atlas"}})
@@ -346,26 +478,18 @@ def scores():
     ok("buzuq profil saqlanmaydi", call("/api/me", cookie=c)[1]["profile"]["money"] == 5000)
 
 
-def migration():
-    """Avvalgi versiya bazasi yangi kod bilan ochilishi kerak."""
-    with tempfile.TemporaryDirectory() as tmp:
-        old = sqlite3.connect(Path(tmp) / "talaba.db")
-        old.executescript("""CREATE TABLE users(id INTEGER PRIMARY KEY, login TEXT, name TEXT, role TEXT, save TEXT);
-            CREATE TABLE events(uid INTEGER, cid TEXT, at INTEGER, kind TEXT, data TEXT, PRIMARY KEY(uid,cid));
-            INSERT INTO users VALUES(1,'eski','Eski','user',NULL);""")
-        old.close()
-        code = "from app import db; print(db.one('SELECT profile,name FROM users')['name'], db.one('SELECT COALESCE(SUM(pts),0) n FROM events')['n'])"
-        out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ, "DATA_DIR": tmp, "PYTHONIOENCODING": "utf-8"},
-                             capture_output=True, text=True)
-        ok("eski baza yangilanadi", out.stdout.strip() == "Eski 0" or print(out.stderr[-600:]))
-
-
 async def main():
-    with tempfile.TemporaryDirectory() as tmp:
-        env = {**os.environ, "DATA_DIR": tmp, "PORT": str(PORT), "HOST": "127.0.0.1", "INSECURE_HTTP": "1",
-               "ADMIN_LOGIN": "admin", "ADMIN_PASSWORD": "test-parol-123", "TRUST_PROXY": "0"}
-        with open(Path(tmp) / "log.txt", "w+", encoding="utf-8") as log:
-            server = subprocess.Popen([sys.executable, str(ROOT / "run.py")], cwd=ROOT, env=env, stdout=log, stderr=log)
+    global DATA, LOG
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        DATA = tmp
+        env = {**os.environ, "DATA_DIR": tmp, "STATIC_ROOT": tmp + "/static", "PORT": str(PORT), "HOST": "127.0.0.1", "HTTPS": "0", "DEBUG": "0",
+               "DOMAIN": "127.0.0.1", "ADMIN_LOGIN": "admin", "ADMIN_PASSWORD": "test-parol-123", "TRUST_PROXY": "0",
+               "EMAIL_HOST": "localhost", "EMAIL_BACKEND": "django.core.mail.backends.console.EmailBackend", "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1"}
+        for _ in range(2):  # ikkinchi marta: yangilashda ham xatosiz ishlashi kerak
+            subprocess.run([sys.executable, "manage.py", "tayyorla"], cwd=ROOT, env=env, check=True, stdout=subprocess.DEVNULL)
+        with open(Path(tmp) / "log.txt", "w+", encoding="utf-8") as LOG:
+            target = "run.py" if MODE == "vds" else "tests/prefork.py"
+            server = subprocess.Popen([sys.executable, target], cwd=ROOT, env=env, stdout=LOG, stderr=LOG)
             try:
                 for _ in range(100):
                     try:
@@ -373,19 +497,25 @@ async def main():
                         break
                     except OSError:
                         time.sleep(0.1)
-                http()
-                migration()
-                scores()
-                await access()
-                await city()
-                await team()
-                await load()
-                city_files()
+                if PART in ("", "1"):
+                    http()
+                    scores()
+                    admin()
+                    password()
+                    await access()
+                    await city()
+                    city_files()
+                if PART in ("", "2"):
+                    await team()
+                if PART in ("", "3"):
+                    if MODE == "hosting":
+                        await owner()
+                    await load(100 if MODE == "vds" else 20)
             finally:
                 server.terminate()
                 server.wait(10)
-            log.seek(0)
-            text = log.read()
+            LOG.seek(0)
+            text = LOG.read()
             ok("server jurnalida xato yo'q", "Traceback" not in text)
             if "Traceback" in text:
                 print(text[-3000:])

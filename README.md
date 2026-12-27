@@ -1,6 +1,6 @@
 # ASTI CITY GAME
 
-Brauzerda o‘ynaladigan 3D o‘yin. Server Python’da (FastAPI, WebSocket, SQLite). `static/` ichidagi 3D qism JavaScript’da, chunki u talabaning brauzerida ishlaydi.
+Brauzerda o‘ynaladigan 3D o‘yin. Server Python’da (Django 5.2 LTS), 3D qismi JavaScript’da (`static/`), chunki u o‘yinchining brauzerida ishlaydi.
 
 ## Kompyuterda sinab ko‘rish
 
@@ -9,33 +9,22 @@ Python 3.10 yoki yangiroq kerak.
 ```
 python3 -m venv venv
 venv/bin/pip install -r requirements.txt
-INSECURE_HTTP=1 venv/bin/python run.py
+venv/bin/python manage.py migrate
+venv/bin/python manage.py createsuperuser
+venv/bin/python manage.py runserver
 ```
 
-Windows’da: `venv\Scripts\pip`, `venv\Scripts\python`, `INSECURE_HTTP=1` ni esa `.env` fayliga yozing.
+Windows’da `venv/bin/` o‘rniga `venv\Scripts\`. O‘yin: http://localhost:8000, admin: http://localhost:8000/admin/
 
-O‘yin: http://localhost:3000, admin panel: http://localhost:3000/admin. Admin paroli birinchi ishga tushirishda konsolga bir marta yoziladi.
+## Serverga o‘rnatish
 
-## Serverga o‘rnatish (Ubuntu, nginx)
+aHOST (cPanel yoki VDS) uchun qadamma-qadam: [docs/AHOST.md](docs/AHOST.md). Docker: `docker build -t asti .`, so‘ng `docker run -d -p 127.0.0.1:3000:3000 -v asti-data:/data --env-file .env -e HOST=0.0.0.0 asti`, oldiga HTTPS’li nginx qo‘ying.
 
-1. Loyihani `/opt/talaba-andijon` ga joylang va foydalanuvchi oching: `sudo useradd -r talaba`
-2. Shu papkada: `python3 -m venv venv && venv/bin/pip install -r requirements.txt`
-3. `cp .env.example .env`, ichida `ADMIN_PASSWORD` ni yozing, so‘ng `chmod 600 .env`
-4. `sudo chown -R talaba /opt/talaba-andijon`
-5. `deploy/talaba.service` ni `/etc/systemd/system/` ga nusxalang: `sudo systemctl enable --now talaba`
-6. `deploy/nginx.conf` da domenni almashtirib yoqing, keyin HTTPS: `sudo certbot --nginx -d DOMEN`
+O‘rnatishda ham, yangilashda ham bitta buyruq: `python manage.py tayyorla`. U bazani, statik fayllarni va admin hisobini tayyorlaydi.
 
-**HTTPS shart**: usiz kirish cookie’si saqlanmaydi. **Bitta jarayon**: `workers` ni oshirmang, jamoalar holati xotirada turadi.
+## Ro‘yxatdan o‘tish
 
-Docker: `docker build -t talaba .`, so‘ng `docker run -d -p 127.0.0.1:3000:3000 -v talaba-data:/data --env-file .env -e HOST=0.0.0.0 talaba`
-
-## Yangilash
-
-```
-cd /opt/talaba-andijon && sudo -u talaba git pull && sudo systemctl restart talaba
-```
-
-Baza ustunlari o‘zi yangilanadi. Oldin zaxira nusxa oling. Yangilanishgacha bajarilgan natijalarga ochko berilmaydi, reyting noldan boshlanadi.
+Shart: o‘yindagi ism, jins, login, parol, rozilik. Ixtiyoriy: hudud, jamoa (maktab, institut, mahalla), email. Email faqat parolni tiklash uchun va `.env` da pochta sozlansa ishlaydi. Boshqa o‘yinchilarga ism, jamoa va ochko ko‘rinadi; login, email va jins ko‘rsatilmaydi.
 
 ## Ochkolar
 
@@ -47,7 +36,7 @@ Baza ustunlari o‘zi yangilanadi. Oldin zaxira nusxa oling. Yangilanishgacha ba
 | Sessiya | balning yarmi (0–50) | 2 ta |
 | Do‘stlar bilan missiya | 15, futbol yoki poygada yutsa 20 | 10 ta |
 
-Guruh va fakultet ochkosi eng yaxshi 10 a’zosining yig‘indisi. Yakka natijalar brauzerdan keladi: chegaralar soxtalashtirishni cheklaydi, lekin butunlay yo‘qotmaydi. Sovrinli tanlov o‘tkazsangiz, g‘oliblarni admin panelda tekshiring.
+Jamoa va hudud ochkosi eng yaxshi 10 a’zosining yig‘indisi. Yakka natijalar brauzerdan keladi: chegaralar soxtalashtirishni cheklaydi, lekin butunlay yo‘qotmaydi. Sovrinli tanlov o‘tkazsangiz, g‘oliblarni admin panelda tekshiring; soxta natijaning ochkosini u yerda 0 qilsa bo‘ladi.
 
 ## Telefonda
 
@@ -57,13 +46,16 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 
 | Fayl | Vazifasi |
 |---|---|
-| `app/main.py` | Hisoblar, natijalar, admin API, sahifalar |
-| `app/coop.py` | Jamoa, birga o‘ynash, missiya hisobi (WebSocket) |
-| `app/world.py` | Umumiy shahar: onlayn o‘yinchilar bir-birini ko‘radi |
-| `app/missions.py` | Hamkorlik missiyalari ro‘yxati |
-| `app/scoring.py` | Ochkolar, kunlik chegaralar, reyting, yutuqlar, qahramon profili |
-| `app/friends.py` | Do‘stlik so‘rovlari |
-| `app/security.py`, `app/db.py`, `app/config.py` | Parol va sessiya, baza, sozlamalar |
+| `config/` | Sozlamalar, manzillar, `wsgi.py` (cPanel), `asgi.py` (VDS) |
+| `apps/accounts/` | O‘yinchi modeli, ro‘yxatdan o‘tish, kirish, parolni tiklash, admin panel |
+| `apps/game/` | Natijalar, ochkolar, reyting, yutuqlar |
+| `apps/social/` | Do‘stlik so‘rovlari |
+| `apps/live/hub.py`, `world.py`, `missions.py` | Umumiy shahar, jamoa, hamkorlik missiyalari |
+| `apps/live/bridge.py` | Server bir nechta jarayonda ishlasa ham (cPanel), jonli o‘yin bitta bo‘lib qoladi |
+| `apps/live/views.py`, `socket.py` | O‘yinchi bilan aloqa: HTTP yoki WebSocket |
+| `apps/core/` | JSON API uchun umumiy tekshiruvlar, `tayyorla` buyrug‘i |
+| `templates/` | O‘yin sahifasi va parolni tiklash sahifalari |
+| `passenger_wsgi.py`, `run.py`, `deploy/` | cPanel, VDS va nginx uchun ishga tushirish fayllari |
 | `static/day.js` | Talaba hayoti: dars jadvali, savollar, voqealar |
 | `static/friends.js` | Do‘stlar, boshqa o‘yinchilar, taklif va jamoa |
 | `static/people.js`, `static/people/` | Odamlar: tana, kiyim, soch, yurish, yugurish, o‘tirish |
@@ -75,7 +67,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/city.js`, `static/city/` | Haqiqiy Andijon viloyati: 16 tuman va shahar, ko‘chalar, uylar, daraxtlar, qatnov, yo‘l topish. O‘yinchi atrofi 2,5 km li bo‘laklarda yuklanadi |
 | `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
-| `data/talaba.db` | Baza. Zaxira: `sqlite3 data/talaba.db ".backup nusxa.db"` |
+| `data/` | Baza (SQLite bo‘lsa), maxfiy kalit, xatolar jurnali. GitHub’ga yuklanmaydi |
 
 Viloyat xaritasi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) va [Microsoft ML Buildings](https://github.com/microsoft/GlobalMLBuildingFootprints), ODbL litsenziyasi, [Overture Maps](https://overturemaps.org) orqali olingan. O‘yindagi shu yozuv (xarita burchagida va menyuda) turishi shart. `static/city/` ichidagi fayllar ham ODbL bo‘yicha tarqatiladi.
 
@@ -89,4 +81,4 @@ Nima haqiqiy, nima taxminiy:
 
 Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.
 
-Tekshiruv: `venv/bin/python tests/test_server.py` (alohida vaqtinchalik baza bilan ishlaydi).
+Tekshiruv (alohida vaqtinchalik baza bilan): `venv/bin/python tests/test_server.py vds` va `venv/bin/python tests/test_server.py hosting` (Linux yoki macOS).

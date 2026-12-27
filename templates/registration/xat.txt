@@ -1,0 +1,7 @@
+{% autoescape off %}Salom, {{ user.name }}!
+
+"{{ user.username }}" hisobiga yangi parol qo'yish uchun shu havolani oching (3 soat amal qiladi):
+
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+Buni siz so'ramagan bo'lsangiz, xatga e'tibor bermang: parolingiz o'zgarmaydi.{% endautoescape %}

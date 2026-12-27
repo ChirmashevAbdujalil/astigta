@@ -1,0 +1,15 @@
+# /etc/systemd/system/asti.service
+[Unit]
+Description=ASTI CITY GAME
+After=network.target
+
+[Service]
+User=asti
+WorkingDirectory=/opt/asti
+ExecStart=/opt/asti/venv/bin/python run.py
+Restart=always
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

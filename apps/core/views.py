@@ -1,0 +1,8 @@
+from django.conf import settings
+from django.shortcuts import render
+from django.views.decorators.cache import never_cache
+
+
+@never_cache
+def home(request):
+    return render(request, "index.html", {"reset": bool(settings.EMAIL_HOST)})

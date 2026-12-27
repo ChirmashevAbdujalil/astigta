@@ -1,4 +1,7 @@
 .env
 venv/
 data/
+staticfiles/
+tmp/
 __pycache__/
+*.log

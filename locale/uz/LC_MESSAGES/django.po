@@ -1,0 +1,200 @@
+#
+msgid ""
+msgstr ""
+"Language: uz\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Home"
+msgstr "Bosh sahifa"
+
+msgid "Go"
+msgstr "Bajar"
+
+msgid "Log in"
+msgstr "Kirish"
+
+msgid "History"
+msgstr "Tarix"
+
+msgid "Change history: %s"
+msgstr "O‘zgarishlar tarixi: %s"
+
+msgid "Show counts"
+msgstr "Sonini ko‘rsatish"
+
+msgid "Hide counts"
+msgstr "Sonini yashirish"
+
+msgid "Clear all filters"
+msgstr "Filtrlarni tozalash"
+
+msgid " By %(filter_title)s "
+msgstr " %(filter_title)s "
+
+msgid "Start typing to filter…"
+msgstr "Bo‘limni qidirish…"
+
+msgid "Filter navigation items"
+msgstr "Bo‘limlarni qidirish"
+
+msgid "Save and add another"
+msgstr "Saqlab, yana qo‘shish"
+
+msgid "Save and continue editing"
+msgstr "Saqlab, tahrirni davom ettirish"
+
+msgid "Close"
+msgstr "Yopish"
+
+msgid "Show all"
+msgstr "Hammasi"
+
+msgid "Select %s to change"
+msgstr "Ro‘yxat: %s"
+
+msgid "Select %s to view"
+msgstr "Ro‘yxat: %s"
+
+msgid "Yes, I’m sure"
+msgstr "Ha, o‘chirilsin"
+
+msgid "No, take me back"
+msgstr "Yo‘q, ortga"
+
+msgid "Delete multiple objects"
+msgstr "Bir nechtasini o‘chirish"
+
+msgid "No action selected."
+msgstr "Amal tanlanmagan."
+
+msgid "0 of %(cnt)s selected"
+msgstr "%(cnt)s tadan 0 tasi tanlangan"
+
+msgid "Clear selection"
+msgstr "Tanlovni bekor qilish"
+
+msgid "Click here to select the objects across all pages"
+msgstr "Barcha sahifadagilarni tanlash"
+
+msgid "Select all %(total_count)s %(module_name)s"
+msgstr "Hammasini tanlash (%(total_count)s)"
+
+msgid "The {name} “{obj}” was added successfully."
+msgstr "{name} “{obj}” qo‘shildi."
+
+msgid ""
+"The {name} “{obj}” was changed successfully. You may edit it again below."
+msgstr "{name} “{obj}” saqlandi."
+
+msgid ""
+"The {name} “{obj}” was added successfully. You may edit it again below."
+msgstr "{name} “{obj}” qo‘shildi. Pastda davom ettirish mumkin."
+
+msgid "You may edit it again below."
+msgstr "Pastda davom ettirish mumkin."
+
+msgid "Date/time"
+msgstr "Vaqt"
+
+msgid "User"
+msgstr "Kim"
+
+msgid "Action"
+msgstr "Amal"
+
+msgid "Added."
+msgstr "Qo‘shildi."
+
+msgid "Changed {fields}."
+msgstr "O‘zgardi: {fields}."
+
+msgid "No fields changed."
+msgstr "Hech narsa o‘zgarmadi."
+
+msgid "None available"
+msgstr "Hali yo‘q"
+
+msgid "Log in again"
+msgstr "Qayta kirish"
+
+msgid "Password change"
+msgstr "Parolni o‘zgartirish"
+
+msgid "Your password was changed."
+msgstr "Parol o‘zgardi."
+
+msgid "Change my password"
+msgstr "Parolni o‘zgartirish"
+
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "<strong>%(username)s</strong> uchun yangi parol yozing."
+
+msgid "Skip to main content"
+msgstr "Asosiy qismga o‘tish"
+
+msgid "Page not found"
+msgstr "Sahifa topilmadi"
+
+msgid "You don’t have permission to view or edit anything."
+msgstr "Sizda ruxsat yo‘q."
+
+msgid "Old password"
+msgstr "Eski parol"
+
+msgid "Reset password"
+msgstr "Parolni yangilash"
+
+msgid ""
+"Raw passwords are not stored, so there is no way to see the user’s password."
+msgstr ""
+"Parolning o‘zi saqlanmaydi, uni ko‘rib bo‘lmaydi. Yangisini qo‘yish mumkin."
+
+msgid "superuser status"
+msgstr "To‘liq huquq"
+
+msgid "staff status"
+msgstr "Admin (o‘yinga kirmaydi)"
+
+msgid "active"
+msgstr "Faol (belgi olinsa, kira olmaydi)"
+
+msgid "The password is too similar to the %(verbose_name)s."
+msgstr "Parol %(verbose_name)s ga juda o‘xshash."
+
+msgid "Designates whether the user can log into this admin site."
+msgstr "Belgilansa, shu panelga kira oladi."
+
+msgid "algorithm"
+msgstr "algoritm"
+
+msgid "salt"
+msgstr "tuz"
+
+msgid "hash"
+msgstr "xesh"
+
+msgid "work factor"
+msgstr "daraja"
+
+msgid "block size"
+msgstr "blok"
+
+msgid "parallelism"
+msgstr "parallel"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "Pastdagi xatoni tuzating."
+
+msgid "%(counter)s result"
+msgid_plural "%(counter)s results"
+msgstr[0] "%(counter)s ta topildi"
+
+msgid "%(total_count)s selected"
+msgid_plural "All %(total_count)s selected"
+msgstr[0] "%(total_count)s ta tanlandi"
+
+msgid "Your password must contain at least %(min_length)d character."
+msgid_plural "Your password must contain at least %(min_length)d characters."
+msgstr[0] "Parol kamida %(min_length)d belgi bo‘lsin."
