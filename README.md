@@ -85,6 +85,8 @@ Nima haqiqiy, nima taxminiy:
 - Yer tekis: tog‘ va adirlar balandligi yo‘q.
 - Institutning ikki kampusi qo‘lda yasalgan, ularning o‘rnidagi OSM binolari olib tashlangan; yangi kampus o‘rni o‘yin uchun tanlangan. Hudud institut ko‘chasiga moslab burilgan: o‘yin xaritasining tepasi haqiqiy shimolga to‘g‘ri kelmaydi.
 
+Andijonning 17 ta taniqli joyi `static/nishon.js` da qo‘lda yasalgan: vokzal, Bobur haykali, teatr, hokimlik, Jome majmuasi (madrasa, minora, namozgoh), Devonaboy masjidi, Navoiy bog‘i darvozasi va burguti, qo‘g‘irchoq teatri, Bog‘ishamol mehmonxonasi, Jahon bozori darvozasi, Bobur arena, Motamsaro ona, muzey va shisha minora. Shakli ochiq fotosuratlarga qarab chizilgan, suratlarning o‘zi loyihaga kirmagan; asosan 2016-yilgi ko‘rinish. O‘lchamlar taxminiy. Burgut va Jahon bozori darvozasining o‘rni, Bobur arenaning tashqi ko‘rinishi ham taxminiy.
+
 Asfalt, bruschatka, suvoq, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
 
 Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.
