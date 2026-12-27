@@ -4,6 +4,13 @@ from django.db import models
 from django.utils import timezone
 
 
+START_MONEY = 120_000  # yangi o'yinchining puli, static/game.js dagi bilan bir xil
+
+
+def som(n: int) -> str:
+    return f"{n:,} so‘m".replace(",", " ")
+
+
 class Region(models.TextChoices):
     ANDIJON = "andijon", "Andijon viloyati"
     BUXORO = "buxoro", "Buxoro viloyati"
@@ -42,6 +49,9 @@ class Player(AbstractUser):
     play = models.PositiveIntegerField("O‘yin vaqti, soniya", default=0)
     progress = models.JSONField("Talaba hayotidagi o‘rni", null=True, blank=True)
     profile = models.JSONField("Hamyon va kiyimlar", null=True, blank=True)
+    # Pulni o'yinning o'zi hisoblaydi (profile.money). Admin bergan pul shu yerda jamlanadi, o'yin esa qanchasini
+    # olganini profile.got da yozib boradi: farqi hamyonga qo'shiladi, shuning uchun yo'qolmaydi va ikki marta tushmaydi.
+    grant = models.PositiveBigIntegerField("Admin bergan jami pul", default=0, editable=False)
 
     REQUIRED_FIELDS = []
 
@@ -50,6 +60,33 @@ class Player(AbstractUser):
 
     def __str__(self):
         return self.name or self.username
+
+    @property
+    def money(self) -> int:
+        """Hamyoni, o'yinga hali yetib bormagan pul bilan birga."""
+        return (self.profile or {}).get("money", START_MONEY) + self.waiting
+
+    @property
+    def waiting(self) -> int:
+        return max(0, self.grant - (self.profile or {}).get("got", 0))
+
+
+class Topup(models.Model):
+    """Admin to'ldirgan hamyonlar jurnali. key: bitta varaq ikki marta yuborilsa, pul bir marta tushadi."""
+    player = models.ForeignKey(Player, models.CASCADE, related_name="topups", verbose_name="O‘yinchi")
+    amount = models.PositiveIntegerField("Summa, so‘m")
+    note = models.CharField("Sababi", max_length=100, blank=True)
+    by = models.ForeignKey(Player, models.SET_NULL, null=True, related_name="+", verbose_name="Kim to‘ldirgan")
+    at = models.DateTimeField("Vaqti", default=timezone.now, db_index=True)
+    key = models.CharField(max_length=32, editable=False)
+
+    class Meta:
+        verbose_name, verbose_name_plural = "hamyon to‘ldirish", "hamyon to‘ldirishlar"
+        ordering = ["-at", "-id"]
+        constraints = [models.UniqueConstraint(fields=["player", "key"], name="tolov_bir_marta")]
+
+    def __str__(self):
+        return f"{self.player}: +{som(self.amount)}"
 
 
 class Area(models.TextChoices):

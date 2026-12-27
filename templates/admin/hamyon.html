@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Bosh sahifa</a> &rsaquo; <a href="{% url 'admin:accounts_player_changelist' %}">O‘yinchilar</a> &rsaquo; {{ title }}</div>{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+{% if action %}<input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="select_across" value="{{ across }}">{% for id in selected %}<input type="hidden" name="_selected_action" value="{{ id }}">{% endfor %}{% endif %}
+<p>{% if count == 1 %}Kimning hamyoni:{% else %}{{ count }} ta o‘yinchi tanlandi, summa har biriga qo‘shiladi:{% endif %}</p>
+<ul>{% for name, money in players %}<li>{{ name }}, hozir {{ money }}</li>{% endfor %}{% if more %}<li>va yana {{ more }} ta</li>{% endif %}</ul>
+<fieldset class="module aligned">{{ form.non_field_errors }}{{ form.key }}{{ form.key.errors }}
+{% for field in form.visible_fields %}<div class="form-row">{{ field.errors }}{{ field.label_tag }} {{ field }}{% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}</div>{% endfor %}
+</fieldset>
+<p id="jami" role="status"></p>
+<div class="submit-row"><input type="submit" class="default" value="To‘ldirish"><a class="closelink" href="{{ back }}">Bekor qilish</a></div>
+</form>
+<script>
+(function(){var a=document.getElementById('id_amount'),j=document.getElementById('jami'),n={{ count|stringformat:"d" }},f=function(x){return String(x).replace(/\B(?=(\d{3})+$)/g,' ')+' so‘m'};
+function yoz(){var v=Math.floor(+a.value);j.textContent=v>0?'Qo‘shiladi: '+f(v)+(n>1?' × '+n+' = '+f(v*n):''):''}a.addEventListener('input',yoz);yoz()})();
+</script>
+{% endblock %}

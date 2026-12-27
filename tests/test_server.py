@@ -445,7 +445,9 @@ def admin():
     for i, c in enumerate((boss, plain)):
         for j in range(2):  # ikkinchi marta ochko yo'q
             call("/api/sync", {"items": [{"id": f"hokim-ish-{i}{j}", "k": "mission", "d": {"name": "Sayyor qabul"}}], "play": 0}, c)
-    time.sleep(15.1)  # reyting 15 soniya keshlanadi
+    for _ in range(4):  # reyting 15 soniya keshlanadi; shuncha jim turgan o'yinchi esa uziladi, shuning uchun so'rab turamiz
+        time.sleep(3.8)
+        call("/api/live/poll", {"sid": sid, "m": []})
     after = [(call("/api/rating", cookie=c)[1]["me"] or {"p": 0})["p"] for c in (boss, plain)]
     ok("hokim missiyasi faqat hokimga ochko beradi", [b - a for a, b in zip(before, after)] == [20, 0] or print(before, after))
     ok("hokim yutug'i faqat hokimga ko'rinadi", ["El ishonchi" in str(call("/api/awards", cookie=c)[1]) for c in (boss, plain)] == [True, False])
@@ -453,6 +455,42 @@ def admin():
     ok("bir odam ikki hududga hokim bo'lmaydi", "boshqa hududning hokimi" in appoint(n5=uid) and "17 ta hududdan 2 tasiga" in page(path))
     ok("hokim olib tashlanadi", "17 ta hududdan 1 tasiga" in appoint(n4=""))
     ok("o'yindagilar o'zgarishni darrov ko'radi", (news("hokim") or {"L": [0] * 5})["L"][4] == ["Asaka tumani", None, ""])
+    # hamyonni to'ldirish: pul yo'qolmaydi, ikki marta tushmaydi
+    them = call("/api/me", cookie=plain)[1]["id"]
+    fill, listing = f"/admin/accounts/player/{them}/hamyon/", "/admin/accounts/player/"
+
+    def purse(cookie=plain):
+        me = call("/api/me", cookie=cookie)[1]
+        return me["profile"]["money"], me["profile"].get("got", 0), me["grant"]
+
+    def keep(money, got):
+        return call("/api/sync", {"items": [{"id": f"id-{uuid.uuid4()}", "k": "profile", "d": {"money": money, "own": [], "wear": {}, "got": got}}]}, plain)[1]
+    keep(7000, 0)
+    html = page(fill)
+    form = {"csrfmiddlewaretoken": token(html), "key": re.search(r'name="key" value="(\w+)"', html)[1], "amount": "50000", "note": "Sovrin"}
+    html = page(fill, **form)
+    ok("admin hamyonni to'ldiradi", "+50 000 so‘m" in html and "57 000 so‘m" in html and "Sovrin" in html and purse() == (7000, 0, 50000))
+    ok("onlayn o'yinchiga darrov xabar boradi", (news("hamyon") or {}).get("n") == 50000)
+    ok("bitta varaq ikki marta yuborilsa, pul bir marta tushadi", "avval bajarilgan" in page(fill, **form) and purse()[2] == 50000)
+    ok("o'yinning eski saqlashi to'ldirilgan pulni o'chirmaydi", keep(6000, 0)["grant"] == 50000 and "56 000 so‘m" in page(f"{listing}{them}/change/"))
+    keep(56000, 50000)
+    ok("o'yin olgan pul ikki marta sanalmaydi", purse() == (56000, 50000, 50000) and "<b>56 000 so‘m</b>" in page(f"{listing}{them}/change/"))
+    keep(56000, 10 ** 12)
+    ok("o'yinchi berilganidan ko'pini oldim deya olmaydi", purse()[1] == 50000)
+    ok("noto'g'ri summa rad etiladi", all(page(fill, **{**form, "key": uuid.uuid4().hex, "amount": a}).count("errorlist") for a in ("0", "-5", "abc", "100000001")) and purse()[2] == 50000)
+    many = urllib.parse.urlencode([("csrfmiddlewaretoken", form["csrfmiddlewaretoken"]), ("action", "fill"), ("_selected_action", uid), ("_selected_action", them)])
+
+    def bulk(extra=""):
+        with web.open(URL + listing, (many + extra).encode(), timeout=30) as x:
+            return x.read().decode()
+    html = bulk()
+    key = re.search(r'name="key" value="(\w+)"', html)[1]
+    ok("bir nechta o'yinchi tanlanadi", "2 ta o‘yinchi tanlandi" in html and purse()[2] == 50000)
+    ok("hammasining hamyoni birga to'ladi", "2 ta o‘yinchi, +1 000 so‘m" in bulk(f"&amount=1000&key={key}") and purse()[2] == 51000 and purse(boss)[2] == 1000)
+    ok("to'ldirishlar jurnali", page("/admin/accounts/topup/").count("+1 000 so‘m") == 2 and "+50 000 so‘m" in page("/admin/accounts/topup/"))
+    ok("jurnalni o'zgartirib bo'lmaydi", not re.search(r"/topup/(add|\d+)/|_selected_action", page("/admin/accounts/topup/")))
+    with urllib.request.urlopen(urllib.request.Request(URL + fill, headers={"cookie": plain})) as x:
+        ok("oddiy o'yinchi hamyon to'ldira olmaydi", "/admin/login/" in x.url)
     html = page(f"/admin/accounts/player/{uid}/delete/")
     page(f"/admin/accounts/player/{uid}/delete/", csrfmiddlewaretoken=token(html), post="yes")
     ok("admin o'yinchini o'chiradi", call("/api/login", {"login": "reyting", "pass": "parol-1234"})[0] == 401)
@@ -564,7 +602,7 @@ async def main():
             text = LOG.read()
             ok("server jurnalida xato yo'q", "Traceback" not in text)
             if "Traceback" in text:
-                print(text[-3000:])
+                print(text[text.index("Traceback") - 300:][:6000])
     print("\nHammasi o'tdi." if not failed else f"\nO'tmadi: {failed}")
     sys.exit(bool(failed))
 

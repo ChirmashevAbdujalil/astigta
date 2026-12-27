@@ -1,16 +1,21 @@
 """Admin panel: ro'yxatdan o'tganlar, ularning natijalari, do'stlari va yutuqlari."""
 import csv
+import uuid
 
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.admin.views.autocomplete import AutocompleteJsonView
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.contrib.auth.models import Group
-from django.db import transaction
-from django.db.models import Count, OuterRef, Q, Subquery, Sum
-from django.http import HttpResponse
+from django.core.exceptions import PermissionDenied
+from django.db import IntegrityError, transaction
+from django.db.models import Count, F, OuterRef, Q, Subquery, Sum
+from django.http import HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from django.utils.timezone import localtime, timedelta
@@ -21,7 +26,7 @@ from apps.game.scoring import awards
 from apps.live import bridge
 from apps.social.models import Friendship
 
-from .models import Hokim, Player
+from .models import Hokim, Player, Topup, som
 
 DAYS = ("Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma")
 LIFE = {"dorm": "yotoqxona", "home": "uydan qatnov"}
@@ -74,6 +79,25 @@ class ChangeForm(UserChangeForm):
         model, fields = Player, "__all__"
 
 
+class TopupForm(forms.Form):
+    """Xato qo'shilgan nol qimmatga tushmasligi uchun bir martalik summa cheklangan."""
+    amount = forms.IntegerField(label="Summa, so‘m", min_value=1, max_value=100_000_000,
+                                widget=forms.NumberInput(attrs={"autofocus": True, "step": "any"}))
+    note = forms.CharField(label="Sababi", max_length=100, required=False, help_text="Ixtiyoriy, faqat adminlar ko‘radi")
+    key = forms.RegexField(r"\A[0-9a-f]{32}\Z", widget=forms.HiddenInput)
+
+
+def top_up(ids: list, amount: int, note: str, key: str, by) -> None:
+    """Hammasiga yoki hech kimga. Onlayn o'yinchida pul darrov, qolganlarida keyingi kirishda ko'rinadi."""
+    with transaction.atomic():
+        for i in range(0, len(ids), 500):
+            part = ids[i:i + 500]
+            Topup.objects.bulk_create([Topup(player_id=uid, amount=amount, note=note, key=key, by=by) for uid in part])
+            Player.objects.filter(id__in=part).update(grant=F("grant") + amount)
+            totals = list(Player.objects.filter(id__in=part).values_list("id", "grant"))
+            transaction.on_commit(lambda totals=totals: bridge.ask("paid", totals), robust=True)
+
+
 def duration(seconds: int) -> str:
     hours, minutes = seconds // 3600, seconds % 3600 // 60
     return f"{hours} soat {minutes} daq" if hours else f"{minutes} daq"
@@ -82,20 +106,20 @@ def duration(seconds: int) -> str:
 @admin.register(Player)
 class PlayerAdmin(UserAdmin):
     form, add_form = ChangeForm, CreationForm
-    list_display = ("name_", "username", "points", "region", "team", "gender", "seen", "played", "missions", "days",
+    list_display = ("name_", "username", "points", "region", "team", "gender", "money", "seen", "played", "missions", "days",
                     "weeks", "grade", "now", "email", "date_joined")
     list_filter = ("region", "gender", "seen", "date_joined", "is_active", "is_staff")
     search_fields = ("username", "name", "team", "email")
     ordering, list_per_page, show_full_result_count = ("-seen",), 50, False
-    actions = ("export",)
+    actions = ("fill", "export")
     fieldsets = (
         (None, {"fields": ("username", "password", "name", "gender", "region", "team", "email")}),
-        ("O‘yindagi holati", {"fields": ("post", "played", "now", "money", "friend_list", "award_list", "history")}),
+        ("O‘yindagi holati", {"fields": ("post", "played", "now", "wallet", "friend_list", "award_list", "history")}),
         ("Ruxsatlar", {"classes": ("collapse",), "fields": ("is_active", "is_staff", "is_superuser")}),
         ("Sanalar", {"fields": ("date_joined", "seen")}),
     )
     add_fieldsets = ((None, {"classes": ("wide",), "fields": ("username", "name", "password1", "password2")}),)
-    readonly_fields = ("post", "played", "now", "money", "friend_list", "award_list", "history", "date_joined", "seen")
+    readonly_fields = ("post", "played", "now", "wallet", "friend_list", "award_list", "history", "date_joined", "seen")
     filter_horizontal = ()
 
     def get_queryset(self, request):
@@ -158,7 +182,18 @@ class PlayerAdmin(UserAdmin):
 
     @admin.display(description="Hamyoni")
     def money(self, u):
-        return f"{(u.profile or {}).get('money', 0):,} so‘m".replace(",", " ")
+        return som(u.money)
+
+    @admin.display(description="Hamyoni")
+    def wallet(self, u):
+        if not u.pk:
+            return ""
+        rows = format_html_join("", "<li>{}: +{}, {}{}</li>", (
+            (f"{localtime(t.at):%d.%m.%Y %H:%M}", som(t.amount), t.by or "o‘chirilgan admin", f" ({t.note})" if t.note else "")
+            for t in u.topups.select_related("by")[:10]))
+        wait = f", shundan {som(u.waiting)} o‘yinga kirganda tushadi" if u.waiting else ""
+        return format_html('<b>{}</b>{} &nbsp; <a class="button" href="{}">Hamyonni to‘ldirish</a><ul>{}</ul>',
+                           som(u.money), wait, reverse("admin:accounts_player_hamyon", args=[u.pk]), rows)
 
     @admin.display(description="Do‘stlari")
     def friend_list(self, u):
@@ -177,6 +212,42 @@ class PlayerAdmin(UserAdmin):
         return format_html("<table>{}</table>{}", rows, link) if rows else "Hali yo‘q"
 
     # --- amallar
+    def get_urls(self):
+        return [path("<int:uid>/hamyon/", self.admin_site.admin_view(self.fill_one), name="accounts_player_hamyon"),
+                *super().get_urls()]
+
+    def fill_one(self, request, uid):
+        get_object_or_404(Player, pk=uid)
+        return self.fill_page(request, [uid], reverse("admin:accounts_player_change", args=[uid])) or \
+            HttpResponseRedirect(reverse("admin:accounts_player_change", args=[uid]))
+
+    @admin.action(description="Tanlanganlarning hamyonini to‘ldirish", permissions=["change"])
+    def fill(self, request, queryset):
+        return self.fill_page(request, list(queryset.values_list("id", flat=True)), request.get_full_path())
+
+    def fill_page(self, request, ids, back):
+        """Summa so'raladigan varaq. Pul tushgach None qaytaradi."""
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        form = TopupForm(request.POST if "amount" in request.POST else None, initial={"key": uuid.uuid4().hex})
+        if form.is_valid():
+            d = form.cleaned_data
+            try:
+                top_up(ids, d["amount"], d["note"], d["key"], request.user)
+            except IntegrityError:
+                self.message_user(request, "Bu to‘ldirish avval bajarilgan, pul ikkinchi marta qo‘shilmadi.", messages.WARNING)
+                return None
+            who = str(Player.objects.get(id=ids[0])) if len(ids) == 1 else f"{len(ids)} ta o‘yinchi"
+            self.message_user(request, f"Hamyon to‘ldirildi: {who}, +{som(d['amount'])}" + (" (har biriga)" if len(ids) > 1 else ""),
+                              messages.SUCCESS)
+            return None
+        players = Player.objects.filter(id__in=ids[:20])
+        return TemplateResponse(request, "admin/hamyon.html", {
+            **self.admin_site.each_context(request), "title": "Hamyonni to‘ldirish", "opts": self.opts, "form": form,
+            "players": [(label(p), som(p.money)) for p in players], "count": len(ids), "more": max(0, len(ids) - 20),
+            "back": back, "action": request.POST.get("action"), "across": request.POST.get("select_across", "0"),
+            "selected": request.POST.getlist("_selected_action")})
+
     @admin.action(description="Tanlanganlarni Excel uchun yuklab olish (CSV)")
     def export(self, request, queryset):
         def safe(value):  # Excel'da formula bo'lib ketmasligi uchun
@@ -196,7 +267,10 @@ class PlayerAdmin(UserAdmin):
         return response
 
     def save_model(self, request, obj, form, change):
-        super().save_model(request, obj, form, change)
+        if change:  # faqat o'zgargan ustunlar: o'yin shu payt saqlagan hamyon ustiga eskisi yozilib qolmasin
+            obj.save(update_fields=form.changed_data)
+        else:
+            super().save_model(request, obj, form, change)
         if change and not obj.is_active:
             bridge.ask("kick", obj.id)
         announce()
@@ -250,3 +324,25 @@ class HokimAdmin(admin.ModelAdmin):
             obj.at = timezone.now() if obj.player_id else None
         super().save_model(request, obj, form, change)
         announce()
+
+
+@admin.register(Topup)
+class TopupAdmin(admin.ModelAdmin):
+    """Faqat ko'rish uchun: kim, kimga, qancha. To'ldirish o'yinchilar bo'limida."""
+    list_display, list_display_links = ("at", "player", "sum_", "note", "by"), None
+    list_filter, search_fields = ("at",), ("player__username", "player__name", "note")
+    list_select_related, show_full_result_count, actions = ("player", "by"), False, None
+
+    @admin.display(description="Summa", ordering="amount")
+    def sum_(self, t):
+        return "+" + som(t.amount)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        # jurnal o'chirilmaydi, lekin o'yinchining hisobi o'chirilsa, u bilan birga ketadi
+        return "/topup/" not in request.path and super().has_delete_permission(request, obj)

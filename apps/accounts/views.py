@@ -11,12 +11,12 @@ from apps.core.api import ApiError, api, clean_text, client_ip
 from apps.game.scoring import clean_profile
 from apps.live import bridge
 
-from .models import Gender, Player, Region
+from .models import START_MONEY, Gender, Player, Region
 
 
 def public(user) -> dict:
     return {"id": user.id, "name": str(user), "login": user.username, "role": "admin" if user.is_staff else "user",
-            "team": user.team, "save": user.progress, "profile": user.profile}
+            "team": user.team, "save": user.progress, "profile": user.profile, "grant": user.grant}
 
 
 @api("GET")
@@ -51,7 +51,7 @@ def register(request):
         raise ApiError(400, "Rozilik belgisini qo‘y.")
     wear = b.get("wear") if isinstance(b.get("wear"), dict) else {}
     # Tanlangan obrazdagi kiyimlar sovg'a: darrov o'yinchiniki bo'ladi
-    profile = clean_profile({"money": 120000, "own": [], "wear": {**wear, "jins": b["gender"]}})
+    profile = clean_profile({"money": START_MONEY, "own": [], "wear": {**wear, "jins": b["gender"]}})
     profile["own"] = sorted({v for k, v in profile["wear"].items() if k != "jins"})
     try:
         with transaction.atomic():

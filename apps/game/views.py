@@ -32,6 +32,8 @@ def sync(request):
             elif kind == "profile":
                 profile = scoring.clean_profile(data)
                 if profile:
+                    if "got" in profile:
+                        profile["got"] = min(profile["got"], user.grant)
                     user.profile = profile
                     if profile["wear"].get("jins") in Gender.values:
                         user.gender = profile["wear"]["jins"]
@@ -41,7 +43,7 @@ def sync(request):
         user.seen = t
         user.save(update_fields=["progress", "profile", "gender", "play", "seen"])
         fresh = scoring.new_awards(user.id) if items and not user.is_staff else []
-    return {"awards": fresh}
+    return {"awards": fresh, "grant": user.grant}
 
 
 @api("GET", role="any")

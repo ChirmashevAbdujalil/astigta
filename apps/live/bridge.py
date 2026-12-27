@@ -25,7 +25,7 @@ except ImportError:  # Windows: faqat o'z kompyuterida, bitta jarayonda
 
 log = logging.getLogger("asti.live")
 WEBSOCKET = False  # config/asgi.py yoqadi
-OPERATIONS = {"limit", "status", "online", "open", "poll", "shut", "kick", "push_to", "appoint"}
+OPERATIONS = {"limit", "status", "online", "open", "poll", "shut", "kick", "push_to", "appoint", "paid"}
 _hub, _held, _guard = None, None, threading.Lock()
 
 

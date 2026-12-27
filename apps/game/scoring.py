@@ -200,4 +200,6 @@ def clean_profile(d: dict):
     done = sorted({x for x in done[:200] if isinstance(x, str) and ident.fullmatch(x)})[:120]
     wear = {k: v for k, v in list(wear.items())[:16]
             if ident.fullmatch(k) and isinstance(v, str) and ident.fullmatch(v)}
-    return {"money": number(d["money"], 0, 10 ** 9), "own": own, "wear": wear, "done": done}
+    profile = {"money": number(d["money"], 0, 10 ** 9), "own": own, "wear": wear, "done": done}
+    got = number(d.get("got"), 0, 10 ** 15)  # admin bergan puldan olgani, izohi Player.grant da
+    return {**profile, "got": got} if got else profile

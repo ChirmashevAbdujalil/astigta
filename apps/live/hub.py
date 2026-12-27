@@ -272,6 +272,11 @@ class Hub:
     def push_to(self, uid: int, message: dict) -> None:
         self.send(uid, message)
 
+    def paid(self, totals: list) -> None:
+        """Hamyoni to'ldirilganlarga: [o'yinchi, admin bergan jami pul]."""
+        for uid, total in totals:
+            self.send(uid, {"t": "hamyon", "n": total})
+
     def appoint(self) -> None:
         """Hokimlar ro'yxatini bazadan o'qiydi, o'zgargan bo'lsa, hammaga yuboradi."""
         rows = [[str(h), h.player_id, str(h.player)] if h.player_id and h.player.is_active else [str(h), None, ""]
