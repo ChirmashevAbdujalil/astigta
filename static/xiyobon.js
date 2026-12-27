@@ -47,7 +47,7 @@ for(const[a,z]of tosiq){const k=Math.max(1,Math.round((z-a)/2.4)),l=(z-a)/k;for(
 // past qora panjara va g'isht ustunlar
 for(const[a,z]of temir){const k=Math.max(1,Math.round((z-a)/3)),l=(z-a)/k;for(let i=0;i<=k;i++)AT(a+l*i,E(a+l*i)+14.4,()=>{b.box(.38,1.05,.38,GISHT,0xb4553a,0,0,0);b.box(.48,.1,.48,TOSH,0xd2cabb,0,1.05,0);if(i<k){const w=l/DX;for(const y of[.16,.8])b.box(w,.05,.04,METAL,0x22262a,w/2,y,0);for(let q=1;q<12;q++)b.box(.025,.78,.025,METAL,0x22262a,w*q/12,.12,0)}})}
 // gul va buta
-har(9,(s,k)=>{if(bosh(s,O,3)&&bosh(s,kop,2)&&M(s)>1.2)for(const o of[-1.25,1.25]){if(k%2)b.daraxt('archa',...P(s+o,o),.24+.1*(k%3));else{const c=[0xc8364a,0xe8b53a,0xd86a9a,0xf0e8da][(k>>1)%4];for(let i=0;i<7;i++){const[x,z]=P(s-1.8+i*.6,o+(i%2)*.3);b.sph(.15,.15,.15,SUVOQ,i%3?c:0x3f6a30,x,.13,z,[0,0,0],3)}}}});
+har(9,(s,k)=>{if(bosh(s,O,3)&&bosh(s,kop,2)&&M(s)>1.2)for(const o of[-1.25,1.25]){if(k%2)b.daraxt('archa',...P(s+o,o),.24+.1*(k%3));else{const c=[0xc8364a,0xe8b53a,0xd86a9a,0xf0e8da][(k>>1)%4];for(let i=0;i<18;i++){const[x,z]=P(s-1.8+i*.21,o-.3+(i*7%5)*.15);b.sph(.1,.1,.1,SUVOQ,i%3?c:0x3f6a30,x,.1+i%4*.03,z,[0,0,0],3)}}}});
 // daraxtlar: yosh daraxt va qarag'ay yo'l bo'yida, zich qarag'ay va qayrag'och qatori xiyobon ortida
 har(8,(s,k)=>{const v=(k*7919%13)/13,bek=K.bekat.some(q=>Math.abs(q[0]-s)<6&&q[1]>0);if(!bosh(s,kop,3))return;
 if(bosh(s,A,3)&&!bek)b.daraxt(k%5==1?'archa':k%3?'chinor':'oqqaragay',...P(s,E(s)+2.9+v*.8),k%5==1?.55:k%3?.62+v*.3:.55+v*.3);
