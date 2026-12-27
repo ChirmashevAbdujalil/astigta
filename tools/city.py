@@ -2,12 +2,15 @@
 
 Manba: Overture Maps (https://overturemaps.org) ochiq bazasi. Yo'llar, joylar, suv, chegaralar: OpenStreetMap.
 Binolar: OpenStreetMap, u yerda chizilmagan qishloq uylari esa Microsoft ML Buildings (sun'iy yo'ldosh suratidan).
-Litsenziya: ikkalasi ham ODbL, xaritada "© OpenStreetMap" yozuvi turishi shart.
+Tom va yer ranglari: Copernicus Sentinel-2 (2026-yil yozi), sentinel-cogs ochiq arxividan.
+Litsenziya: OSM va Microsoft ODbL, xaritada "© OpenStreetMap" yozuvi turishi shart.
 
 Ishlatish:
-  pip install numpy pillow shapely pyarrow
+  pip install numpy pillow shapely pyarrow rasterio
   python tools/city.py yukla RAW          # xom ma'lumotni RAW papkasiga oladi (bir marta, ~200 MB)
   python tools/city.py yasa RAW static/city
+  python tools/city.py surat RAW          # Sentinel-2 suratlari (10 m), RAW/s2.npy ga yig'iladi
+  python tools/city.py rang RAW static/city   # tom va yer ranglari, ko'chaga qaragan tomon ("yasa"dan keyin har safar)
 
 Natija:
   yollar.bin    butun viloyat ko'chalari grafigi (bir marta yuklanadi)
@@ -701,11 +704,176 @@ def write(out, roads, names, half_width, ends, B, T, pools, places, counties, la
     print("varaqlar", len(sheets), sum(os.path.getsize(f"{out}/x/{f}") for f in os.listdir(f"{out}/x")) // 1024, "KB")
 
 
+# ---- yo'ldosh surati: UTM 43N, piksel 10 m
+SHOT = (201000, 4472500, 352000, 4554000)
+COGS = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/"
+
+
+def shoot(raw):
+    """Yozdagi eng tiniq besh suratning medianasi: bulut va soyalar yo'qoladi."""
+    import urllib.request
+    from concurrent.futures import ThreadPoolExecutor
+
+    import rasterio
+    from rasterio.windows import from_bounds
+    x0, y0, x1, y1 = SHOT
+    mx, my = 305000, 4495000
+    whole = np.zeros((3, (y1 - y0) // 10, (x1 - x0) // 10), np.uint16)
+
+    def about(p):
+        try:
+            q = json.load(urllib.request.urlopen(f"{COGS}{p}{p.split('/')[-2]}.json"))["properties"]
+            return q.get("eo:cloud_cover", 100), q.get("s2:nodata_pixel_percentage", 100), p
+        except (OSError, ValueError, KeyError):
+            return 100, 100, p
+
+    def window(job):
+        p, band, *box = job
+        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="4", GDAL_HTTP_RETRY_DELAY="2"), \
+                rasterio.open(f"/vsicurl/{COGS}{p}{band}.tif") as d:
+            return d.read(1, window=from_bounds(*box, d.transform))
+
+    with ThreadPoolExecutor(16) as ex:
+        for tile, a, b, c, d in (("BF", x0, my, mx, y1), ("BE", x0, y0, mx, my), ("CF", mx, my, x1, y1), ("CE", mx, y0, x1, my)):
+            found = []
+            for month in (6, 7, 8, 9):
+                url = f"{COGS}?list-type=2&delimiter=/&prefix=sentinel-s2-l2a-cogs/43/T/{tile}/2026/{month}/"
+                found += [p for p in re.findall(r"<Prefix>([^<]+/)</Prefix>", urllib.request.urlopen(url).read().decode()) if "/S2" in p]
+            best = [p for cloud, empty, p in sorted(ex.map(about, found)) if empty < .1][:5]
+            for i, band in enumerate(("B04", "B03", "B02")):
+                rows = [(y, min(y + 7000, d)) for y in range(b, d, 7000)]
+                parts = list(ex.map(window, [(p, band, a, u, c, v) for u, v in rows for p in best]))
+                for k, (u, v) in enumerate(rows):
+                    whole[i, (y1 - v) // 10:(y1 - u) // 10, (a - x0) // 10:(c - x0) // 10] = np.median(np.stack(parts[k * len(best):(k + 1) * len(best)]), 0)
+            print(tile, best)
+    np.save(f"{raw}/s2.npy", whole)
+
+
+def srgb(v):
+    v = np.clip(v, 0, 1)
+    return np.where(v < .0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - .055)
+
+
+def read_chunk(path):
+    data = open(path, "rb").read()
+    n, tn, wn, wp = np.frombuffer(data, "<u4", 4)
+    box = np.frombuffer(data, "<u2", n * 5, 16).reshape(5, n).astype(float)
+    o = int(16 + n * 10 + tn * 4 + wn * 2 + wp * 4 + n * 4 + tn * 2)
+    return data[:o], box * np.array([.05, .05, .05, .05, 1e-4])[:, None]
+
+
+def tint(job):
+    """Bitta bo'lak: binolar uchun tom rangi (5-5-4 bit) va ko'chaga qaragan tomon (2 bit), yer uchun haqiqiy rang."""
+    import io
+
+    from PIL import Image, ImageDraw
+    from rasterio.warp import transform
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    path, c, shot = job
+    a = np.load(shot, mmap_mode="r")
+    n, px = HALF_MAP * 2 // CHUNK, CHUNK // 10
+    x0, z0 = c % n * CHUNK - HALF_MAP, c // n * CHUNK - HALF_MAP
+
+    def pixel(x, z):  # o'yin koordinatasidan suratdagi pikselga
+        cs, sn = math.cos(TURN), math.sin(TURN)
+        u, v = x, -(z - SHIFT)
+        lon, lat = LON + (u * cs + v * sn) / KX, LAT + (-u * sn + v * cs) / KY
+        e, h = transform("EPSG:4326", "EPSG:32643", lon.ravel(), lat.ravel())
+        return np.stack([(SHOT[3] - np.array(h)) / 10 - .5, (np.array(e) - SHOT[0]) / 10 - .5]).reshape(2, *x.shape)
+
+    m = 12
+    gx, gz = np.meshgrid(x0 + (np.arange(-m, px + m) + .5) * 10, z0 + (np.arange(-m, px + m) + .5) * 10)
+    at = pixel(gx, gz)
+    r0, c0 = np.floor(at.min((1, 2))).astype(int) - 4
+    r1, c1 = np.ceil(at.max((1, 2))).astype(int) + 5
+    r0, c0 = max(r0, 0), max(c0, 0)
+    near = a[:, r0:r1, c0:c1].astype(float) / 1e4
+    sharp = near + .7 * (near - np.stack([gaussian_filter(q, .9) for q in near]))
+    head, (x, z, w, d, turn) = read_chunk(path)
+    x, z = x + x0, z + z0
+    cs, sn = np.cos(turn), np.sin(turn)
+    # OSM'da oddiy bino deb chizilgan masjidlar
+    tn, at_kind = int(np.frombuffer(head, "<u4", 1, 4)[0]), len(head) - 3 * len(x)
+    at_kind -= 2 * tn
+    head = bytearray(head)
+    for u, v in MOSQUES:
+        for i in np.nonzero(np.maximum(abs((u - x) * cs + (v - z) * sn) - w, abs(-(u - x) * sn + (v - z) * cs) - d) < 3)[0]:
+            if head[at_kind + i] in (PUBLIC, FACTORY, SHOP) and w[i] * d[i] > 25:
+                head[at_kind + i], head[at_kind + 2 * len(x) + i] = MOSQUE, min(2, head[at_kind + 2 * len(x) + i])
+                head[at_kind - len(x) + i] = min(34, head[at_kind - len(x) + i])
+    out = np.zeros(len(x), "<u2")
+    if len(x):
+        s, t = (q.ravel()[:, None] for q in np.meshgrid([-.7, -.35, 0, .35, .7], [-.55, 0, .55]))
+        q = pixel(x + s * w * cs - t * d * sn, z + s * w * sn + t * d * cs) - np.array([r0, c0])[:, None, None]
+        roof = np.stack([np.median(map_coordinates(k, q, order=1, mode="nearest"), 0) for k in sharp], 1)
+        light = roof.mean(1, keepdims=True)
+        leaf = (roof[:, 1:2] > roof[:, 0:1] * 1.04) & (roof[:, 1:2] > roof[:, 2:3] * 1.12)  # daraxt soyasidagi tom
+        roof = np.where(leaf, np.maximum(light, .13) * np.array([1.05, 1, .92]), roof)
+        # 10 m li pikselda tom rangi hovli bilan aralashib xira tortadi: qizil, ko'k va yashil tomlarning rangini tiklaymiz
+        warm, cold = np.log(roof[:, 0] / roof[:, 1] / 1.14), np.log(roof[:, 2] / roof[:, 1] / .82)
+        vivid = ((warm > .12) | (cold > .2) & (warm < -.05)) & ~leaf[:, 0]
+        k = np.where(vivid, 2.6, .6)
+        ratio = np.stack([1.14 * np.exp(np.clip(warm * k, -1, 1.25)), np.ones(len(x)), .82 * np.exp(np.clip(cold * k, -.7, 1))], 1)
+        roof = np.where(leaf, roof, ratio * light / ratio.mean(1, keepdims=True))
+        v = np.round(srgb(np.clip(roof, .03, .75)) * [31, 31, 15]).astype(int)
+        p = NEAR.query_nearest(shapely.points(x, z), all_matches=False)
+        goal = shapely.get_coordinates(shapely.shortest_line(shapely.points(x, z), NEAR.geometries[p[1]]))[1::2]
+        dx, dz = goal[:, 0] - x, goal[:, 1] - z
+        u, k = dx * cs + dz * sn, -dx * sn + dz * cs
+        side = np.where(abs(k) - d > abs(u) - w, np.where(k > 0, 0, 1), np.where(u > 0, 2, 3))
+        out = (v[:, 0] | v[:, 1] << 5 | v[:, 2] << 10 | side << 14).astype("<u2")
+    # yer: bino ustiga tushgan piksellar o'rniga yonidagi ochiq yer rangi
+    k, size = 4, px + 2 * m
+    mask = Image.new("L", (size * k, size * k))
+    draw = ImageDraw.Draw(mask)
+    for b in zip(x, z, w * 2, d * 2, turn):
+        draw.polygon([((u - x0 + m * 10) / 10 * k, (v - z0 + m * 10) / 10 * k) for u, v in corners(b)], fill=255)
+    open_ = 1 - np.asarray(mask.resize((size, size), Image.BOX), float) / 255
+    open_ = np.clip(open_ * 1.6 - .6, 0, 1) ** 2 + 1e-3
+    soil = np.stack([map_coordinates(q, at - np.array([r0, c0])[:, None, None], order=1, mode="nearest") for q in near])
+    fill = np.stack([gaussian_filter(q * open_, 3) for q in soil]) / gaussian_filter(open_, 3)
+    keep = np.clip(open_, 0, 1)
+    soil = soil * keep + np.minimum(fill, .2) * (1 - keep)
+    image = Image.fromarray((srgb(soil * 1.35).transpose(1, 2, 0) * 255).astype("uint8")).crop((m - 1, m - 1, m + px + 1, m + px + 1))
+    data = io.BytesIO()
+    image.save(data, "WEBP", quality=72, method=6)
+    raw = out.tobytes()
+    with open(path, "wb") as f:
+        f.write(bytes(head) + raw[::2] + raw[1::2] + data.getvalue())
+    return len(x), np.bincount(out >> 14, minlength=4)
+
+
+def tint_all(raw, out):
+    global NEAR, MOSQUES
+    MOSQUES = [p[2:4] for p in json.load(open(f"{out}/viloyat.json"))["joylar"] if "masjid" in p[0].lower()]
+    data = open(f"{out}/yollar.bin", "rb").read()
+    m, pts = map(int, np.frombuffer(data, "<u4", 2, 4))
+    first = np.frombuffer(data, "<i4", m * 2, 16).reshape(-1, 2)
+    o = 16 + m * 16 + m * 2
+    size = np.frombuffer(data, "<u2", m, o).astype(int)
+    step = np.frombuffer(data, "<i2", (pts - m) * 2, o + m * 2).reshape(-1, 2)
+    kind = np.frombuffer(data, "u1", m, o + m * 2 + (pts - m) * 4) & 15
+    at, lines_ = 0, []
+    for i in range(m):
+        if 1 <= kind[i] <= 8:
+            lines_.append(shapely.LineString(np.concatenate([first[i:i + 1], first[i] + np.cumsum(step[at:at + size[i] - 1], 0)]) * .2))
+        at += size[i] - 1
+    NEAR = STRtree(lines_)
+    jobs = [(f"{out}/b/{f}", int(f[:-4]), f"{raw}/s2.npy") for f in sorted(os.listdir(f"{out}/b"))]
+    with mp.get_context("fork").Pool() as pool:
+        done = pool.map(tint, jobs, chunksize=4)
+    print("bino qismi", sum(q[0] for q in done), "tomonlar", sum(q[1] for q in done), "KB", sum(os.path.getsize(j[0]) for j in jobs) // 1024)
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "yukla":
         fetch(sys.argv[2])
     elif len(sys.argv) == 4 and sys.argv[1] == "yasa":
         import shapely.ops
         build(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 3 and sys.argv[1] == "surat":
+        shoot(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == "rang":
+        tint_all(sys.argv[2], sys.argv[3])
     else:
         sys.exit(__doc__)

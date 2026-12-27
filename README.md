@@ -66,16 +66,18 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/shop.js` | Do‘kon: kiyim, sumka, mashina va narxlar |
 | `static/panels.js` | Menyu, reyting, yutuqlar, grafika, telefonda yonbosh ekran |
 | `static/city.js`, `static/city/` | Haqiqiy Andijon viloyati: 16 tuman va shahar, ko‘chalar, uylar, daraxtlar, qatnov, yo‘l topish. O‘yinchi atrofi 2,5 km li bo‘laklarda yuklanadi |
-| `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan yasaydi. O‘yinni ishga tushirishga kerak emas |
+| `static/bino.js` | Binolar ko‘rinishi: devor, deraza va xona ichi, balkon, darvoza, peshtaxta, tomlar |
+| `tools/devor.py` | Suvoq va g‘isht teksturalarini yasaydi |
+| `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan va Sentinel-2 suratidan yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/` | Baza (SQLite bo‘lsa), maxfiy kalit, xatolar jurnali. GitHub’ga yuklanmaydi |
 
-Viloyat xaritasi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) va [Microsoft ML Buildings](https://github.com/microsoft/GlobalMLBuildingFootprints), ODbL litsenziyasi, [Overture Maps](https://overturemaps.org) orqali olingan. O‘yindagi shu yozuv (xarita burchagida va menyuda) turishi shart. `static/city/` ichidagi fayllar ham ODbL bo‘yicha tarqatiladi.
+Viloyat xaritasi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) va [Microsoft ML Buildings](https://github.com/microsoft/GlobalMLBuildingFootprints), ODbL litsenziyasi, [Overture Maps](https://overturemaps.org) orqali olingan. Tom va yer ranglari: Copernicus Sentinel-2 ma’lumoti (2026-yil), qayta ishlangan. O‘yindagi shu yozuv (xarita burchagida va menyuda) turishi shart. `static/city/` ichidagi fayllar ham ODbL bo‘yicha tarqatiladi.
 
 Nima haqiqiy, nima taxminiy:
 
 - Ko‘chalar, suv, chegaralar, joy nomlari haqiqiy (OpenStreetMap). OSM’da egasining ismi yozilgan xususiy uylar o‘yinga olinmagan.
-- 400 mingga yaqin binoning chizmasi haqiqiy, balandligi va bezagi taxminiy: OSM’da ular deyarli yo‘q.
+- 400 mingga yaqin binoning chizmasi haqiqiy. Tom rangi 10 metrlik yo‘ldosh suratidan olingan: katta binoda aniq, kichik uyda hovli bilan aralash. Balandligi (OSM’da 3 mingga yaqin binodagina bor), devori va bezagi taxminiy.
 - Asaka, Shahrixon, Baliqchi, Marhamat, Ulug‘nor, Bo‘ston, Izboskan, Oltinko‘l tumanlarida uylar OSM’ga deyarli chizilmagan, Andijon, Jalaquduq tumanlari va Xonobodda esa ba’zi joylari yo‘q. Shunday joylarda ko‘chalar bo‘ylab 540 mingga yaqin hovli taxminan qo‘yilgan.
 - Yer tekis: tog‘ va adirlar balandligi yo‘q.
 - Institutning ikki kampusi qo‘lda yasalgan, ularning o‘rnidagi OSM binolari olib tashlangan; yangi kampus o‘rni o‘yin uchun tanlangan. Hudud institut ko‘chasiga moslab burilgan: o‘yin xaritasining tepasi haqiqiy shimolga to‘g‘ri kelmaydi.

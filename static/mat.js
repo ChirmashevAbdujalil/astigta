@@ -1,6 +1,6 @@
 // Materiallarga jonli detal qo'shish: devor va maysa dog'lari, barg soyalari, shamol, oynada sezilar-sezilmas notekislik
 import * as T from 'three';
-export const U={uT:{value:0},uQ:{value:1}};
+export const U={uT:{value:0},uQ:{value:1},uSun:{value:new T.Vector3(.5,.7,.5)}};
 export const NOISE=`float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.5+vn(p*2.03+7.1)*.3+vn(p*4.1+3.7)*.2;}`;

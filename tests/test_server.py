@@ -238,7 +238,7 @@ def city_files():
         data = (folder / f"{c}.bin").read_bytes()
         n, trees, ponds, corners = (int.from_bytes(data[i:i + 4], "little") for i in range(0, 16, 4))
         houses += n
-        if data[16 + n * 14 + trees * 6 + ponds * 2 + corners * 4:][:4] != b"RIFF":
+        if data[16 + n * 16 + trees * 6 + ponds * 2 + corners * 4:][:4] != b"RIFF":
             wrong.append(c)
     ok("hamma bo'laklar butun", not wrong and houses > 1000000 and get(f"b/{info['bolaklar'][0][0]}.bin")[0][:4])
 
