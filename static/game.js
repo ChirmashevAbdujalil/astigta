@@ -28,8 +28,8 @@ let night=false;function setNight(n){night=n;GX.setNight(n);nightOnly.forEach(o=
 const lamps=(q,n)=>{head.visible=n;for(const[l]of lights)l.visible=n&&q>0;sun.castShadow=q>0};
 // mashinalar
 const cars=[];setSmall(coarse);function body(k,c,o={}){const p=new T.Group;scene.add(p);const{d,half}=mashina(k,c,p),h=d.H,f=d.L/2,[hy,hz,ry,rz]=d.glow,big=k=='yuk',tx=big?2.75:.05,q=new T.Group;p.add(q);
-for(const b of[-1,1]){glow(0xa89a78,1.1,f+.12,hy,b*hz,p);glow(0xff2a1a,.8,-f-.08,ry,b*rz,p)}
-if(o.lamp){const y=h-.02;box(.26,.12,1.1,0xe9e6da,tx,y+.05,0,q);for(const b of[-.36,.36]){box(.28,.17,.36,o.lamp,tx,y+.13,b,q);glow(o.lamp,1.3,tx,y+.2,b,p)}}
+for(const b of[-1,1]){glow(0xa89a78,.62,f+.12,hy,b*hz,p);glow(0xff2a1a,.42,-f-.08,ry,b*rz,p)}
+if(o.lamp){const y=h-.02;box(.26,.12,1.1,0xe9e6da,tx,y+.05,0,q);for(const b of[-.36,.36]){box(.28,.17,.36,o.lamp,tx,y+.13,b,q);glow(o.lamp,.8,tx,y+.2,b,p)}}
 if(o.mark){const[w,H,y,x,z]={bus:[5.6,.26,2.76,-.4],yuk:[3.9,.72,1.95,-.98,1.095],damas:[2.86,.33,.8,-.22]}[k]??[1.7,.24,.72,.03];for(const s of[-1,1])sign(o.mark[0],w,H,x,y,s*(z??Math.max(half(y-H/2),half(y+H/2))+.012),o.mark[1],o.mark[2],s>0?0:PI,p)}
 if(o.taxi){box(.16,.17,.5,0xffcf1f,-.1,h+.07,0,q);for(const s of[-1,1])for(let i=0;i<12;i++)box(.08,.07,.012,i%2?0x17181b:0xf4f5f3,-.44+i*.08,.8,s*(half(.8)+.006),q)}
 if(o.ypx){for(const s of[-1,1])box(1.9,.13,.012,0x2a9a4c,.02,.72,s*(half(.72)+.006),q);box(.24,.13,.5,0x2050ff,-.1,h+.06,.28,q);box(.24,.13,.5,0xe02020,-.1,h+.06,-.28,q)}

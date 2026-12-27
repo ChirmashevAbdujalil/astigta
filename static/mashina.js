@@ -79,7 +79,7 @@ lines:[[[.98,.95],[.86,.8],[.84,.3],[-.16,.3],[-.17,1.38]],[[-.17,.3],[-.72,.32]
 front(q){q.poly([[-.42,.24],[.42,.24],[.5,.37],[-.5,.37]],'#0d0f11',.04).both(k=>q.circ(k*.58,.33,.055,BK).circ(k*.58,.33,.045,'#cfd5d8')).line([[-.75,.45],[.75,.45]],P(.4),.01).plate(.42,.46,.1).poly([[-.24,.55],[.24,.55],[.2,.64],[-.2,.64]],BK,.04).bow(.6,.13);
 q.both(k=>q.circ(k*.52,.63,.142,BK,.15).circ(k*.52,.63,.13,'#9fa8ad',.138).circ(k*.52,.63,.095,'#dfe4e6').circ(k*.52,.64,.05,'#fff').circ(k*.67,.56,.045,'#ee8a1d',.06));q.line([[-.42,.7],[-.55,.92]],P(.45),.01).line([[.42,.7],[.55,.92]],P(.45),.01).line([[-.62,.74],[.62,.74]],P(.35),.008);oyna(q,[[-.64,.99],[.64,.99],[.5,1.35],[-.5,1.35]]);wiper(q,.985)},
 rear(q){q.box(0,.26,1.2,.1,BK).line([[-.72,.52],[.72,.52]],P(.4),.01).plate(.65,.5).glass([[-.52,.92],[.52,.92],[.46,1.27],[-.46,1.27]],.07).both(k=>q.poly([[k*.56,.6],[k*.74,.6],[k*.7,.95],[k*.58,.95]],'#a31515',.05).circ(k*.645,.8,.05,'#e8e9e8').circ(k*.65,.69,.05,'#ee8a1d')).bow(.83,.12).line([[-.54,.53],[-.54,1.38],[.54,1.38],[.54,.53]]).text('Matiz',-.36,.82,.055,CHR)},
-ext(b){b.both(k=>b.box(.1,.11,.17,.78,1,k*.79,'P',.02))},glow:[.63,.52,.75,.64]},
+ext(b){b.both(k=>b.kz(.1,.11,.17,.78,1,k*.79,'P',.02))},glow:[.63,.52,.75,.64]},
 // Daewoo / Chevrolet Nexia N150
 nexia:{L:4.5,W:1.662,H:1.393,wh:.292,ax:[1.395,-1.125],tw:.175,rim:'spoke',R:.075,bow:[.15,.1],
 f:[[2.12,.19],[2.23,.25],[2.25,.45],[2.22,.6],[2.14,.7],[1.8,.79],[1.24,.88],[1.1,.92],[.36,1.27],[.16,1.34],[-.15,1.385]],
@@ -91,7 +91,7 @@ front(q){q.poly([[-.56,.24],[.56,.24],[.5,.35],[-.5,.35]],'#0d0d0d',.03).box(0,.
 q.poly([[-.36,.53],[.36,.53],[.43,.69],[-.43,.69]],'#dfe3e5',.035).poly([[-.335,.55],[.335,.55],[.4,.67],[-.4,.67]],'#0e0e0e',.025).line([[-.37,.612],[.37,.612]],'#e3e6e8',.02).bow(.612,.17);
 q.both(k=>q.lamp([[k*.45,.56],[k*.7,.54],[k*.83,.6],[k*.83,.71],[k*.47,.68]],.03,[[.6,.62,.048],[.71,.625,.055]],k).box(k*.795,.65,.04,.08,'#ee8a1d',.012).line([[k*.46,.72],[k*.56,.9]],P(.5),.01));q.line([[-.78,.72],[.78,.72]],P(.35),.008);oyna(q,[[-.71,.95],[.71,.95],[.55,1.285],[-.55,1.285]]);wiper(q,.945)},
 rear(q){q.box(0,.38,1.2,.07,BK).line([[-.82,.58],[.82,.58]],P(.4),.012).poly([[-.36,.62],[.36,.62],[.36,.8],[-.36,.8]],P(.7),.02).plate(.7,.5,.11).both(k=>q.poly([[k*.42,.63],[k*.83,.63],[k*.81,.86],[k*.44,.86]],'#a31515',.03).box(k*.52,.75,.14,.09,'#e6e8e8',.01).box(k*.7,.8,.18,.06,'#ee8a1d',.01)).bow(.87,.13).line([[-.66,.59],[-.66,.93]]).line([[.66,.59],[.66,.93]]).text('NEXIA',-.5,.9,.045,CHR);q.glass([[-.62,1.01],[.62,1.01],[.5,1.27],[-.5,1.27]],.06)},
-ext(b){b.both(k=>b.box(.1,.11,.18,.92,.97,k*.86,'BK',.02))},glow:[.61,.61,.74,.62]},
+ext(b){b.both(k=>b.kz(.1,.11,.18,.92,.97,k*.86,'BK',.02))},glow:[.61,.61,.74,.62]},
 // Chevrolet Cobalt
 cobalt:{L:4.479,W:1.735,H:1.514,wh:.308,ax:[1.37,-1.25],tw:.185,rim:'ten',R:.09,bow:[.2,.12],
 f:[[2.1,.2],[2.21,.27],[2.239,.48],[2.215,.7],[2.13,.83],[1.8,.94],[1.3,1.02],[1.12,1.05],[.32,1.4],[.1,1.465],[-.2,1.508]],
@@ -104,7 +104,7 @@ q.poly([[-.44,.53],[.44,.53],[.5,.6],[.5,.675],[-.5,.675],[-.5,.6]],'#dfe3e5',.0
 q.poly([[-.51,.705],[.51,.705],[.52,.775],[-.52,.775]],'#dfe3e5',.03).poly([[-.495,.717],[.495,.717],[.505,.764],[-.505,.764]],'#0d0d0d',.02).bow(.69,.23).plate(.47,.5,.11);
 q.both(k=>q.lamp([[k*.55,.62],[k*.76,.58],[k*.87,.66],[k*.86,.97],[k*.76,.9],[k*.58,.76]],.03,[[.67,.7,.06],[.79,.74,.062]],k).line([[k*.5,.8],[k*.62,1.03]],P(.5),.012));q.line([[-.56,.79],[.56,.79]],P(.35),.008);oyna(q,[[-.73,1.08],[.73,1.08],[.58,1.41],[-.58,1.41]]);wiper(q,1.075)},
 rear(q){q.box(0,.4,1.1,.08,BK).line([[-.86,.64],[.86,.64]],P(.4),.012).poly([[-.36,.68],[.36,.68],[.34,.85],[-.34,.85]],P(.7),.02).plate(.765,.5,.11).both(k=>q.poly([[k*.5,.72],[k*.86,.72],[k*.84,1],[k*.55,1]],'#a31515',.05).circ(k*.68,.92,.05,'#ee8a1d').circ(k*.67,.8,.05,'#e6e8e8')).bow(.94,.17).line([[-.62,.66],[-.6,1.05]]).line([[.62,.66],[.6,1.05]]).text('COBALT',-.42,.9,.045,CHR,.2);q.glass([[-.63,1.13],[.63,1.13],[.52,1.39],[-.52,1.39]],.06)},
-ext(b){b.both(k=>b.box(.11,.13,.19,.94,1.08,k*.9,'P',.03))},glow:[.74,.7,.87,.68]},
+ext(b){b.both(k=>b.kz(.11,.13,.19,.94,1.08,k*.9,'P',.03))},glow:[.74,.7,.87,.68]},
 // Chevrolet Lacetti / Gentra
 gentra:{L:4.515,W:1.725,H:1.445,wh:.305,ax:[1.35,-1.25],tw:.185,rim:'spoke',R:.085,bow:[.19,.12],
 f:[[2.13,.19],[2.235,.26],[2.257,.46],[2.23,.64],[2.12,.74],[1.8,.83],[1.28,.92],[1.12,.96],[.34,1.32],[.12,1.39],[-.18,1.438]],
@@ -115,7 +115,7 @@ lines:[[[1.12,.94],[.98,.8],[.95,.31],[-.24,.31],[-.26,1.38]],[[-.25,.31],[-.76,
 front(q){q.poly([[-.55,.23],[.55,.23],[.62,.38],[-.62,.38]],'#0d0f11',.04).both(k=>q.circ(k*.72,.32,.065,BK).circ(k*.72,.32,.052,'#d5dadd')).plate(.45,.5,.11);q.poly([[-.36,.55],[.36,.55],[.44,.71],[-.44,.71]],CHR,.04).poly([[-.34,.565],[.34,.565],[.415,.695],[-.415,.695]],'#0f1113',.03);for(let i=0;i<3;i++)q.line([[-.37,.6+i*.032],[.37,.6+i*.032]],'#565d63',.008);q.bow(.63,.19);
 q.both(k=>q.lamp([[k*.46,.56],[k*.8,.57],[k*.86,.66],[k*.84,.76],[k*.54,.73]],.05,[[.59,.64,.06],[.73,.66,.058]],k).line([[k*.45,.75],[k*.58,.94]],P(.5),.01));q.line([[-.8,.755],[.8,.755]],P(.35),.008);oyna(q,[[-.73,.99],[.73,.99],[.57,1.335],[-.57,1.335]]);wiper(q,.985)},
 rear(q){q.box(0,.39,1.1,.08,BK).line([[-.85,.6],[.85,.6]],P(.4),.012).poly([[-.36,.64],[.36,.64],[.34,.81],[-.34,.81]],P(.7),.02).plate(.725,.5,.11).both(k=>q.poly([[k*.44,.67],[k*.86,.67],[k*.83,.93],[k*.5,.93]],'#a31515',.05).circ(k*.7,.8,.07,'#d92a22').circ(k*.56,.8,.045,'#e6e8e8')).line([[-.4,.86],[.4,.86]],CHR,.022).bow(.92,.15).line([[-.64,.62],[-.62,.99]]).line([[.64,.62],[.62,.99]]);q.glass([[-.63,1.06],[.63,1.06],[.52,1.32],[-.52,1.32]],.06)},
-ext(b){b.both(k=>b.box(.1,.12,.19,.93,1.01,k*.9,'P',.03))},glow:[.65,.66,.8,.68]},
+ext(b){b.both(k=>b.kz(.1,.12,.19,.93,1.01,k*.9,'P',.03))},glow:[.65,.66,.8,.68]},
 // Chevrolet Camaro
 sport:{L:4.78,W:1.915,H:1.36,wh:.36,ax:[1.46,-1.39],tw:.25,rim:'sport',R:.08,bow:[.17,.1],
 f:[[2.24,.16],[2.36,.22],[2.39,.44],[2.375,.64],[2.3,.74],[1.7,.87],[1.05,.93],[.9,.97],[.14,1.27],[-.08,1.33],[-.4,1.355]],
@@ -126,7 +126,7 @@ lines:[[[.92,.92],[.88,.32],[-.66,.32],[-.72,.8],[-.68,.95]],[[2.2,.7],[.9,.78],
 front(q){q.poly([[-.66,.2],[.66,.2],[.6,.38],[-.6,.38]],'#0b0c0e',.03).poly([[-.86,.5],[.86,.5],[.78,.68],[0,.7],[-.78,.68]],'#0b0c0e',.03);for(let i=0;i<4;i++)q.line([[-.5,.53+i*.04],[.5,.53+i*.04]],'#30353a',.008);q.bow(.6,.2).both(k=>q.circ(k*.64,.595,.086,'#d5dadd').circ(k*.64,.595,.07,'#3b4248').circ(k*.64,.595,.048,'#fbfbf6').box(k*.75,.32,.16,.05,'#cfd4d8',.02));q.line([[-.9,.74],[.9,.74]],P(.35),.007).plate(.44,.5,.1);
 q.both(k=>q.poly([[k*.12,.76],[k*.3,.76],[k*.27,.95],[k*.12,.95]],'#111316'));oyna(q,[[-.75,1],[.75,1],[.58,1.27],[-.58,1.27]]);wiper(q,.99)},
 rear(q){q.poly([[-.7,.3],[.7,.3],[.62,.46],[-.62,.46]],BK,.03).both(k=>q.circ(k*.62,.33,.06,CHR).circ(k*.62,.33,.045,'#08090a').poly([[k*.4,.74],[k*.62,.74],[k*.62,.86],[k*.4,.86]],'#b31717',.03).poly([[k*.66,.74],[k*.87,.74],[k*.86,.86],[k*.66,.86]],'#b31717',.03)).plate(.58,.5,.11).box(0,.8,.7,.17,P(.75),.03).bow(.8,.18).both(k=>q.poly([[k*.12,1.01],[k*.3,1.01],[k*.3,.88],[k*.12,.88]],'#111316'));q.glass([[-.66,1.06],[.66,1.06],[.54,1.27],[-.54,1.27]],.05)},
-ext(b){b.both(k=>{b.box(.11,.11,.2,.78,1.02,k*.98,'P',.03);b.box(.1,.1,.05,-2.24,1.05,k*.7,'P')});b.box(.26,.035,1.62,-2.24,1.115,0,'P',.015)},glow:[.6,.64,.8,.62]},
+ext(b){b.both(k=>{b.kz(.11,.11,.2,.78,1.02,k*.98,'P',.03);b.box(.1,.1,.05,-2.24,1.05,k*.7,'P')});b.box(.26,.035,1.62,-2.24,1.115,0,'P',.015)},glow:[.6,.64,.8,.62]},
 // Isuzu NQR furgoni (Samarqandda yig'iladi)
 yuk:{L:6.7,W:2.02,H:2.3,wh:.405,ax:[2.42,-1.72],tw:.22,rim:'yuk',R:.07,bow:[.12,.02],dual:1,
 f:[[3.2,.36],[3.31,.42],[3.35,.62],[3.34,1.12],[3.29,1.28],[3.02,2],[2.92,2.15],[2.7,2.24],[2.5,2.26]],r:[[1.58,.62],[1.55,.7],[1.55,1.4],[1.57,2],[1.62,2.16],[1.75,2.24],[1.9,2.26]],
@@ -166,7 +166,9 @@ for(let i=0;i<I.length;i+=3){const[a,b,e]=[I[i],I[i+1],I[i+2]];A.fromArray(V,a*3
 ids.forEach((q,i)=>(acc.get(q)??B.set(0,1,0)).clone().normalize().toArray(N,i*3));const nn=[...N];
 // oynacha, konditsioner, furgon kabi qo'shimchalar va g'ildirak uyasining qora ichi
 const push=(geo,uv)=>{const g2=geo.index?geo.toNonIndexed():geo,P0=g2.attributes.position,o=V.length/3;for(let i=0;i<P0.count;i++){V.push(P0.getX(i),P0.getY(i),P0.getZ(i));nn.push(g2.attributes.normal.getX(i),g2.attributes.normal.getY(i),g2.attributes.normal.getZ(i));U.push(...uv);I.push(o+i)}},
-b={box(w,h,e,x,y,z,c){push(new T.BoxGeometry(w,h,e).translate(x,y,z),swUV(c))},both(f){f(1);f(-1)}};const zi=at(wd,.4)-d.tw-.03,t1=d.wh*2+.065,ro2=d.wh+.055,x0=k=='yuk'?1.75:d.ax[1]-ro2,x1=d.ax[0]+ro2;b.box(x1-x0,t1-.2,zi*2,(x0+x1)/2,(t1+.2)/2,0,'BK');d.ax.forEach((a,i)=>{if(k=='yuk'&&i)return;b.box(ro2*2,.012,(at(wd,t1)-.035)*2,a,t1,0,'BK');for(const e of[-1,1])b.box(.012,t1-.24,(at(wd,.45)-.04)*2,a+e*ro2,(t1+.24)/2,0,'BK')});d.ext(b);
+b={box(w,h,e,x,y,z,c){push(new T.BoxGeometry(w,h,e).translate(x,y,z),swUV(c))},
+// yon oyna: yumaloq kuzovcha, orqasida shisha, eshikka oyoqcha
+kz(w,h,e,x,y,z,c){const s=Math.sign(z),q=new T.SphereGeometry(1,14,10),v=q.attributes.position,f=a=>Math.sign(a)*Math.abs(a)**.62;for(let i=0;i<v.count;i++)v.setXYZ(i,Math.max(-.35,f(v.getX(i)))*w*.72,f(v.getY(i))*h*.56,f(v.getZ(i))*e*.56);q.computeVertexNormals();push(q.translate(x,y,z+s*.02),swUV(c));push(new T.BoxGeometry(.004,h*.86,e*.86).translate(x-w*.255,y,z+s*.02),swUV('BK'));push(new T.BoxGeometry(w*.5,h*.28,.12).translate(x+.01,y-h*.42,z-s*e*.62),swUV('BK'))},both(f){f(1);f(-1)}};const zi=at(wd,.4)-d.tw-.03,t1=d.wh*2+.065,ro2=d.wh+.055,x0=k=='yuk'?1.75:d.ax[1]-ro2,x1=d.ax[0]+ro2;b.box(x1-x0,t1-.2,zi*2,(x0+x1)/2,(t1+.2)/2,0,'BK');d.ax.forEach((a,i)=>{if(k=='yuk'&&i)return;b.box(ro2*2,.012,(at(wd,t1)-.035)*2,a,t1,0,'BK');for(const e of[-1,1])b.box(.012,t1-.24,(at(wd,.45)-.04)*2,a+e*ro2,(t1+.24)/2,0,'BK')});d.ext(b);
 const geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttribute(V,3));geo.setAttribute('normal',new T.Float32BufferAttribute(nn,3));geo.setAttribute('uv',new T.Float32BufferAttribute(U,2));geo.setIndex(I);
 // g'ildirak: o'qi z, tashqi tomoni +z
 const r=d.wh,t=d.tw/2,rr=r*(k=='sport'?.74:k=='bus'||k=='yuk'?.62:.66),tyre=new T.LatheGeometry([[rr,-t],[r*.93,-t],[r,-t*.72],[r,t*.72],[r*.93,t],[rr,t],[rr*.97,t*.6]].map(q=>new T.Vector2(...q)),22).rotateX(PI/2),disc=new T.CircleGeometry(rr*1.01,22).translate(0,0,t*.62),tu=swUV('TY'),wg=new T.BufferGeometry,WP=[],WN=[],WU=[];
@@ -177,10 +179,12 @@ export const yarim=k=>(MODEL[k]??MODEL.nexia).L/2;
 export const get=k=>kesh[k]??=build(MODEL[k]?k:'nexia');
 // pushti joy bo'yaladi, ko'kish qora — oyna (yaltiroq), qolgani plastik va rezina
 const mat=(k,c)=>mats[k+c]??=(()=>{const m=new T.MeshStandardMaterial({map:get(k).tx,color:c,alphaTest:.5,roughness:.3,metalness:.05,envMapIntensity:1.05});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);float pk=max(0.,min(tx.r,tx.b)-tx.g);tx.rgb-=vec3(pk,0.,pk);float gl=smoothstep(.0018,.0045,tx.b-tx.r)*(1.-step(.25,tx.b))*step(tx.r,.12)*(1.-smoothstep(0.,.05,pk));diffuseColor=vec4(tx.rgb*(1.+gl*2.)+pk*diffuse,tx.a);`)
-.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.55,.26,smoothstep(.1,.6,pk)),.06,gl);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(.08,.7,gl);')};m.customProgramCacheKey=()=>'mashina';return m})();
+.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.55,.2,smoothstep(.1,.6,pk)),.06,gl);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(.08,.7,gl);')};m.customProgramCacheKey=()=>'mashina';return m})();
 const M4=new T.Matrix4,E=new T.Euler,Vv=new T.Vector3,Qq=new T.Quaternion,ONE=new T.Vector3(1,1,1);
+// mashina ostidagi yumshoq soya: g'ildirak yerga bosib turgandek ko'rinadi
+let sm;const soya=d=>{sm??=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d'),I=g.createImageData(128,64),e=v=>{v=Math.min(1,v);return v*v*(3-2*v)};for(let y=0;y<64;y++)for(let x=0;x<128;x++)I.data[(y*128+x)*4+3]=255*e(Math.min(x,127-x)/18)*e(Math.min(y,63-y)/18);g.putImageData(I,0,0);return[new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),color:0,transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})]})();const m=new T.Mesh(...sm);m.scale.set(d.L*1.1,1,d.W*1.3);m.position.y=.02;return m};
 // kuzov + aylanadigan g'ildiraklar; g'ildirak mashinaning o'z siljishidan aylanadi, buriladi ham
 export function mashina(k,c,p){const a=get(k),m=mat(MODEL[k]?k:'nexia',c),o=new T.Mesh(a.geo,m),w=new T.InstancedMesh(a.wg,m,a.wheels.length);o.castShadow=o.receiveShadow=w.castShadow=true;w.frustumCulled=false;let rot=0,st=0,px,pz,py;
 const put=()=>{a.wheels.forEach(([x,z,s,i],n)=>{Qq.setFromEuler(E.set(0,(i?0:st)+(s<0?PI:0),-rot*s,'YXZ'));w.setMatrixAt(n,M4.compose(Vv.set(x,a.d.wh,z),Qq,ONE))});w.instanceMatrix.needsUpdate=true};put();
 o.onBeforeRender=()=>{const e=p.matrixWorld.elements,x=e[12],z=e[14],yaw=Math.atan2(-e[2],e[0]);if(px!==undefined){const D=(x-px)*e[0]+(z-pz)*e[2];if(Math.abs(D)>1e-4||st){const dy=Math.atan2(Math.sin(yaw-py),Math.cos(yaw-py));if(Math.abs(D)<4){rot=(rot+D/a.d.wh)%(2*PI);const q=Math.abs(D)>.004?Math.max(-.5,Math.min(.5,Math.atan(dy/D*(a.d.ax[0]-a.d.ax[1])))):st;st+=(q-st)*.2;if(Math.abs(st)<.004)st=0}put()}}px=x;pz=z;py=yaw};
-p.add(o,w);return a}
+p.add(o,w,soya(a.d));return a}
