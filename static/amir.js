@@ -33,10 +33,15 @@ out.push({n:'Amir Temur ekranli bino',x:1717.5,z:98.5,yaw:PI,r:30,d:[[0,0,22,8]]
 for(let i=0;i<12;i++){const x=-18.2+i*3.3;b.box(1.5,6,.1,SHISHA,0x3c5058,x,1,6.03);b.box(.3,7.4,.3,SUVOQ,t,x+1.65,.3,6.05)}for(const x of[-14,0,14]){b.box(6,.5,2,SUVOQ,t,x,8.7,5.2);}
 for(const s of[-1,1])for(const z of[-3.6,0,3.6]){b.box(.1,6,1.5,SHISHA,0x3c5058,s*20.03,1,z);b.box(.3,7.4,.3,SUVOQ,t,s*20.03,.3,z+1.8)}b.box(23,2.8,.5,SUVOQ,0x101216,1,9,3);for(let i=0;i<3;i++){b.box(6.9,2.4,.06,NUR,[0x2a3fb0,0x5a2a90,0x2a3fb0][i],-6.5+i*7.5,9.2,3.27);b.box(2.2,1.2,.05,NUR,0xd84a6a,-6.5+i*7.5,9.8,3.32)}b.text('ANDIJON',1.1,'#ffffff',1,9.9,3.4,0,6)}});
 // ---- Pushkin bog'i: charxpalak, karusel, yo'l-yo'l soyabon
-out.push({n:'Charxpalak',x:1829,z:-612,yaw:0,r:46,d:[],old:[[0,0,23,9],[2,38,12,12]],c:[[-9,0,3,7,3],[9,0,3,7,3],[2,38,10,10,3]],make(b){
+out.push({n:'Charxpalak',x:1833,z:-612,yaw:0,r:46,d:[],old:[[0,0,23,9],[2,38,12,12]],c:[[-9,0,3,7,3],[9,0,3,7,3],[2,38,10,10,3]],make(b){
 b.flat(46,18,YOL,0xb7aea2,0,0);b.flat(4,22,YOL,0xb7aea2,2,19);b.disc(12,YOL,0xc9a79c,2,38);b.disc(9,YOL,0x94524a,2,38,7.6);
 for(const z of[-2.6,2.6]){for(const s of[-1,1]){const l=Math.hypot(H,9);b.box(.55,l,.55,METAL,0xdfe4e6,s*4.5,(H-l)/2,z,0,s*Math.atan2(9,H))}b.box(10,.3,.3,METAL,0xdfe4e6,0,H*.45,z)}b.cyl(.5,.5,6,METAL,0xc9ced1,0,H,-3,10,{rx:PI/2});b.box(9,.7,4,TOSH,0xb7b0a4,0,0,0);
 b.box(3,2.6,2.4,SUVOQ,0x2a62c8,-15,0,5);b.box(3.4,.2,2.8,SUVOQ,0xf4f3f0,-15,2.6,5);b.text('KASSA',.4,'#ffffff',-15,2.05,6.25);
 b.at(2,0,38,0,()=>{b.cyl(5,5,.5,SUVOQ,0x8a4ab0,0,0,0,20);b.cyl(.5,.6,4.4,SUVOQ,0xf4e8c8,0,.5,0,12);b.cyl(.3,5.4,1.7,SUVOQ,0x9a5ac8,0,4.4,0,20);b.cyl(5.45,5.45,.35,SUVOQ,0xf0c040,0,4.1,0,20);for(let i=0;i<12;i++){const a=i*PI/6,x=Math.sin(a)*4.1,z=Math.cos(a)*4.1;b.cyl(.03,.03,3.6,METAL,0xe0c060,x,.5,z,5);b.sph(.28,.32,.6,SUVOQ,[0xd8423a,0xf4f3f0,0x3a8a58][i%3],x,1.5,z,[0,a+PI/2,0],5);b.sph(.13,.13,.13,NUR,0xffe0b0,Math.sin(a)*5.5,4.2,Math.cos(a)*5.5,[0,0,0],4)}b.nuqta(0,4,5.6)});
 for(const[x,z]of[[-20,-8],[20,-8],[20,10],[-8,10],[-8,26],[13,24]])b.lamp(x,z,4.6,0x2a4a8a);for(const[x,z,t]of[[-21,16,'oqqaragay'],[-14,24,'tut'],[21,20,'chinor'],[18,30,'oqqaragay'],[-18,-13,'chinor'],[-6,-14,'oqqaragay'],[8,-14,'tut'],[20,-14,'oqqaragay'],[-12,40,'chinor'],[16,46,'tut']])b.daraxt(t,x,z,.95)},qosh:charx});
+// darvoza: ikki minora va chiroqli ravoq
+out.push({n:'Pushkin bog‘i darvozasi',x:1805,z:-586.2,yaw:-1.778,r:14,d:[],old:[[0,0,8,5]],c:[[-6.2,0,2.4,2.4,8],[6.2,0,2.4,2.4,8]],make(b){b.flat(16,9,YOL,0xc9a79c,0,-.5);
+for(const s of[-1,1]){b.box(2.2,6.6,2.2,SUVOQ,0xf4efe2,s*6.2,0,0);b.box(2.5,.7,2.5,TOSH,0x7a6a5c,s*6.2,0,0);b.box(2.7,.35,2.7,SUVOQ,0x2a62c8,s*6.2,6.6,0);b.cyl(.1,1.5,2.2,SUVOQ,0x2a62c8,s*6.2,6.95,0,4,{ry:PI/4});b.sph(.22,.22,.22,NUR,0xfff0d0,s*6.2,9.25,0,[0,0,0],6);for(const x of[-1.12,1.12])b.box(.06,6,.06,NUR,0x8fd0ff,s*6.2+x,.6,1.12);b.nuqta(s*6.2,5,1.6)}
+for(const[r,c]of[[5.2,0xff7a3a],[4.9,0xffd24a],[4.6,0x4ac8ff]])for(let i=0;i<18;i++){const a=(i+.5)*PI/18;b.box(r*PI/18+.03,.14,.14,NUR,c,Math.cos(a)*r,4.1+Math.sin(a)*r*.75,0,0,a+PI/2)}
+b.box(9.4,1.1,.3,SUVOQ,0x1f4f9a,0,4.7,0);b.text('PUSHKIN BOG‘I',.72,'#ffffff',0,4.9,.2,0,8.6);b.text('PUSHKIN BOG‘I',.72,'#ffffff',0,4.9,-.2,PI,8.6)}});
 return out}

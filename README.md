@@ -101,6 +101,8 @@ Bobur shoh ko‘chasi: 2026-yil sentabrda ochilgan yo‘l o‘tkazgich (`static/
 
 Amir Temur shoh ko‘chasi (`static/amir.js` va `KOCHA`): 2026-yil sentabrdagi ikki havo suratiga qarab yasalgan. O‘rtasi sariq bordyurli keng asfalt, sariq bezakli chiroqlar, kafelar va do‘konlar qatori, burchakdagi supermarket, ekranli bino, Pushkin bog‘idagi charxpalak. Suratlarda vokzal atrofi ko‘ringan; ko‘chaning janubiy qismi shu ko‘rinishda taxminan davom ettirilgan. Lavhalar o‘ylab topilgan, charxpalakning aniq o‘rni va o‘lchami taxminiy.
 
+Milliy Tiklanish ko‘chasi (`KOCHA`): Amir Temur chorrahasidan Pushkin bog‘i yonidan shimolga, ikki yo‘nalishli qismining oxirigacha. O‘qi, eni va chorrahalari OpenStreetMap’dan. Yaqindan olingan surat topilmagan, shuning uchun qoplama, sariq chiziq, daraxt va chiroqlar taxminiy, bog‘ panjarasi va darvozasi o‘ylab topilgan. Navoiy ko‘chasi bilan kesishmada 2027-yilga rejalangan yo‘l o‘tkazgich hali qurilmagani uchun o‘yinda yo‘q.
+
 Asfalt, bruschatka, suvoq, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
 
 Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.
