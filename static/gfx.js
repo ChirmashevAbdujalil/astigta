@@ -27,7 +27,7 @@ const smooth=x=>x*x*(3-2*x);
 function light(mins){let f=(mins-420)/690;if(!(f>=0&&f<=1))f=.4;const w=night?0:smooth(Math.min(1,Math.max(0,Math.abs(2*f-1)*1.5-.5))),a=.35+f*(Math.PI-.7),e=night?.95:.44+.46*Math.sin(Math.PI*f);dir.set(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e));if(night)dir.set(.52,.5,-.7).normalize();
 const A=night?NIGHT:DAY,g=level>1?1.22:1;const mx=(k,c)=>night?c.copy(A[k]):c.copy(DAY[k]).lerp(WARM[k],w);
 mx('top',sk.uTop.value).multiplyScalar(g);mx('hor',sk.uHor.value).multiplyScalar(g);sk.uSun.value.copy(dir);sk.uGlow.value.copy(night?C(0xcdd8ff):mx('sun',C(0)));sk.uN.value=+night;sk.uC.value=+(level>0);
-if(!inside){scene.fog.color.copy(sk.uHor.value);scene.fog.near=night?50:90;scene.fog.far=night?320:420;mx('hemi',hemi.color);hemi.groundColor.copy(DAY.gnd);hemi.intensity=night?.8:level>1?1.35:1.6;mx('sun',sun.color);sun.intensity=night?.7:3.5-w*.4}}
+if(!inside){scene.fog.color.copy(sk.uHor.value);{const v=[360,540,880][level]*(night?.8:1);scene.fog.near=v*.16;scene.fog.far=v}mx('hemi',hemi.color);hemi.groundColor.copy(DAY.gnd);hemi.intensity=night?.8:level>1?1.35:1.6;mx('sun',sun.color);sun.intensity=night?.7:3.5-w*.4}}
 function env(){const k=+night;if(!envs[k]){pm??=new T.PMREMGenerator(R);const c=sk.uC.value;sk.uEnv.value=1;envs[k]=pm.fromScene(envS,0,.1,100).texture;sk.uEnv.value=0;sk.uC.value=c}scene.environment=envs[k];scene.environmentIntensity=night?.7:.9}
 // ---- maysa: kamera atrofida, faqat yashil yer ustida
 const box=[-150,-240,590,125];let mask=null,grass=[];

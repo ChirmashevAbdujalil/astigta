@@ -34,9 +34,9 @@ const SL=0x4a5564,CR=0xf1eed8,GR=0x8b929b,WH=0xe9ebea,DK=0x20262f;
 export const cobble=canvas(1024,1024,g=>{g.scale(2,2);g.fillStyle='#7b7a76';g.fillRect(0,0,512,512);let k=5;const r=()=>(k=k*16807%2147483647)/2147483647;for(let y=0;y<16;y++){const c=[];for(let x=0;x<8;x++)c.push(r());for(let x=-1;x<9;x++){const q=c[(x+8)%8],v=150+q*44|0,w=q*10|0,X=x*64+(y%2)*32+2,Y=y*32+2;g.fillStyle=`rgb(${v+w},${v+4},${v+3-w})`;g.beginPath();g.roundRect(X,Y,60,28,3);g.fill();g.fillStyle='#ffffff2e';g.fillRect(X+2,Y+1,56,2);g.fillStyle='#0000001f';g.fillRect(X+2,Y+25.5,56,2)}}for(let i=0;i<16000;i++){g.fillStyle=r()>.5?'#ffffff16':'#0000001a';g.fillRect(r()*512,r()*512,1.3,1.3)}});cobble.bs=2.4;
 export const asph=canvas(1024,1024,g=>{let k=9;const r=()=>(k=k*16807%2147483647)/2147483647;g.fillStyle='#626366';g.fillRect(0,0,1024,1024);for(let i=0;i<70000;i++){const v=66+r()*66|0;g.fillStyle=`rgba(${v},${v},${v+3},.5)`;const s=1+r()*2.4;g.fillRect(r()*1024,r()*1024,s,s)}g.strokeStyle='#2c2d30a0';g.lineCap='round';for(let i=0;i<5;i++){let x=150+r()*700,y=150+r()*700,a=r()*6.3;g.lineWidth=1.2+r()*1.4;g.beginPath();g.moveTo(x,y);for(let j=0;j<14;j++){a+=(r()-.5)*1.1;x+=Math.cos(a)*22;y+=Math.sin(a)*22;g.lineTo(x,y)}g.stroke()}});asph.bs=1.5;
 export const flat=(t,w,d,x,y,z,s,p=W)=>{const q=t.clone();q.wrapS=q.wrapT=T.RepeatWrapping;q.repeat.set(w/s,d/s);const o=add(new T.PlaneGeometry(w,d),detail(new T.MeshLambertMaterial({map:q,bumpMap:q,bumpScale:t.bs??1}),'ground'),x,y,z,p);o.rotation.x=-Math.PI/2;o.castShadow=false};
-box(2400,.2,1800,0x6f8a4c,200,-.14,0,base);flat(asph,1500,16,250,.02,62,6,base);flat(cobble,712,10,224,.05,49,3,base);flat(cobble,712,5,224,.05,72.5,3,base);
+box(270,.2,179,0x6f8a4c,0,-.14,14.5,base);box(296,.2,313,0x6f8a4c,433,-.14,-75.5,base);flat(asph,800,16,185,.02,62,6,base);flat(cobble,712,10,224,.05,49,3,base);flat(cobble,712,5,224,.05,72.5,3,base);
 flat(cobble,12,98,-5,.04,-5,3);flat(cobble,96,10,2,.035,-12,3);flat(cobble,30,20,14,.036,34,3);flat(cobble,26,12,-20,.036,34,3);flat(cobble,80,9,-2,.034,-24,3);
-for(let x=-300;x<800;x+=8)box(3.5,.02,.18,0xf4f4ee,x,.03,62,base);for(let i=0;i<8;i++)box(.7,.02,14,0xf4f4ee,3+i*1.2,.035,62);
+for(let x=-212;x<582;x+=8)box(3.5,.02,.18,0xf4f4ee,x,.03,62,base);for(let i=0;i<8;i++)box(.7,.02,14,0xf4f4ee,3+i*1.2,.035,62);
 for(const z of[54,70])for(const[a,b]of z==54?[[-125,-10.5],[1,419],[441,580]]:[[-125,580]])box(b-a,.16,.3,0xc9c9c4,(a+b)/2,.06,z,base);
 // DARVOZA
 {const z=44,p=new T.Group;p.position.z=z;W.add(p);
@@ -90,9 +90,9 @@ for(let x=-108;x<=108;x+=18){cyl(.08,.12,8,0x3a3f44,x,4,53.3);box(.2,.12,2.6,0x3
 for(const[x,z,c]of[[-27,4,[1,.35,.8]],[-31,5,[.6,.5,1]],[-24,10.5,[1,.5,.4]],[-11.6,14,[1,.35,.8]]]){for(let i=0;i<9;i++){const o=cyl(.02,.04,1.7,0x7a4a42,x+Math.cos(i)*.3,.9,z+Math.sin(i)*.3);o.rotation.set(Math.sin(i)*.35,0,-Math.cos(i)*.35)}for(let i=0;i<40;i++){const a=rnd()*6.3,r=rnd()*.8;putDot(x+Math.cos(a)*r,.7+rnd()*1.3,z+Math.sin(a)*r,c)}}
 dots(garP,garC,.26);
 for(const x of[-34,-24,20,30]){box(2.4,.12,.7,0x9b6a3c,x,.55,-16);box(2.4,.6,.1,0x9b6a3c,x,1,-16.35);for(const a of[-1,1])box(.12,.55,.6,DK,x+a,.27,-16)}
-// shahar tomoni (taxminiy)
+// ko'cha narigi tomoni: qahramon uyi (atrofdagi haqiqiy shahar city.js da)
 {const cc=[0xd9c7a6,0xcfb8a0,0xe4dccb,0xc9d0d0],g=[],l=[];const blk=(x,z,w,d,f,c)=>{const H=f*3.2+1;box(w,H,d,c,x,H/2,z);box(w+.5,.4,d+.5,0x8d8678,x,H+.2,z);solid(x,z,w,d,H);for(let k=0;k<f;k++)for(let i=0;i<w/3.4-1;i++)for(const s of[-1,1])(rnd()<.35?l:g).push([x-w/2+2.6+i*3.4,k*3.2+2.4,z+s*d/2])};
-for(let i=0;i<9;i++)blk(-168+i*42,106+i%2*6,32,12,4+i%3,cc[i%4]);for(const s of[-1,1])for(let i=0;i<4;i++)blk(s*(136+i%2*10),-60+i*30,24,12,3+i%3,cc[i]);for(let i=0;i<6;i++)blk(-110+i*44,-78,34,12,3+i%4,cc[(i+1)%4]);
+blk(-84,96,32,12,4,cc[2]);blk(92,92,34,12,4,cc[1]);
 inst(new T.BoxGeometry(1.7,1.6,.14),glass,g);const m=new T.MeshLambertMaterial({color:0x4a5866,emissive:0xffc266,emissiveIntensity:0});nightHooks.push(n=>m.emissiveIntensity=n?.9:0);inst(new T.BoxGeometry(1.7,1.6,.14),m,l)}
 [[8,'DORIXONA','#2a7d4a',0xe9dfca],[24,'NON • SOMSA','#b8432f',0xddd2be],[40,'OZIQ-OVQAT','#1f7f93',0xe6d9c6]].forEach(([x,t,b,c])=>{box(14,4.2,8,c,x,2.1,84);box(13,2.4,.2,glass,x,1.7,80);sign(t,12,1.1,x,3.6,79.85,b,'#fff',Math.PI);solid(x,84,14,8,4);glow(0xffd9a0,13,x,2.4,78.6,W,5)});
 {const p=new T.Group;p.position.set(-40,0,85);W.add(p);box(26,.5,13,0xa98b66,0,.25,0,p);box(26,4.6,.4,0xe8d9b8,0,2.5,6.3,p);for(let i=0;i<6;i++){cyl(.17,.24,4.3,0x7a4a26,-12+i*4.8,2.6,-6,p);box(1.1,.3,.5,0x8d5a30,-12+i*4.8,4.6,-6,p)}box(28,.45,15,0x7a4a26,0,5,0,p);add(new T.ConeGeometry(12,2.6,4,1).rotateY(Math.PI/4),0x2a8fa3,0,6.5,0,p).scale.set(1.7,1,.92);sign('CHOYXONA «ANDIJON»',14,1.2,0,4.2,-7.6,'#1f7f93','#ffe9a8',Math.PI,p);

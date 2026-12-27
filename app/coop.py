@@ -366,7 +366,7 @@ class Hub:
             p = msg.get("p")
             if not (isinstance(p, list) and len(p) == 6 and all(type(v) in (int, float) and abs(v) < 1e6 for v in p)):
                 return
-            if p[1] < 400:  # undan narida xonalar ichi: ko'chadagilarga ko'rinmaydi
+            if p[1] < 6000:  # undan narida xonalar ichi: ko'chadagilarga ko'rinmaydi
                 self.world.move(uid, p)
             else:
                 self.world.leave(uid)

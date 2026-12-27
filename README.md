@@ -72,8 +72,12 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `tools/people.py` | `static/people/` fayllarini yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `static/shop.js` | Do‘kon: kiyim, sumka, mashina va narxlar |
 | `static/panels.js` | Menyu, reyting, yutuqlar, grafika, telefonda yonbosh ekran |
+| `static/city.js`, `static/city/` | Haqiqiy Andijon: 5 km radiusdagi binolar, ko‘chalar, daraxtlar, qatnov, yo‘l topish |
+| `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/talaba.db` | Baza. Zaxira: `sqlite3 data/talaba.db ".backup nusxa.db"` |
+
+Shahar xaritasi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL litsenziyasi, [Overture Maps](https://overturemaps.org) orqali olingan. O‘yindagi shu yozuv (xarita burchagida va menyuda) turishi shart. `static/city/` ichidagi fayllar ham ODbL bo‘yicha tarqatiladi. Bino chizmasi, ko‘cha va joy nomlari haqiqiy, balandlik va bezak taxminiy: OSM’da ular deyarli kiritilmagan. Institutning ikki kampusi qo‘lda yasalgan, shuning uchun ularning o‘rnidagi OSM binolari olib tashlangan; yangi kampus o‘rni o‘yin uchun tanlangan. Shahar institut ko‘chasiga moslab burilgan: o‘yin xaritasining tepasi haqiqiy shimolga to‘g‘ri kelmaydi.
 
 Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.
 

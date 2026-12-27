@@ -167,6 +167,14 @@ async def team():
     await second.ws.close()
 
 
+def city_files():
+    # shahar fayllari: bor, butun va keshlanadi
+    with urllib.request.urlopen(URL + "/city/shahar.bin", timeout=20) as x:
+        data, keep = x.read(), x.headers["cache-control"]
+    _, houses, roads, points, spots, _ = (int.from_bytes(data[i:i + 4], "little") for i in range(0, 24, 4))
+    ok("shahar ma'lumoti butun", len(data) == 24 + houses * 14 + roads * 6 + points * 4 + spots * 6 and houses > 100000 and "max-age" in keep)
+
+
 async def city():
     """Umumiy shahar: notanishlar bir-birini ko'radi, yonma-yon tursa birga o'ynaydi."""
     P = []
@@ -357,6 +365,7 @@ async def main():
                 await city()
                 await team()
                 await load()
+                city_files()
             finally:
                 server.terminate()
                 server.wait(10)

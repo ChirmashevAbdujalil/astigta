@@ -4,7 +4,7 @@ import * as T from 'three';
 import {scene,solids,W,base,box,cyl,add,bake,sign,plane,canvas,solid,glass,rnd,tree} from './world.js';
 import {CX} from './campus.js';
 const PI=Math.PI,WD=0xa87445,DW=0x7a4f2c,WH=0xf0efea,DK=0x2b323c;
-export const Z0=700,rooms={};
+export const Z0=9000,rooms={};
 export function buildRooms(man){let k=0;
 const room=(name,w,d,wall,floor,f)=>{const g=new T.Group,ox=k++*70;g.position.set(ox,0,Z0);g.visible=false;scene.add(g);const r=rooms[name]={g,ox,w,d,ppl:[],spots:{}};
 const B=(a,b,c,col,x,y,z)=>box(a,b,c,col,x,y,z,g),S=(x,z,a,b)=>solid(ox+x,Z0+z,a,b,3);

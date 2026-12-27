@@ -61,7 +61,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="ASTI CITY GAME", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 
 
 @app.middleware("http")
@@ -72,7 +72,8 @@ async def headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Cache-Control"] = ("no-store" if path.startswith("/api/") else
-                                         "public, max-age=2592000" if path.startswith("/vendor/") else "no-cache")
+                                         "public, max-age=2592000" if path.startswith("/vendor/") else
+                                         "public, max-age=86400" if path.startswith("/city/") else "no-cache")
     return response
 
 
