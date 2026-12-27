@@ -37,12 +37,15 @@ else if(k==15){c*=mix(.86,1.12,step(.5,fract(u.x/11.)))*mix(.85,1.1,vn(u*5.));}
 else if(k==17){vec2 q=vP.xz+u*.01;vec3 t=texture2D(uMs,q/2.).rgb/vec3(.148,.212,.051);float n=fb(q*.16),m=vn(q*.9);c*=clamp(t,.2,2.2)*mix(.72,1.2,n);c=mix(c,vec3(.27,.22,.14)*t.g,smoothstep(.56,.74,n+m*.12)*.6);}
 if(k==18){gE=vec3(2.2,1.,.06)*step(.45,fract(uT*.75));gR=.3;}
 if(k==16){gE=c*mix(.12,1.5,uNight);gR=.4;}else if(k!=2&&k!=6&&k!=13&&k!=10&&k!=15&&k!=9&&k!=17&&k!=18){c*=mix(.72,1.,smoothstep(-.1,1.1,vP.y+vn(u*2.5)*.4));gE+=c*vec3(1.,.80,.55)*uNight*.34*exp(-max(vP.y,0.)/11.);}
+#ifdef XIYOBON
+gE+=c*vec3(1.,.70,.38)*uNight*mix(.22,.62,smoothstep(.25,.75,vn(vP.xz*.07)));
+#endif
 diffuseColor.rgb=c;}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>','float metalnessFactor=gM;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);vec2 d=dFdx(vU),e=dFdy(vU);vec3 t=a*e.y-b*d.y;float l=dot(t,t);if(l>1e-20){t*=sign(d.x*e.y-e.x*d.y)/sqrt(l);normal=normalize(normal+t*gB.x+cross(normal,t)*gB.y);}}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gE;')};
 MAT.customProgramCacheKey=()=>'asti-nishon';
 const YER=MAT.clone();YER.onBeforeCompile=MAT.onBeforeCompile;YER.customProgramCacheKey=()=>'asti-nishon';Object.assign(YER,{polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-4,depthWrite:false});
 // yo'lka ustiga yotadigan qatlam: yo'l chetidan keyin, asfaltdan oldin chiziladi
-const UST=YER.clone();UST.onBeforeCompile=MAT.onBeforeCompile;UST.customProgramCacheKey=()=>'asti-nishon';UST.polygonOffsetFactor=-1.5;UST.polygonOffsetUnits=-12;
+const UST=YER.clone();UST.onBeforeCompile=MAT.onBeforeCompile;UST.customProgramCacheKey=()=>'asti-xiyobon';UST.defines={...UST.defines,XIYOBON:''};UST.polygonOffsetFactor=-1.5;UST.polygonOffsetUnits=-12;
 
 // ---- quruvchi: qismlarni yig'adi. (x,y,z) — pastki markaz, uv metrda
 const col=new T.Color;let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -233,7 +236,7 @@ for(let q=0;q<4;q++)b.at(0,0,0,q*PI/2+PI/4,()=>{b.wall(9,9.4,1.2,[{x:0,y:.02,w:5
 // Temir yo'l ko'prigi: ko'tarma, to'sin va shior (2023-yil surati). Balandligi va qiyaligi taxminiy
 {n:'Temir yo‘l ko‘prigi',x:1424.6,z:-1272,yaw:0,r:165,d:[],...(()=>{const R=[[1408.2,-1428.8,0],[1410.2,-1405,1.6],[1412,-1383.4,3.1],[1415.7,-1350,5],[1419.8,-1314.4,6.6],[1429.8,-1233,6.6],[1434.6,-1202.4,5],[1441.4,-1159,2.6],[1450.2,-1117.8,0]].map(([x,z,h])=>[x-1424.6,z+1272,h]),A=-24,B=26,nq=z=>{let i=1;while(i<R.length-1&&R[i][1]<z)i++;const a=R[i-1],b=R[i],t=(z-a[1])/(b[1]-a[1]);return[a[0]+(b[0]-a[0])*t,z,a[2]+(b[2]-a[2])*t]},S=[...R.map(r=>r[1]).filter(z=>z<A),A,B,...R.map(r=>r[1]).filter(z=>z>B)].map(nq),qism=S.slice(1).map((b,i)=>[S[i],b]).filter(([a,b])=>!(a[1]==A&&b[1]==B));
 return{ust:R,c:qism.flatMap(([a,b])=>{const h=Math.max(a[2],b[2]);if(Math.min(a[2],b[2])<.7&&h<2)return[];const w=2.7+h*.8,l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[[(a[0]+b[0])/2,(a[1]+b[1])/2,w*2,l,h,Math.atan2(b[0]-a[0],b[1]-a[1])]]}),make(b){
-const K=0x8b8574;for(const[p,q]of qism){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),V=[],U=[],uch=(P,W)=>{for(const t of[0,1,2,0,2,3]){V.push(...P[t]);U.push(...W[t])}},w=h=>2.7+h*.8;for(const s of[-1,1]){const P=[[p[0]+s*2.7,p[2],p[1]],[q[0]+s*2.7,q[2],q[1]],[q[0]+s*w(q[2]),0,q[1]],[p[0]+s*w(p[2]),0,p[1]]],W=[[0,0],[l,0],[l,q[2]*1.3],[0,p[2]*1.3]];if(s>0)uch([...P].reverse(),[...W].reverse());else uch(P,W)}b.yuz(V,U,MAYSA,0x7d7f3e);
+const K=0x8b8574;for(const[p,q]of qism){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),V=[],U=[],uch=(P,W)=>{for(const t of[0,1,2,0,2,3]){V.push(...P[t]);U.push(...W[t])}},w=h=>2.7+h*.8;for(const s of[-1,1]){const P=[[p[0]+s*2.7,p[2],p[1]],[q[0]+s*2.7,q[2],q[1]],[q[0]+s*w(q[2]),0,q[1]],[p[0]+s*w(p[2]),0,p[1]]],W=[[0,0],[l,0],[l,q[2]*1.3],[0,p[2]*1.3]];if(s>0)uch([...P].reverse(),[...W].reverse());else uch(P,W)}b.yuz(V,U,MAYSA,0x666540);
 b.yuz([[p[0]-2.7,p[2],p[1]],[q[0]-2.7,q[2],q[1]],[q[0]+2.7,q[2],q[1]],[p[0]-2.7,p[2],p[1]],[q[0]+2.7,q[2],q[1]],[p[0]+2.7,p[2],p[1]]].flat(),[0,0,0,l,5.4,l,0,0,5.4,l,5.4,0],YOL,K)}
 // relslar va shpallar
 const iz=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]),y=Math.atan2(q[0]-p[0],q[1]-p[1]),t=-Math.atan2(q[2]-p[2],l);b.at((p[0]+q[0])/2,(p[2]+q[2])/2,(p[1]+q[1])/2,y,()=>{for(const s of[-.76,.76])b.box(.08,.16,l+.05,METAL,0x7a6a5e,s,.14,0,t);const n=Math.round(l/1.15);for(let i=0;i<n;i++){const u=(i+.5)/n-.5;b.box(2.6,.14,.26,SUVOQ,0xa7a39a,0,.02+(q[2]-p[2])*u,u*l)}})};for(const[p,q]of qism)iz(p,q);
