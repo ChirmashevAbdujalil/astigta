@@ -67,7 +67,10 @@ c=gl_FragColor.rgb;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.14);c=mix(c
 const pass=(m,t,clear=true)=>{quad.material=m;R.setRenderTarget(t);const a=R.autoClear;R.autoClear=clear;R.render(qs,quadCam);R.autoClear=a};
 function drop(){for(const x of[rt,ao,...bl])if(x){x.depthTexture?.dispose();x.dispose()}rt=ao=null;bl=[]}
 function alloc(){const s=R.getDrawingBufferSize(new T.Vector2);if(rt&&s.x==pw&&s.y==ph)return;drop();pw=s.x;ph=s.y;rt=mk(pw,ph,{depthBuffer:true,samples:4,depthTexture:new T.DepthTexture(pw,ph,T.UnsignedIntType)});ao=mk(pw/2,ph/2,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});for(let i=0,w=pw,h=ph;i<5;i++){w/=2;h/=2;bl.push(mk(w,h))}}
+const tiny=mk(1,1,{depthBuffer:true,samples:4});
 return{dome,light,get dir(){return dir},
+// shaderlarni oldindan, o'yinni to'xtatmasdan tayyorlaydi (aks holda birinchi kadr qotadi)
+compile(q){R.setRenderTarget(q>1?tiny:null);const p=R.compileAsync(scene,cam);R.setRenderTarget(null);return p},
 setNight(n){night=n;light(0);env()},inside(v){inside=v;dome.visible=!v},
 quality(q){level=q;U.uQ.value=+(q>0);if(q<2)drop();scene.environment=null;env();gLast=0;if(q>0){if(!mask)makeMask();if(!grass[q])grass[q]=q>1?makeGrass(20000,44,.19,.015,7):makeGrass(3500,28,.18,.02,4)}grass.forEach((g,i)=>g&&(g.visible=i==q&&!inside))},
 tick(dt,p,mins){const gl=level>1?.36:1;if(gl!=gLast){gLast=gl;nightOnly.forEach(o=>{if(o.isSprite)o.material.opacity=gl})}U.uT.value+=dt;light(mins);dome.position.set(cam.position.x,0,cam.position.z);grass.forEach((g,i)=>{if(g){g.visible=i==level&&!inside;g.u.uP.value.set(cam.position.x*.35+p.x*.65,0,cam.position.z*.35+p.z*.65)}})},
