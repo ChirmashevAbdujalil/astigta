@@ -90,12 +90,14 @@ Nima haqiqiy, nima taxminiy:
 - Ko‘chalar, suv, chegaralar, joy nomlari haqiqiy (OpenStreetMap). OSM’da egasining ismi yozilgan xususiy uylar o‘yinga olinmagan.
 - 400 mingga yaqin binoning chizmasi haqiqiy. Tom rangi 10 metrlik yo‘ldosh suratidan olingan: katta binoda aniq, kichik uyda hovli bilan aralash. Balandligi (OSM’da 3 mingga yaqin binodagina bor), devori va bezagi taxminiy.
 - Asaka, Shahrixon, Baliqchi, Marhamat, Ulug‘nor, Bo‘ston, Izboskan, Oltinko‘l tumanlarida uylar OSM’ga deyarli chizilmagan, Andijon, Jalaquduq tumanlari va Xonobodda esa ba’zi joylari yo‘q. Shunday joylarda ko‘chalar bo‘ylab 540 mingga yaqin hovli taxminan qo‘yilgan.
-- Yer tekis: tog‘ va adirlar balandligi yo‘q.
+- Yer tekis: tog‘ va adirlar balandligi yo‘q (Bobur shoh ko‘chasidagi yo‘l o‘tkazgichdan tashqari).
 - Institutning ikki kampusi qo‘lda yasalgan, ularning o‘rnidagi OSM binolari olib tashlangan; yangi kampus o‘rni o‘yin uchun tanlangan. Hudud institut ko‘chasiga moslab burilgan: o‘yin xaritasining tepasi haqiqiy shimolga to‘g‘ri kelmaydi.
 
 Andijonning 17 ta taniqli joyi `static/nishon.js` da qo‘lda yasalgan: vokzal, Bobur haykali, teatr, hokimlik, Jome majmuasi (madrasa, minora, namozgoh), Devonaboy masjidi, Navoiy bog‘i darvozasi va burguti, qo‘g‘irchoq teatri, Bog‘ishamol mehmonxonasi, Jahon bozori darvozasi, Bobur arena, Motamsaro ona, muzey va shisha minora. Shakli ochiq fotosuratlarga qarab chizilgan, suratlarning o‘zi loyihaga kirmagan; asosan 2016-yilgi ko‘rinish. O‘lchamlar taxminiy. Burgut va Jahon bozori darvozasining o‘rni, Bobur arenaning tashqi ko‘rinishi ham taxminiy.
 
 Alisher Navoiy shoh ko‘chasi (`static/xiyobon.js`) 2023-yilgi ko‘cha suratlari asosida yasalgan: gulli va panjarali ajratma, xiyobon, chinor va archalar, ikki qo‘lli chiroqlar, svetofor ramalari, bekatlar, LED bezaklar, temir yo‘l ko‘prigi, akademik litsey. Minorali uy va aylana ustuni 2016-yil suratlaridan; ko‘prik balandligi, panjara va bezaklarning aniq o‘rni taxminiy. Boshqa shoh ko‘chani qo‘shish uchun `KOCHA` ro‘yxatiga yozing.
+
+Bobur shoh ko‘chasi: 2026-yil sentabrda ochilgan yo‘l o‘tkazgich (`static/kopr.js`), favvorali maydon va do‘konlar qatori (`static/bobur.js`), ko‘chaning sharqiy va g‘arbiy qismi (`KOCHA`). O‘tkazgich uzunligi (796 m) va eni (25,9 m) matbuotdan, o‘qi OSM’dan, ko‘rinishi 2026-yil suratlaridan; qiyaligi va ustunlar oralig‘i taxminiy. O‘yinda ikki qavatli yagona joy shu: ustidan ham, tagidan ham yurish mumkin. Do‘konlarning bezagi va lavhalari o‘ylab topilgan. Bobur haykalining hozirgi o‘rni aniqlanmagan: 2026-yilgi suratda favvora yonida ko‘rinmaydi, o‘yinda maydonning sharqiy chetida turibdi. Ko‘chaning sharqiy va g‘arbiy qismidagi daraxt, chiroq va bekatlar taxminiy.
 
 Asfalt, bruschatka, suvoq, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
 

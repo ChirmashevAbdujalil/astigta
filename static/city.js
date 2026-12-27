@@ -7,7 +7,7 @@ import {U,NOISE,detail} from './mat.js';
 import {WALL,ROOF,DOME,SHAFT,uNight,HOUSE,FLATS,FACTORY,MOSQUE,CANOPY,pitched,parts,details} from './bino.js';
 import {jihoz,otlar} from './kocha.js';
 import {yarim} from './mashina.js';
-import {moslash,maydonlar,nishonlar,maydonda,kotarma} from './nishon.js';
+import {moslash,maydonlar,nishonlar,maydonda,kotarma,NISHON} from './nishon.js';import {bal,baland,birga,chetga,X0 as KX0,X1 as KX1} from './kopr.js';
 import {soqmoq,yolka,xiyobonda} from './xiyobon.js';
 import {sirt,lodlar,leafM,nightL,CHINOR,TUTZ,TERAK,OTLAR} from './daraxt.js';
 import {scene,bake,dots,glow,sign,nightHooks,nightOnly,box,cyl} from './world.js';
@@ -68,7 +68,7 @@ if(city>.5&&kd>0.){float s=max(sl,0.)*D;if(sl>0.&&x<s){float h=x/max(sl,.001);wa
 else{float y=x-s;c*=mix(1.,mix(.55,1.,smoothstep(0.,.32,y)),kd);if(su>0.)c*=mix(1.,mix(.5,1.,smoothstep(-.03,.03,y-su*D)),kd);}}}}`}
 if(uNight>.5&&k>4.5&&k<8.5){float g=(fract((v-18.)/36.+.5)-.5)*36.;gEm+=vec3(1.,.68,.34)*c*1.5*exp(-g*g*.012-u*u*.012);}
 diffuseColor.rgb=max(c,vec3(.004));}`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(gN,0.)).xyz);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gEm;')};m.customProgramCacheKey=()=>'asti-road'+edge;return m}
-const EDGE=roadMat(1),ASPH=roadMat(0);
+const EDGE=roadMat(1),ASPH=roadMat(0),USTYOL=roadMat(0);USTYOL.depthWrite=true;USTYOL.polygonOffset=false;
 const water=new T.MeshStandardMaterial({color:0x24474c,roughness:.08,metalness:.35,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});water.onBeforeCompile=s=>{s.uniforms.uT=U.uT;s.vertexShader='varying vec2 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xz;');s.fragmentShader='uniform float uT;varying vec2 vW;'+NOISE+'\n'+s.fragmentShader.replace('#include <normal_fragment_maps>','normal=normalize(normal+(vec3(vn(vW*.9+uT*.5),0.,vn(vW*.8-uT*.4+9.))-vec3(.5,0.,.5))*.16);')};
 // ---- yer: rangi OSM'dagi park, dala va mahallalardan olingan
 const groundMat=map=>{const m=detail(new T.MeshLambertMaterial({map}),'ground');const f=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{f(s,r);Object.assign(s.uniforms,{uTu,uMa,uY});s.fragmentShader='uniform sampler2D uTu,uMa,uY;'+s.fragmentShader.replace('#include <alphamap_fragment>',`#include <alphamap_fragment>
@@ -81,7 +81,7 @@ const get=(u,k)=>fetch('city/'+u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);
 const tileOf=(x,z)=>clamp((z+HALF)/TILE|0,0,TN-1)*TN+clamp((x+HALF)/TILE|0,0,TN-1),signs=new Map;
 export async function loadCity(){const[buf,js]=await Promise.all([get('yollar.bin','arrayBuffer'),get('viloyat.json','json')]);
 for(const[c,full]of js.bolaklar)chunks.set(c,{c,full,x:c%CC*CH-HALF,z:(c/CC|0)*CH-HALF,st:0});names=js.nomlar;counties=js.tumanlar;BORDER=js.chegara;SHEETS=js.varaqlar;
-for(const p of js.joylar){const s=Math.sin(p[6]),c=Math.cos(p[6]),q={t:p[0],g:p[1],c:[p[2],p[3]],road:[p[4],p[5]],yaw:p[6],w:p[7],in:counties[p[8]],at:[p[4]+s*(p[7]+1.9),p[5]+c*(p[7]+1.9)],go:[p[4]+s*(p[7]-.8),p[5]+c*(p[7]-.8)]};PLACES.push(q);if(q.g=='Shahar'||q.g=='Qishloq')TOWNS.push(q);const k=tileOf(...q.at);signs.has(k)?signs.get(k).push(q):signs.set(k,[q])}
+for(const p of js.joylar){const s=Math.sin(p[6]),c=Math.cos(p[6]),q={t:p[0],g:p[1],c:[p[2],p[3]],road:[p[4],p[5]],yaw:p[6],w:p[7],in:counties[p[8]],at:[p[4]+s*(p[7]+1.9),p[5]+c*(p[7]+1.9)],go:chetga([p[4]+s*(p[7]-.8),p[5]+c*(p[7]-.8)],[p[2],p[3]])};PLACES.push(q);if(q.g=='Shahar'||q.g=='Qishloq')TOWNS.push(q);const k=tileOf(...q.at);signs.has(k)?signs.get(k).push(q):signs.set(k,[q])}
 const r=reader(buf),[,m,pts,nn]=r.u32(4),first=r.i32(m*2),ends=r.u32(m*2),name=r.u16(m),len=r.u16(m),d=r.i16((pts-m)*2),flag=r.u8(m),half=r.u8(m);
 // ko'chalar: nuqtalar bitta massivda, off[i] — i-ko'chaning boshi
 const X=new Float64Array(pts),Z=new Float64Array(pts),S=new Float32Array(pts),own=new Uint32Array(pts),off=new Uint32Array(m+1),L=new Float32Array(m);let g=0,e=0;for(let i=0;i<m;i++){off[i]=g;let x=first[i*2],z=first[i*2+1],s=0;for(let j=0;j<len[i];j++){if(j){const a=d[e++],b=d[e++];x+=a;z+=b;s+=Math.hypot(a,b)*.2}X[g]=x*.2;Z[g]=z*.2;S[g]=s;own[g++]=i}L[i]=s}off[m]=g;
@@ -93,7 +93,7 @@ const each=fn=>{for(let i=0;i<m;i++)for(let g=off[i]+1;g<off[i+1];g++){const w=h
 RD={m,X,Z,S,own,off,L,kind,one,name,half,ends,at,adj,nx,nz,nn,cat,cell,big:Array.from({length:m},(_,i)=>i).filter(i=>kind[i]>4&&kind[i]<9).sort((a,b)=>kind[a]-kind[b]),obj:new Map};
 await city.need([0,0]).catch(()=>{});city.ready=true}
 // bitta ko'cha obyekti: kerak bo'lganda yasaladi
-function R(i){let r=RD.obj.get(i);if(r)return r;const a=RD.off[i],b=RD.off[i+1],p=new Float64Array((b-a)*2);for(let j=a;j<b;j++){p[(j-a)*2]=RD.X[j];p[(j-a)*2+1]=RD.Z[j]}const go=RD.kind[i]<=8||RD.kind[i]==LINK;r={i,k:RD.kind[i],one:RD.one[i],n:names[RD.name[i]],p,s:RD.S.subarray(a,b),L:RD.L[i],w:RD.half[i]*.1,a:go?RD.ends[i*2]:-1,b:go?RD.ends[i*2+1]:-1};if(RD.obj.size>6000)RD.obj.clear();RD.obj.set(i,r);return r}
+function R(i){let r=RD.obj.get(i);if(r)return r;const a=RD.off[i],b=RD.off[i+1],p=new Float64Array((b-a)*2);for(let j=a;j<b;j++){p[(j-a)*2]=RD.X[j];p[(j-a)*2+1]=RD.Z[j]}const go=RD.kind[i]<=8||RD.kind[i]==LINK;r={kop:RD.kind[i]==7&&RD.L[i]>800&&RD.X[a]>KX0-9&&RD.X[a]<KX1+9&&Math.abs(RD.Z[a]-80)<60,i,k:RD.kind[i],one:RD.one[i],n:names[RD.name[i]],p,s:RD.S.subarray(a,b),L:RD.L[i],w:RD.half[i]*.1,a:go?RD.ends[i*2]:-1,b:go?RD.ends[i*2+1]:-1};if(RD.obj.size>6000)RD.obj.clear();RD.obj.set(i,r);return r}
 const degree=n=>RD.at[n+1]-RD.at[n],edges=n=>Array.from(RD.adj.subarray(RD.at[n],RD.at[n+1]),R);
 // ---- 2,5 km li bo'laklar
 const chunks=new Map,chunkAt=(x,z)=>x<-HALF||z<-HALF||x>=HALF||z>=HALF?null:chunks.get(((z+HALF)/CH|0)*CC+((x+HALF)/CH|0));
@@ -126,7 +126,7 @@ for(const[j,e]of[[0,-1],[c-1,1]])if(j==(e<0?a:b)&&turn(e<0?r.a:r.b,e>0)){const[x
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(V,3));const N=new Float32Array(V.length);for(let i=1;i<N.length;i+=3)N[i]=1;g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('aO',new T.Float32BufferAttribute(O,3));g.setAttribute('aR',new T.Float32BufferAttribute(K,4));g.setAttribute('aF',new T.Float32BufferAttribute(F,3));g.setIndex(I);g.computeBoundingSphere();g.boundingSphere.radius+=14;return g}
 const RANK=[2,3,4,4.1,5,6,7,8,9,1,0,0];
 // katakdagi ko'cha bo'laklari: [ko'cha, boshi, oxiri]. Qo'lda chizilgan xiyobon, maydon va ko'prik ostidagi iz tashlab ketiladi
-const yopiq=g=>{const k=RD.kind[RD.own[g]];if(k&&k!=RAIL)return false;const a=[RD.X[g-1],RD.Z[g-1],RD.X[g],RD.Z[g]];return k?kotarma(...a):soqmoq(...a)||maydonda(a[0],a[1])&&maydonda(a[2],a[3])};
+const yopiq=g=>{const k=RD.kind[RD.own[g]];if(k==7&&R(RD.own[g]).kop)return true;if(k&&k!=RAIL)return false;const a=[RD.X[g-1],RD.Z[g-1],RD.X[g],RD.Z[g]];return k?kotarma(...a):soqmoq(...a)||maydonda(a[0],a[1])&&maydonda(a[2],a[3])};
 function pieces(t){const k=t.j*TN+t.i,out=[],L=Array.from(RD.cell.subarray(RD.cat[k],RD.cat[k+1])).filter(g=>tileOf((RD.X[g]+RD.X[g-1])/2,(RD.Z[g]+RD.Z[g-1])/2)==k&&RD.kind[RD.own[g]]!=LINK&&!yopiq(g)).sort((a,b)=>a-b);let q=null;for(const g of L){const i=RD.own[g],j=g-RD.off[i];if(q&&q[0].i==i&&q[2]==j-1)q[2]=j;else out.push(q=[R(i),j-1,j])}return out}
 const fillParts=(E,o,A,m,mat)=>E.forEach(([x,y,z,c,s,w,h,d,...a],j)=>{mat(m,j+o,x,y,z,c,s,w,h,d);A.set(a,(j+o)*4)});
 // yaqin katakdagi mayda qismlar: konditsioner, quvur, darvoza ustuni, zinapoya
@@ -135,7 +135,7 @@ const o=instances(unit,WALL,E.length,1);fillParts(E,0,o.geometry.attributes.aI.a
 t.g.add(G);t.fine=G;t.ot=1}
 function maysa(t,level){t.ot=0;const{B}=t.c;t.fine.add(otlar(t,pieces(t),fn=>{const c=t.c;for(const i of[...t.b,...t.q])fn(c.x+c.B.x[i],c.z+c.B.z[i],c.B.w[i],c.B.d[i],c.B.c[i],c.B.e[i]);maydonlar(t.x+125,t.z+125,fn)},EX,level>1?900:300))}
 const EX=k=>k<1?.25:k<2?.5:k<3?.55:k<5?1.3:k<9?2.95:.9,help={point:(r,s)=>city.point(r,s),free:(x,z,m)=>!city.solid(x,.5,z)&&![[m,0],[-m,0],[0,m],[0,-m]].some(([a,b])=>city.solid(x+a,.5,z+b)),
-oz:xiyobonda,width:(n,r)=>degree(n)<3?0:Math.max(0,...edges(n).filter(q=>q.i!=r.i&&q.k).map(q=>q.w)),cross:(n,r)=>{if(degree(n)<3)return 0;const E=edges(n);return E.filter(q=>q.k>4&&q.k<9).length>2&&E.some(q=>q.i!=r.i&&q.k>4&&q.n!=r.n)?2:E.some(q=>q.i!=r.i&&(!q.k||q.k>2))?1:0}};
+oz:r=>r.kop||xiyobonda(r),width:(n,r)=>degree(n)<3?0:Math.max(0,...edges(n).filter(q=>q.i!=r.i&&q.k).map(q=>q.w)),cross:(n,r)=>{if(degree(n)<3)return 0;const E=edges(n);return E.filter(q=>q.k>4&&q.k<9).length>2&&E.some(q=>q.i!=r.i&&q.k>4&&q.n!=r.n)?2:E.some(q=>q.i!=r.i&&(!q.k||q.k>2))?1:0}};
 function make(t,level){const g=new T.Group,{B,P}=t.c,X0=t.x-t.c.x,Z0=t.z-t.c.z,rs=pieces(t);g.position.set(t.x,0,t.z);t.g=g;t.trees=[];const mat=(a,i,x,y,z,...r)=>mat0(a,i,x-X0,y,z-Z0,...r);
 if(t.b.length){const L=t.b,flat=i=>B.k[i]==HOUSE||pitched(B,i),low=i=>B.k[i]==FACTORY||B.k[i]==HOUSE&&B.s[i]%5<3,G=L.filter(i=>flat(i)&&low(i)),H=L.filter(i=>flat(i)&&!low(i)),D=L.filter(i=>B.k[i]==MOSQUE&&B.d[i]>3.5);
 const E=[];if(level)for(const i of L)parts(B,i,(...a)=>E.push(a));
@@ -148,6 +148,10 @@ const S=level?1:2,tx=i=>(i*2246822519>>>7)%5<2,tr=t.p.filter((i,j)=>P.k[i]<2&&j%
 for(const[l,geo]of[[tr.filter(tx),CHINOR],[tr.filter(i=>!tx(i)),TUTZ],[po,TERAK]])if(l.length){const o=instances(geo[1],leafM,l.length);o.geos=geo;l.forEach((i,j)=>{const r=(i*2654435761>>>0)/4294967296,s=(P.k[i]==1?1.05:.78)+r*.5,a=r*39;mat(o.instanceMatrix.array,j,P.x[i],-.1,P.z[i],Math.cos(a),Math.sin(a),s,s*(1+(r*7%1)*.3),s);o.setColorAt(j,col.setRGB(.86+(r*13%1)*.36,.88+(r*5%1)*.22,.8+(r*3%1)*.25))});g.add(o);t.trees.push(o)}
 if(la.length){const o=instances(LAMP,lampM,la.length),X=[],C=[];la.forEach((i,j)=>{const a=P.a[i];mat(o.instanceMatrix.array,j,P.x[i],-.1,P.z[i],Math.cos(a),-Math.sin(a),1,1,1);X.push(P.x[i]-X0+Math.sin(a)*2,7.35,P.z[i]-Z0+Math.cos(a)*2);C.push(1,.74,.42)});g.add(o);const d=dots(X,C,3.4,g);d.visible=!!uNight.value;t.dots=d}
 g.children.forEach(o=>o.isInstancedMesh&&o.computeBoundingSphere());group.add(g)}
+// yo'l o'tkazgich ustidagi asfalt: o'sha yo'l lentasi, faqat balandlikka ko'tarilgan
+const kopYol=new Map;function zich(r){let q=kopYol.get(r.i);if(q)return q;const p=[],s=[];for(let j=1;j<r.s.length;j++){const n=Math.max(1,Math.ceil((r.s[j]-r.s[j-1])/6));for(let i=j>1?1:0;i<=n;i++){const t=i/n;p.push(r.p[j*2-2]+(r.p[j*2]-r.p[j*2-2])*t,r.p[j*2-1]+(r.p[j*2+1]-r.p[j*2-1])*t);s.push(r.s[j-1]+(r.s[j]-r.s[j-1])*t)}}kopYol.set(r.i,q={...r,p,s});return q}
+for(const j of NISHON)if(j.kop)j.qosh=g=>{const L=[];for(const z of[40,62]){const q=city.road(1300,z,r=>r.kop);if(!q)return;const r=zich(q.r);if(L.some(l=>l[0].i==r.i))continue;let a=-1,b=-1;const n=r.s.length,X=i=>r.p[i*2],o=X(0)<X(n-1);for(let i=0;i<n;i++){const x=X(i);if(i<n-1){const m=(x+X(i+1))/2;if(m>=j.kop[0]&&m<j.kop[1]||o&&i==0&&j.kop[0]==KX0||!o&&i==n-2&&j.kop[0]==KX0||(o?i==n-2:i==0)&&Math.abs(j.kop[1]-KX1)<1){if(a<0)a=i;b=i+1}}}if(a>=0)L.push([r,a,b])}
+const G=ribbon(L,j.x,j.z),v=G.attributes.position;for(let i=0;i<v.count;i++)v.setY(i,baland(v.getX(i)+j.x,v.getZ(i)+j.z)+.025);const m=new T.Mesh(G,USTYOL);m.rotation.y=-j.yaw;m.receiveShadow=true;g.add(m)};
 const boards=new Map;function board(p){const g=new T.Group;g.position.set(p.at[0],0,p.at[1]);g.rotation.y=p.yaw+PI;const w=clamp(p.t.length*.21+.8,3,8.5);for(const s of[-1,1])cyl(.05,.06,3.1,0x4a5058,s*(w/2-.3),1.55,0,g,6);box(w+.16,1.06,.08,0xe9ebec,0,2.9,0,g);bake(g);const c={Masjid:'#1f7f93',Shifoxona:'#b8322f','Ta’lim':'#1f5fae',Bozor:'#b86a12',Savdo:'#b86a12','Bog‘':'#2a7d4a',Vokzal:'#41506a',Bekat:'#41506a',Shahar:'#1d4f91',Qishloq:'#1d4f91',Zavod:'#59606a'}[p.g]??'#5a4a86';for(const s of[0,1])sign(p.t,w,.9,0,2.9,s?-.05:.05,c,'#fff',s?PI:0,g);group.add(g);return g}
 const free=o=>{o.traverse(m=>{if(m.material?.map&&m.geometry?.type=='PlaneGeometry'){m.material.map.dispose();m.material.dispose()}if(m.isInstancedMesh){if(m.own)m.geometry.dispose();m.dispose()}else if(m.geometry)m.geometry.dispose()});o.removeFromParent()};
 function drop(t){if(t.dots){nightOnly.splice(nightOnly.indexOf(t.dots),1);t.dots.material.dispose();t.dots=null}free(t.g);t.g=t.fine=t.kj=null}
@@ -176,12 +180,12 @@ const out=[];for(const L of by.values())for(const c of L){const r=R(c.i),[x,z,dx
 // eng yaqin shahar yoki qishloq
 town(x,z){let b=null,d=2600;for(const p of TOWNS){const e=Math.hypot(p.c[0]-x,p.c[1]-z)*(p.g=='Shahar'?.6:1);if(e<d){d=e;b=p}}return b},
 // tasodifiy yo'l nuqtasi, o'yinchidan a..b metr narida
-random(p,a,b,ok){for(let i=0;i<14;i++){const t=Math.random()*PI*2,d=a+Math.random()*(b-a),q=city.road(p.x+Math.sin(t)*d,p.z+Math.cos(t)*d,ok);if(q&&q.r.L>8)return q}return null},
+random(p,a,b,ok,kop){for(let i=0;i<14;i++){const t=Math.random()*PI*2,d=a+Math.random()*(b-a),q=city.road(p.x+Math.sin(t)*d,p.z+Math.cos(t)*d,ok);if(q&&q.r.L>8&&(kop||!q.r.kop))return q}return null},
 // piyodalar uchun: yo'lka chetidagi nuqta
 walk(p,a=8,b=75){const q=city.random(p,a,b,r=>r.k>2&&r.k<8);if(!q)return null;const m=yolka(q.r,q.dx),s=m?1:Math.random()<.5?-1:1,o=m||q.r.w+(q.r.k>4?1.3:-.5);return{r:q.r,side:s,x:q.x-q.dz*s*o,z:q.z+q.dx*s*o}},
 along(w){const s=Math.random()*w.r.L,[x,z,dx,dz]=city.point(w.r,s),o=yolka(w.r,dx)||w.r.w+(w.r.k>4?1.3:-.5);return[x-dz*w.side*o,z+dx*w.side*o]},
 // A*: yo'llar bo'ylab eng qisqa yo'l. Natija: [[x,z],...]
-route(from,to){if(!RD)return null;const ok=r=>(r.k>0&&r.k<=8)||r.k==LINK,find=q=>city.road(...q,ok,4)??city.road(...q,ok,40),s=find(from),e=find(to);if(!s||!e)return null;if(s.r==e.r)return[from,[s.x,s.z],[e.x,e.z],to];
+route(from,to,kp){if(!RD)return null;const ok=r=>(r.k>0&&r.k<=8)||r.k==LINK,find=(q,k)=>{const f=r=>ok(r)&&(k?r.kop:!r.kop);return city.road(...q,f,4)??city.road(...q,f,40)},s=find(from,kp),e=find(to);if(!s||!e)return null;if(s.r==e.r)return[from,[s.x,s.z],[e.x,e.z],to];
 const{kind,one,L,half,ends,at,adj,nx,nz,nn}=RD,K=[9,2.4,1.6,1.6,1.25,1.08,1,1,1,9,9,9,1],goal=new Map([[e.r.a,e.s]]);if(!e.r.one)goal.set(e.r.b,Math.min(goal.get(e.r.b)??1e9,e.r.L-e.s));
 // uzoq yo'lda kichik ko'chalar faqat ikki uchida ko'riladi
 const search=wide=>{const G=new Float64Array(nn).fill(1e12),came=new Int32Array(nn).fill(-1),via=new Int32Array(nn).fill(-1),done=new Uint8Array(nn),H=[],up=(f,n)=>{H.push([f,n]);let i=H.length-1;while(i){const p=i-1>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}},pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let c=i*2+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[i][0]<=H[c][0])break;[H[i],H[c]]=[H[c],H[i]];i=c}}return t};
@@ -200,9 +204,9 @@ export function traffic(body){const list=[],KINDS=[['cobalt',0xf4f5f3],['matiz',
 const ok=r=>r.k>2&&r.k<=8,seat=c=>{const r=c.r,s=c.dir>0?c.s:r.L-c.s,[x,z,dx,dz]=city.point(r,clamp(s,0,r.L)),d=c.dir,o=r.one?r.w*c.side:Math.min(r.w*.5,2.6);return[x-dz*d*o,z+dx*d*o,Math.atan2(dx*d,dz*d)]};
 return{list,tick(dt,p,on,count,others,night){if(!city.ready)return;while(list.length<count){const q=KINDS[list.length%KINDS.length],[g,h]=body(...q);g.traverse(m=>{if(nightOnly.includes(m))m.visible=night});g.visible=false;list.push({k:q[0],c:q[1],g,h,x:0,z:9e5,yaw:0,v:0,r:null,max:9})}
 list.forEach((c,n)=>{if(!on||n>=count){c.g.visible=false;c.r=null;c.z=9e5;return}
-if(!c.r||Math.hypot(c.x-p.x,c.z-p.z)>290){const q=city.random(p,c.r===null?60:150,250,r=>ok(r)&&(r.k>4||Math.random()<.3));if(!q)return;c.r=q.r;c.dir=q.r.one||Math.random()<.5?1:-1;c.s=c.dir>0?q.s:q.r.L-q.s;c.side=Math.random()<.5?.45:-.45;const[x,z,y]=seat(c);if(Math.hypot(x-p.x,z-p.z)<45){c.r=undefined;return}c.x=x;c.z=z;c.yaw=y;c.v=6}
-let go=c.r.k>7?20:c.r.k>6?15:c.r.k>4?12:6.5;const left=c.r.L-c.s;if(left<14)go=Math.min(go,5+left*.3);const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);for(const o of others)if(o!=c&&o.g?.visible!==false){const dx=o.x-c.x,dz=o.z-c.z;let a=dx*fx+dz*fz;if(a>0&&(o.k||o.skin)&&(a-=yarim(o.skin?.k??o.k)+yarim(c.k)-4.4,1)&&a<6+c.v*.9&&Math.abs(dx*fz-dz*fx)<1.9){const same=o.r?Math.cos(o.yaw-c.yaw)>-.3||o.i<n:true;if(same)go=a<5.5?0:Math.min(go,Math.max(0,(o.v??0)*.8))}}c.i=n;
+if(!c.r||Math.hypot(c.x-p.x,c.z-p.z)>290){const q=city.random(p,c.r===null?60:150,250,r=>ok(r)&&(r.k>4||Math.random()<.3),1);if(!q)return;c.r=q.r;c.dir=q.r.one||Math.random()<.5?1:-1;c.s=c.dir>0?q.s:q.r.L-q.s;c.side=Math.random()<.5?.45:-.45;const[x,z,y]=seat(c);if(Math.hypot(x-p.x,z-p.z)<45){c.r=undefined;return}c.x=x;c.z=z;c.yaw=y;c.v=6}
+let go=c.r.k>7?20:c.r.k>6?15:c.r.k>4?12:6.5;const left=c.r.L-c.s;if(left<14)go=Math.min(go,5+left*.3);const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);for(const o of others)if(o!=c&&o.g?.visible!==false&&birga(o,c)){const dx=o.x-c.x,dz=o.z-c.z;let a=dx*fx+dz*fz;if(a>0&&(o.k||o.skin)&&(a-=yarim(o.skin?.k??o.k)+yarim(c.k)-4.4,1)&&a<6+c.v*.9&&Math.abs(dx*fz-dz*fx)<1.9){const same=o.r?Math.cos(o.yaw-c.yaw)>-.3||o.i<n:true;if(same)go=a<5.5?0:Math.min(go,Math.max(0,(o.v??0)*.8))}}c.i=n;
 c.wait=go==0?(c.wait??0)+dt:0;if(c.wait>3.5&&!c.r.one){c.dir=-c.dir;c.s=c.r.L-c.s;c.wait=0}if(c.wait>9&&Math.hypot(c.x-p.x,c.z-p.z)>40){c.r=undefined;c.wait=0;return}
 c.v+=clamp(go-c.v,-14*dt,4*dt);c.s+=c.v*dt;let g=0;while(c.s>=c.r.L&&g++<6){const r=c.r,n=c.dir>0?r.b:r.a,N=edges(n),E=N.filter(e=>ok(e)&&e!=r&&!(e.one&&e.a!=n));c.s-=r.L;if(!E.length){const back=N.find(e=>e==r);if(r.one||!back){c.r=undefined;return}c.dir=-c.dir;continue}
 const[,,ax,az]=city.point(r,c.dir>0?r.L:0);const score=E.map(e=>{const[,,bx,bz]=city.point(e,e.a==n?0:e.L),s=e.a==n?1:-1,f=(ax*bx+az*bz)*c.dir*s;return Math.max(.02,f+.45)*(e.k>4?2.4:1)});let t=Math.random()*score.reduce((a,b)=>a+b),i=0;while((t-=score[i])>0&&i<E.length-1)i++;c.r=E[i];c.dir=E[i].a==n?1:-1}
-const[x,z,y]=seat(c),k=1-Math.exp(-dt*7);c.x+=(x-c.x)*k;c.z+=(z-c.z)*k;const e=Math.atan2(Math.sin(y-c.yaw),Math.cos(y-c.yaw));c.yaw+=e*(1-Math.exp(-dt*5));c.g.visible=true;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.yaw-PI/2})}}}
+const[x,z,y]=seat(c),k=1-Math.exp(-dt*7);c.x+=(x-c.x)*k;c.z+=(z-c.z)*k;const e=Math.atan2(Math.sin(y-c.yaw),Math.cos(y-c.yaw));c.yaw+=e*(1-Math.exp(-dt*5));c.y=c.r?.kop?baland(c.x,c.z):0;c.g.visible=true;c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(0,c.yaw-PI/2,c.y?Math.atan2(bal(c.x+2)-bal(c.x-2),4)*Math.sin(c.yaw):0,'YXZ')})}}}
