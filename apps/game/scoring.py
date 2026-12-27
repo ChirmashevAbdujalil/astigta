@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 from django.db.models import Max, Sum
 from django.utils import timezone
 
-from apps.accounts.models import Player, Region
+from apps.accounts.models import Hokim, Player, Region
 from apps.social.models import Friendship
 
 from .models import Award, Result
@@ -30,7 +30,12 @@ JOBS = {
     "Qishloqqa kitob", "Novvoy", "To‘y oshpazi", "Bozorchi", "Sartarosh", "Quruvchi", "Duradgor", "Atlas tikuvchi",
     "Avtousta", "Dorixonachi", "Kulol", "Paxta terimi", "Cho‘pon", "Bog‘ hosili", "Asalarichi", "Mirob",
     "Maktab o‘qituvchisi", "Oilaviy shifokor", "Muxbir", "Sayyohga gid", "Dasturchi", "Tonggi yugurish",
-    "Shahar rallisi", "Mahalla zakovati",
+    "Shahar rallisi", "Mahalla zakovati", "Hokim yordamchisi", "Mahalla murojaati", "Tashabbusli byudjet",
+}
+# static/hokim.js: faqat hokim etib tayinlangan o'yinchiga ochko beradi
+HOKIM = {
+    "Fuqarolar qabuli", "Yo‘l ta’miri nazorati", "Qishloqqa toza suv", "Maktab ko‘rigi", "Yashil makon", "Kuchli shamol",
+    "Hudud byudjeti", "Tadbirkorlar uchrashuvi", "Sayyor qabul", "Navro‘z sayli", "Hokimlar kengashi",
 }
 MISSIONS = SOLO | JOBS
 DAILY = {"day": 10, "week": 2, "exam": 2, "coop": 10}  # 24 soatda ko'pi bilan nechta natija ochko beradi
@@ -47,7 +52,9 @@ def points(uid: int, kind: str, data: dict, t, coop: bool = False) -> int:
     mine = Result.objects.filter(player=uid, kind=kind, coop=coop, pts__gt=0)
     if kind == "mission" and not coop:
         name = data.get("name")
-        return 20 if isinstance(name, str) and name in MISSIONS and not mine.filter(name=name).exists() else 0
+        if not isinstance(name, str) or mine.filter(name=name).exists():
+            return 0
+        return 20 if name in MISSIONS or name in HOKIM and Hokim.objects.filter(player=uid).exists() else 0
     used = mine.filter(at__gt=t - datetime.timedelta(days=1)).count()
     if used >= DAILY.get("coop" if coop else kind, 0):
         return 0
@@ -129,15 +136,16 @@ AWARDS = [
     ("f5", "🫂", "Katta davra", "5 ta do‘st qo‘sh", "friends", 5),
     ("c1", "👥", "Jamoa ruhi", "Do‘sting bilan birga missiya bajar", "coop", 1),
     ("c20", "🚀", "Ajralmas jamoa", "20 marta birga o‘yna", "coop", 20),
+    ("hk", "🏛️", "El ishonchi", "Hokim sifatida 5 ta ishni bajar", "hokim", 5),
     ("shop", "🧢", "Didli odam", "Do‘kondan 5 ta narsa ol", "items", 5),
 ]
 
 
 def metrics(uid: int) -> dict:
     m = dict.fromkeys(("missions", "days", "weeks", "best", "attendance", "types", "exams", "exam", "friends", "coop",
-                       "items", "jobs"), 0)
-    types, solo = set(), set()
-    for kind, coop, d in Result.objects.filter(player=uid).order_by().values_list("kind", "coop", "data"):
+                       "items", "jobs", "hokim"), 0)
+    types, solo, ruled = set(), set(), set()
+    for kind, coop, d, pts in Result.objects.filter(player=uid).order_by().values_list("kind", "coop", "data", "pts"):
         if kind == "day":
             m["days"] += 1
         elif kind == "week":
@@ -153,7 +161,9 @@ def metrics(uid: int) -> dict:
             m["coop"] += 1
         elif isinstance(d.get("name"), str) and d["name"] in MISSIONS:
             solo.add(d["name"])
-    m["types"], m["missions"], m["jobs"] = len(types), len(solo), len(solo & JOBS)
+        elif isinstance(d.get("name"), str) and d["name"] in HOKIM and pts:
+            ruled.add(d["name"])
+    m["types"], m["missions"], m["jobs"], m["hokim"] = len(types), len(solo), len(solo & JOBS), len(ruled)
     m["friends"] = len(Friendship.ids(uid))
     m["items"] = len((Player.objects.values_list("profile", flat=True).get(id=uid) or {}).get("own", []))
     return m
@@ -175,7 +185,8 @@ def new_awards(uid: int) -> list:
 def awards(uid: int) -> list:
     have, m = dict(Award.objects.filter(player=uid).values_list("code", "at")), metrics(uid)
     return [{"icon": icon, "name": name, "info": info, "goal": goal, "now": min(goal, m[metric]), "at": have.get(aid)}
-            for aid, icon, name, info, metric, goal in AWARDS]
+            for aid, icon, name, info, metric, goal in AWARDS
+            if metric != "hokim" or m[metric] or aid in have or Hokim.objects.filter(player=uid).exists()]
 
 
 # ---------------------------------------------------------------- qahramon profili (hamyon, kiyimlar)

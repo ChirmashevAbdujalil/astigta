@@ -8,6 +8,7 @@ from django.contrib.admin.views.autocomplete import AutocompleteJsonView
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.contrib.auth.models import Group
+from django.db import transaction
 from django.db.models import Count, OuterRef, Q, Subquery, Sum
 from django.http import HttpResponse
 from django.utils import timezone
@@ -48,6 +49,11 @@ admin.site.unregister(Group)
 def label(obj) -> str:
     """Ismlar takrorlanadi, shuning uchun tanlash ro'yxatida login ham ko'rinadi."""
     return f"{obj} ({obj.username})" if isinstance(obj, Player) else str(obj)
+
+
+def announce():
+    """O'yindagilar yangi hokimlarni darrov ko'radi. O'yin serveri javob bermasa ham, admin ishi saqlanadi."""
+    transaction.on_commit(lambda: bridge.ask("appoint"), robust=True)
 
 
 class Autocomplete(AutocompleteJsonView):
@@ -193,15 +199,18 @@ class PlayerAdmin(UserAdmin):
         super().save_model(request, obj, form, change)
         if change and not obj.is_active:
             bridge.ask("kick", obj.id)
+        announce()
 
     def delete_model(self, request, obj):
         bridge.ask("kick", obj.id)
         super().delete_model(request, obj)
+        announce()
 
     def delete_queryset(self, request, queryset):
         for uid in queryset.values_list("id", flat=True):
             bridge.ask("kick", uid)
         super().delete_queryset(request, Player.objects.filter(id__in=[u.id for u in queryset]))
+        announce()
 
 
 @admin.register(Hokim)
@@ -240,3 +249,4 @@ class HokimAdmin(admin.ModelAdmin):
         if "player" in form.changed_data:
             obj.at = timezone.now() if obj.player_id else None
         super().save_model(request, obj, form, change)
+        announce()

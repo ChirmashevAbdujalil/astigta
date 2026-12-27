@@ -56,7 +56,8 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `apps/core/` | JSON API uchun umumiy tekshiruvlar, `tayyorla` buyrug‘i |
 | `templates/` | O‘yin sahifasi va parolni tiklash sahifalari |
 | `passenger_wsgi.py`, `run.py`, `deploy/` | cPanel, VDS va nginx uchun ishga tushirish fayllari |
-| `static/ishlar.js` | Oddiy aholi uchun 42 ta ish: mahalla, shahar xizmati, haydovchi, hunar, qishloq, ziyoli, sport. Yangi ish qo‘shsang, nomini `apps/game/scoring.py` dagi `JOBS` ga ham yoz |
+| `static/ishlar.js` | Oddiy aholi uchun 45 ta ish: mahalla, shahar xizmati, haydovchi, hunar, qishloq, ziyoli, sport, hokimiyat. Yangi ish qo‘shsang, nomini `apps/game/scoring.py` dagi `JOBS` ga ham yoz |
+| `static/hokim.js` | Hokimlar ro‘yxati va faqat hokimlarga ochiladigan 11 ta missiya (nomlari `scoring.py` dagi `HOKIM` da ham bo‘lsin). Hokim admin panelda tayinlanadi, o‘yindagilar darrov ko‘radi |
 | `static/day.js` | Talaba hayoti: dars jadvali, savollar, voqealar |
 | `static/friends.js` | Do‘stlar, boshqa o‘yinchilar, taklif va jamoa |
 | `static/people.js`, `static/people/` | Odamlar: tana, kiyim, soch, yurish, yugurish, o‘tirish |

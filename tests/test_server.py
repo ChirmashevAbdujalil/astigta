@@ -433,9 +433,26 @@ def admin():
         return page(path, csrfmiddlewaretoken=token(html), _save="Saqlash", **form)
     html = appoint(n0=uid, n4=other["id"])
     ok("hokimlar biriktiriladi", "17 ta hududdan 2 tasiga" in html and "Test reyting (reyting)" in html and "Saqlandi: 2 ta" in html)
+    # o'yinda: hamma darrov ko'radi, hokim missiyasi faqat hokimga ochko beradi
+    boss, plain = (call("/api/login", {"login": n, "pass": p})[2] for n, p in (("reyting", "parol-1234"), ("reyting2", "parol-1234")))
+    sid = call("/api/live/open", {}, plain)[1]["sid"]
+
+    def news(kind):
+        return next((m for _ in range(20) for m in call("/api/live/poll", {"sid": sid, "m": []})[1]["m"] if m["t"] == kind or time.sleep(0.1)), None)
+    hi = news("hi")
+    ok("o'yinchi kirganda hokimlar ro'yxatini oladi", len(hi["hok"]) == 17 and ["Andijon viloyati", int(uid), "Test reyting"] in hi["hok"])
+    before = [(call("/api/rating", cookie=c)[1]["me"] or {"p": 0})["p"] for c in (boss, plain)]
+    for i, c in enumerate((boss, plain)):
+        for j in range(2):  # ikkinchi marta ochko yo'q
+            call("/api/sync", {"items": [{"id": f"hokim-ish-{i}{j}", "k": "mission", "d": {"name": "Sayyor qabul"}}], "play": 0}, c)
+    time.sleep(15.1)  # reyting 15 soniya keshlanadi
+    after = [(call("/api/rating", cookie=c)[1]["me"] or {"p": 0})["p"] for c in (boss, plain)]
+    ok("hokim missiyasi faqat hokimga ochko beradi", [b - a for a, b in zip(before, after)] == [20, 0] or print(before, after))
+    ok("hokim yutug'i faqat hokimga ko'rinadi", ["El ishonchi" in str(call("/api/awards", cookie=c)[1]) for c in (boss, plain)] == [True, False])
     ok("hokimlik o'yinchi sahifasida ko'rinadi", "Andijon viloyati hokimi" in page(f"/admin/accounts/player/{uid}/change/"))
     ok("bir odam ikki hududga hokim bo'lmaydi", "boshqa hududning hokimi" in appoint(n5=uid) and "17 ta hududdan 2 tasiga" in page(path))
     ok("hokim olib tashlanadi", "17 ta hududdan 1 tasiga" in appoint(n4=""))
+    ok("o'yindagilar o'zgarishni darrov ko'radi", (news("hokim") or {"L": [0] * 5})["L"][4] == ["Asaka tumani", None, ""])
     html = page(f"/admin/accounts/player/{uid}/delete/")
     page(f"/admin/accounts/player/{uid}/delete/", csrfmiddlewaretoken=token(html), post="yes")
     ok("admin o'yinchini o'chiradi", call("/api/login", {"login": "reyting", "pass": "parol-1234"})[0] == 401)
@@ -471,6 +488,9 @@ def scores():
     JOBS = ast.literal_eval(re.search(r"JOBS = (\{.*?\})", source, re.S)[1])
     jobs = re.findall(r"^\{id:'\w+',g:'\w+',n:'([^']+)'", (ROOT / "static/ishlar.js").read_text(encoding="utf-8"), re.M)
     ok("kasb nomlari o'yin va serverda bir xil", set(jobs) == JOBS and len(jobs) == len(JOBS) >= 40)
+    HOKIM = ast.literal_eval(re.search(r"HOKIM = (\{.*?\})", source, re.S)[1])
+    jobs = re.findall(r"^\{id:'\w+',g:'\w+',n:'([^']+)'", (ROOT / "static/hokim.js").read_text(encoding="utf-8"), re.M)
+    ok("hokim missiyalari o'yin va serverda bir xil", set(jobs) == HOKIM and len(jobs) == len(HOKIM) and not HOKIM & (JOBS | SOLO))
     _, u, c = register("reyting", team="K-21")
     _, _, d = register("reyting2", team="k 21")
 

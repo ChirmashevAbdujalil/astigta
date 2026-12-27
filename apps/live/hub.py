@@ -16,7 +16,7 @@ from concurrent.futures import Future
 from django.conf import settings
 from django.db import close_old_connections
 
-from apps.accounts.models import Player
+from apps.accounts.models import Hokim, Player
 from apps.core.api import to_int
 from apps.game import scoring
 from apps.social.models import Friendship
@@ -105,6 +105,7 @@ class Hub:
         self.clients, self.rooms, self.invites = {}, {}, {}
         self.sids, self.hits, self.inbox, self.dirty = {}, {}, queue.SimpleQueue(), False
         self.world, self.places, self.said, self.muted = World(), {}, {}, {}
+        self.hokims = None  # [[hudud, o'yinchi id | None, ismi], ...]
 
     # --- oqim: hamma ish shu yerda, navbat bilan
     def call(self, name: str, *args):
@@ -165,6 +166,8 @@ class Hub:
         if self.dirty:
             self.dirty = False
             self.remember()
+        if count % 1200 == 0:  # ism o'zgargan yoki baza qo'lda tahrirlangan bo'lsa ham bir daqiqada yangilanadi
+            self.appoint()
         if count % 200 == 0:
             close_old_connections()
         if count % 72000 == 100:  # soatda bir marta
@@ -213,13 +216,15 @@ class Hub:
 
     def open(self, uid: int, name: str) -> str:
         """Yangi ulanish. Avvalgi oyna bo'lsa, yopiladi."""
+        if self.hokims is None:
+            self.appoint()
         client = Client(uid, name)
         old = self.clients.get(uid)
         if old:
             old.close(4001)
         self.clients[uid] = self.sids[client.sid] = client
         self.world.leave(uid)  # yangi oyna hech kimni tanimaydi
-        client.send({"t": "hi", "id": uid, "mis": [
+        client.send({"t": "hi", "id": uid, "hok": self.hokims, "mis": [
             {"k": k, "name": m["name"], "info": m["info"], "pay": m["pay"]} for k, m in MISSIONS.items()]})
         self.tell_friends(uid)
         room = self.room_of(uid)
@@ -266,6 +271,15 @@ class Hub:
 
     def push_to(self, uid: int, message: dict) -> None:
         self.send(uid, message)
+
+    def appoint(self) -> None:
+        """Hokimlar ro'yxatini bazadan o'qiydi, o'zgargan bo'lsa, hammaga yuboradi."""
+        rows = [[str(h), h.player_id, str(h.player)] if h.player_id and h.player.is_active else [str(h), None, ""]
+                for h in Hokim.objects.select_related("player")]
+        if rows != self.hokims:
+            self.hokims = rows
+            for uid in list(self.clients):
+                self.send(uid, {"t": "hokim", "L": rows})
 
     # --- yordamchi
     def send(self, uid: int, message: dict) -> None:
