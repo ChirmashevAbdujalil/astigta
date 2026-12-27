@@ -9,11 +9,11 @@ Loyiha ikki xil serverda ishlaydi, kod bir xil:
 | Bir vaqtda onlayn | 20 tagacha sinalgan | 100 tagacha sinalgan |
 | Kimga mos | Birinchi sinov, kichik guruh | Ommaga e’lon qilish |
 
-Hostingda bir vaqtdagi jarayonlar soni tarif bilan cheklangan. O‘yinchi ko‘paysa, VDS’ga o‘ting.
+aHOST saytidagi ma’lumot (2026-yil dekabr): hostingda cPanel, Apache 2.4, Python 3.13 gacha, MariaDB 11.4, PostgreSQL 16.3; Python hamma tarifda bor. Loyihaga ~200 MB joy va ~8 200 ta fayl kerak, shuning uchun **Micro** (1 GB joy, 1 GB xotira) yoki kattarog‘ini oling. Ommaga e’lon qilish uchun **VDS Cloud 50** (2 GB xotira, 1 yadro) yoki kattarog‘i ma’qul. Narx va shartlarni buyurtmadan oldin [ahost.uz/hosting](https://www.ahost.uz/hosting) va [ahost.uz/vds](https://www.ahost.uz/vds) da tekshiring.
 
 ## A. Oddiy hosting (cPanel)
 
-Tarifda **Python 3.10 yoki yangirog‘i** va **SSH yoki Terminal** bo‘lsin. LOGIN o‘rniga cPanel loginingizni, `oyin.uz` o‘rniga domeningizni yozing.
+LOGIN o‘rniga cPanel loginingizni, `oyin.uz` o‘rniga domeningizni yozing.
 
 1. **SSL.** cPanel → *SSL/TLS Status* → *Run AutoSSL*. HTTPS’siz o‘yinga kirib bo‘lmaydi.
 2. **Fayllar.** Loyihani `/home/LOGIN/asti` papkasiga joylang: *Git Version Control* → *Create* yoki zip qilib *File Manager* orqali. U `public_html` **ichida bo‘lmasin**.
@@ -46,7 +46,7 @@ Yangilash: yangi fayllarni joylang (`git pull`) va 6-qadamni takrorlang. Ilova o
 
 ## B. VDS (Ubuntu)
 
-Kamida 1 yadro va 1 GB xotira.
+aHOST VDS sotib olinganda operatsion tizimni bir marta bepul o‘rnatib beradi: Ubuntu 24.04 so‘rang.
 
 ```
 sudo apt install -y python3-venv nginx certbot python3-certbot-nginx git
