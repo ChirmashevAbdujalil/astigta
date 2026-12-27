@@ -193,7 +193,7 @@ async def team():
     ok("poyga: birinchi kelgan yutadi, qolganlarga 20 soniya beriladi",
        [bool(e and e["win"]) for e in ends] == [True, False, False, False] or print(ends, host.seen[-6:]))
     points = [call("/api/rating", cookie=p.cookie)[1]["me"]["p"] for p in T[:3]]
-    ok("jamoa missiyalari ochko beradi", points == [100, 90, 95] and "Jamoa ruhi" in str(call("/api/awards", cookie=host.cookie)[1]))
+    ok("jamoa missiyalari ochko beradi", points == [130, 120, 125] and "Jamoa ruhi" in str(call("/api/awards", cookie=host.cookie)[1]))
     # uzilib qayta ulanish
     for p in T:
         p.seen.clear()
