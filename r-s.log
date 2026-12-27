@@ -1,3 +1,0 @@
-  File "/home/user/astigta/tests/test_server.py", line 371
-    if "Traceback" in text:
-IndentationError: unexpected indent
