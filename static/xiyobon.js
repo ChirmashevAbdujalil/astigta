@@ -1,5 +1,5 @@
 // Shoh ko'chalar kesimi: ajratuvchi maysazor va panjara, yo'l bo'yi maysasi, bruschatkali xiyobon, daraxt qatori, chiroqlar, svetofor, bekat.
-// Alisher Navoiy va Bobur shoh ko'chalari. O'qi, eni va chorrahalari OpenStreetMap'dan o'lchab olingan; ko'rinishi 2016 va 2023-yil suratlariga qarab.
+// Alisher Navoiy, Bobur va Amir Temur shoh ko'chalari. O'qi, eni va chorrahalari OpenStreetMap'dan o'lchab olingan; ko'rinishi 2016 va 2023-yil suratlariga qarab.
 // Yangi ko'cha qo'shish: KOCHA ro'yxatiga xuddi shunday yozuv kiritiladi.
 const PI=Math.PI;
 // C — o'q nuqtalari [x, z, ikki qatnov qismi orasi]; w — qatnov qismining yarim eni; s — x bo'yicha o'lchanadi
@@ -21,30 +21,41 @@ kopir:[-9e4,-9e4],svet:[[-2746,-2737],[-2694,-2685],[-2169,-2164],[-1900,-1892],
 C:[[2090,119.3,14.0],[2170,135.1,16.1],[2250,150.9,16.6],[2490,202.2,15.4],[2570,219.3,14.6],[2650,236.7,15.7],[2770,263.4,18.1],[2850,280.5,17.8],[2970,306.0,16.7],[3010,315.0,17.2],[3050,323.0,17.1],[3090,331.4,15.6],[3130,344.6,14.2],[3170,362.2,13.7],[3210,382.0,13.3],[3290,423.1,12.6],[3370,464.0,13.5],[3410,485.5,15.5],[3450,506.0,23.3]],
 orta:[[2174,2194],[2427,2446],[2782,2790],[3008,3019]],a:[[2196,2203],[2251,2261],[2304,2307],[2425,2442],[2586,2596],[2670,2672],[2776,2786],[3008,3024],[3115,3121],[3165,3168],[3247,3250],[3274,3277],[3340,3343],[3373,3376],[3390,3394]],a2:[[2204,2207],[2248,2250],[2424,2424],[2436,2436],[2583,2585],[2774,2775],[3007,3007],[3016,3016],[3025,3034],[3114,3114],[3372,3372],[3388,3389]],
 b:[[2165,2181],[2429,2448],[2579,2583],[2613,2616],[2782,2791],[2998,3002],[3075,3097],[3273,3279],[3385,3388]],b2:[[2161,2164],[2437,2437],[2449,2449],[2617,2617]],
-kopir:[-9e4,-9e4],svet:[[2174,2194],[2427,2446],[2782,2790],[3008,3019]],bekat:[[2350,1],[2720,1],[3070,1],[2340,-1],[2700,-1],[3220,-1]],panjara:[],garland:[]}];
-for(const K of KOCHA)K.at=s=>{const C=K.C;let i=1;while(i<C.length-1&&C[i][0]<s)i++;const a=C[i-1],b=C[i],t=(s-a[0])/(b[0]-a[0]),l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[s,a[1]+(b[1]-a[1])*t,(b[0]-a[0])/l,(b[1]-a[1])/l,a[2]+(b[2]-a[2])*t]};
+kopir:[-9e4,-9e4],svet:[[2174,2194],[2427,2446],[2782,2790],[3008,3019]],bekat:[[2350,1],[2720,1],[3070,1],[2340,-1],[2700,-1],[3220,-1]],panjara:[],garland:[]},
+// Amir Temur shoh ko'chasi: tik (z bo'ylab, C — [z, x, oraliq]); keng — o'rtasi maysasiz, sariq bordyurli yaxlit asfalt; sariq — shu z gacha bezakli chiroqlar
+{n:/Amir Temur shoh/,tik:1,tor:1,keng:1,nom:'Amir Temur shoh ko‘chasi',w:4.6,x0:-442,x1:3796,bolak:98,sariq:60,
+C:[[-480,1759.9,13.9],[-435,1759.9,13.9],[-395,1759.6,14.6],[-315,1759.9,14.3],[-255,1760.9,13.7],[-135,1764.2,14.1],[45,1766.4,14.2],[225,1763.7,14],[325,1762.4,14],[605,1757.5,14.2],[765,1757,15],[905,1757.5,14.1],[1101,1760.4,15.6],[1221,1763.3,14.1],[1241,1764.5,12.4],[1361,1784.3,12.5],[1501,1813.1,14.5],[1641,1839.5,14.5],[1901,1891.2,14.5],[1921,1894.4,14.4],[2001,1901.8,14.4],[2101,1904.3,14.1],[2511,1912.8,14.2],[2691,1916.3,13.4],[2771,1918.8,14.9],[3031,1923.7,14.2],[3371,1930.7,14.3],[3491,1934.4,14.1],[3531,1934.1,12.6],[3571,1934.5,12],[3711,1940.1,17.8],[3871,1941.2,14.2]],
+orta:[[-455,-452],[48,61],[591,604],[1364,1372],[2076,2085],[2817,2826],[2837,2845],[3526,3560],[3809,3830]],a:[[-451,-450],[-328,-325],[-166,-162],[51,58],[178,181],[284,287],[374,377],[476,480],[566,569],[595,600],[669,673],[714,717],[752,756],[951,955],[1098,1101],[1274,1301],[1366,1377],[1547,1559],[3812,3832]],a2:[[-329,-329],[92,101],[718,718],[757,759],[1102,1102],[1302,1314],[1378,1384],[3833,3833]],
+b:[[-451,-447],[-435,-431],[-189,-186],[-131,-127],[29,38],[51,57],[74,81],[178,181],[228,231],[280,285],[410,413],[421,424],[471,475],[586,611],[874,906],[1075,1088],[1216,1227],[1501,1510],[1594,1604],[1739,1742],[1805,1808],[1951,1955],[2000,2008],[2133,2136],[2200,2203],[2334,2337],[2769,2777],[2809,2821],[2829,2840],[2996,3001],[3403,3406],[3507,3510],[3547,3547],[3556,3606],[3807,3827]],b2:[[-446,-443],[-53,-52],[39,40],[177,177],[227,227],[582,585],[612,615],[1071,1074],[1213,1215],[1511,1511],[1593,1593],[2778,2778],[2806,2808],[2825,2828],[3506,3506],[3607,3624],[3806,3806]],
+kopir:[34,92],svet:[[591,604],[1364,1372],[2076,2085],[2817,2826],[2837,2845],[3526,3547],[3558,3560],[3809,3830]],bekat:[[-230,1],[330,1],[900,1],[1700,1],[2500,1],[3150,1],[-250,-1],[450,-1],[1000,-1],[1660,-1],[2430,-1],[3080,-1]],panjara:[],garland:[]}];
+for(const K of KOCHA)K.at=s=>{const C=K.C;let i=1;while(i<C.length-1&&C[i][0]<s)i++;const a=C[i-1],b=C[i],t=(s-a[0])/(b[0]-a[0]),l=Math.hypot(b[0]-a[0],b[1]-a[1]);const u=a[1]+(b[1]-a[1])*t,p=(b[0]-a[0])/l,q=(b[1]-a[1])/l,g=a[2]+(b[2]-a[2])*t;return K.tik?[u,s,q,p,g]:[s,u,p,q,g]};
 // nuqta ko'cha yo'lagida bo'lsa: o'qdan masofa (+ -z tomonga emas, +z tomonga), aks holda null
-const top=(x,z)=>{for(const K of KOCHA)if(x>K.x0&&x<K.x1){const[,Z,dx,dz]=K.at(x),o=(z-Z)*dx;if(Math.abs(o)<30)return[K,o]}return null};
-const kocha=r=>r.k>5&&r.one&&!r.kop?KOCHA.find(K=>{const x=r.p[0];return K.n.test(r.n)&&Math.abs(r.w-K.w)<.1&&x>K.x0-90&&x<K.x1+20&&Math.abs(r.p[1]-K.at(x)[1])<45}):null;export const xiyobonda=r=>!!kocha(r);
+const top=(x,z)=>{for(const K of KOCHA){const s=K.tik?z:x;if(s>K.x0&&s<K.x1){const[X,Z,dx,dz]=K.at(s),o=(z-Z)*dx-(x-X)*dz;if(Math.abs(o)<30)return[K,o,s]}}return null};
+const kocha=r=>r.k>5&&r.one&&!r.kop?KOCHA.find(K=>{if(!K.n.test(r.n)||Math.abs(r.w-K.w)>.1)return false;const s=r.p[K.tik?1:0],q=K.at(s);return s>K.x0-90&&s<K.x1+20&&Math.hypot(r.p[0]-q[0],r.p[1]-q[1])<45}):null;export const xiyobonda=r=>!!kocha(r);
 // OSM'dagi xiyobon so'qmog'i o'rniga bruschatka chiziladi
-export const soqmoq=(x,z,X,Z)=>{const a=top(x,z),b=top(X,Z);return!!(a&&b&&a[1]*b[1]>0&&((D,l)=>Math.abs((X-x)*D[2]+(Z-z)*D[3])>l*.9)(a[0].at(x),Math.hypot(X-x,Z-z)))};
+export const soqmoq=(x,z,X,Z)=>{const a=top(x,z),b=top(X,Z);return!!(a&&b&&a[1]*b[1]>0&&((D,l)=>Math.abs((X-x)*D[2]+(Z-z)*D[3])>l*.9)(a[0].at(a[2]),Math.hypot(X-x,Z-z)))};
 // piyoda yuradigan chiziq: xiyobon o'rtasi yoki torroq yo'lka
 export const yolka=(r,dx)=>{const K=kocha(r);return K?r.w+(dx>0&&!K.tor?7.7:4.7):0};
 const kes=(a,b,G)=>{let L=[[a,b]];for(const[p,q]of G)L=L.flatMap(([u,v])=>q<=u||p>=v?[[u,v]]:[[u,p],[q,v]]);return L.filter(q=>q[1]-q[0]>1.2)};
 export function xiyobon({SUVOQ,GISHT,METAL,YOL,TOSH,NUR,MAYSA,SIGNAL}){const out=[];for(const K of KOCHA){const n=Math.round((K.x1-K.x0)/K.bolak),D=(K.x1-K.x0)/n,keng=(G,m)=>G.map(([a,b])=>[a-m,b+m]),
 O=keng(K.orta,.6),A=keng(K.a,1.4),B=keng(K.b,1.4),A2=[...A,...keng(K.a2,1)],B2=[...B,...keng(K.b2,1)],kop=[K.kopir];
-for(let i=0;i<n;i++){const s0=K.x0+D*i,s1=s0+D,m=(s0+s1)/2,[X,Z,DX,DZ]=K.at(m),yaw=Math.atan2(-DZ,DX),c=Math.cos(yaw),e=Math.sin(yaw),L=(x,z)=>{x-=X;z-=Z;return[x*c-z*e,x*e+z*c]};
+for(let i=0;i<n;i++){const s0=K.x0+D*i,s1=s0+D,m=(s0+s1)/2,[X,Z,DX,DZ]=K.at(m),DQ=K.tik?DZ:DX,yaw=Math.atan2(-DZ,DX),c=Math.cos(yaw),e=Math.sin(yaw),L=(x,z)=>{x-=X;z-=Z;return[x*c-z*e,x*e+z*c]};
 // s joyida, o'qdan o metr narida; g — ikki qatnov orasi
 const P=(s,o)=>{const[x,z,dx,dz]=K.at(s);return L(x-dz*o,z+dx*o)},E=s=>K.at(s)[4]/2+K.w,M=s=>Math.max(.3,K.at(s)[4]/2-K.w),R=s=>{const[,,dx,dz]=K.at(s);return Math.atan2(-dz,dx)-yaw},ichi=s=>s>=s0&&s<s1,har=(st,fn,o=0)=>{for(let k=Math.ceil((s0-o)/st);k*st+o<s1;k++)fn(k*st+o,k)},bosh=(s,G,r)=>!G.some(q=>s>q[0]-r&&s<q[1]+r);
 const tosiq=[];// panjaralar: [s boshi, s oxiri, o'qdan masofa]
 for(const[a,b]of kes(s0,s1,keng(O,.8)))if(!K.tor&&M((a+b)/2)>1)tosiq.push([a,b,()=>0]);
 const temir=[];for(const[a,b]of K.panjara)for(let q=a;q<b;q+=30)for(const[u,v]of kes(Math.max(q,s0),Math.min(q+27,b,s1),[...A2,K.kopir]))if(v>u)temir.push([u,v,s=>E(s)+14.4]);
-const j={n:`${K.nom} ${i+1}`,x:X,z:Z,yaw,r:D/DX/2+16,d:[],kocha:1,old:[[0,K.tor?0:2,D/DX/2+(K.tor?0:3),K.tor?18:24]],c:[...tosiq,...temir].map(([a,b,o])=>{const s=(a+b)/2,q=P(s,o(s));return[...q,(b-a)/DX,.16,1,R(s)]}),
+const j={n:`${K.nom} ${i+1}`,x:X,z:Z,yaw,r:D/DQ/2+16,d:[],kocha:1,old:[[0,K.tor?0:2,D/DQ/2+(K.tor?0:3),K.tor?18:24]],c:[...tosiq,...temir].map(([a,b,o])=>{const s=(a+b)/2,q=P(s,o(s));return[...q,(b-a)/DQ,.16,1,R(s)]}),
 make(b){// bir qatlamli tasma: o0..o1 oralig'i
 const tasma=(a,z,o0,o1,k,c0)=>{const V=[],U=[],S=[a];for(const q of K.C)if(q[0]>a+1&&q[0]<z-1)S.push(q[0]);S.push(z);for(let i=1;i<S.length;i++){const p=S[i-1],q=S[i],w=[[p,o0(p)],[p,o1(p)],[q,o1(q)],[q,o0(q)]];for(const t of[0,1,2,0,2,3]){const[s,o]=w[t],[x,y]=P(s,o);V.push(x,0,y);U.push(s,o)}}b.yuz(V,U,k,c0,1)};
 const maysa=(a,z,p,q)=>tasma(a,z,p,q,MAYSA,0x626f36),paver=(a,z,p,q)=>tasma(a,z,p,q,YOL,0xb4aea5);
+const AT=(s,o,fn,q=0)=>{const[x,z]=P(s,o);b.at(x,0,z,R(s)+q,fn)};
 // ajratuvchi yo'lak
-for(const[a,z]of kes(s0,s1,O))maysa(a,z,s=>-M(s)+.22,s=>M(s)-.22);
+if(K.keng){const as=(a,z,p,q)=>tasma(a,z,p,q,SUVOQ,0x6f6f6d),chiz=(a,z,o0,o1,c,y=.03)=>{const n=Math.max(1,Math.ceil((z-a)/25));for(let i=0;i<n;i++){const p=a+(z-a)*i/n,q=a+(z-a)*(i+1)/n,w=(s,o)=>{const[x,y0]=P(s,o);return[x,y,y0]};b.yuz([w(p,o0),w(p,o1),w(q,o1),w(p,o0),w(q,o1),w(q,o0)].flat(),[p,o0,p,o1,q,o1,p,o0,q,o1,q,o0],SUVOQ,c)}};
+for(const[a,z]of kes(s0,s1,O)){as(a,z,s=>-M(s)-.1,s=>M(s)+.1);const g=M((a+z)/2);for(const d of[-1,1]){const T=(p,q,c,y)=>d>0?chiz(a,z,p,q,c,y):chiz(a,z,-q,-p,c,y);T(g-.15,g+.75,0x6f6f6d,.022);T(.42,.6,0xe0a11c)}
+for(let s=Math.ceil(a/8)*8;s<z-3;s+=8)for(const o of[-g-.9,g+.9])chiz(s,s+4,o-.07,o+.07,0xdad8d0,.03);
+for(let q=a+.5;q<z-2;q+=3)AT(q+1.5,0,()=>{b.box(3/DQ,.2,.5,SUVOQ,Math.round(q/3)%2?0xe0a11c:0xf0eee6,0,0,0);b.box(.06,.75,.06,METAL,0x2b2f33,0,.2,0)})}}
+else for(const[a,z]of kes(s0,s1,O))maysa(a,z,s=>-M(s)+.22,s=>M(s)-.22);
 if(!K.tor)for(const[a,z]of kes(s0,s1,A)){maysa(a,z,s=>E(s)+.22,s=>E(s)+5.3)}
 if(!K.tor)for(const[a,z]of kes(s0,s1,A2)){paver(a,z,s=>E(s)+5.3,s=>E(s)+10.1);maysa(a,z,s=>E(s)+10.1,s=>E(s)+14.6)}
 for(const[a,z]of kes(s0,s1,B))maysa(a,z,s=>-E(s)-3.3,s=>-E(s)-.22);
@@ -54,23 +65,22 @@ if(K.tor){for(const[a,z]of kes(s0,s1,A))maysa(a,z,s=>E(s)+.22,s=>E(s)+3.3);for(c
 // xiyobon cheti: oq bordyur
 if(!K.tor)for(const[a,z]of kes(s0,s1,A2))for(const d of[5.2,10.1])tasma(a,z,s=>E(s)+d,s=>E(s)+d+.16,SUVOQ,0xd9d6cc);
 for(const[a,z]of kes(s0,s1,B2))tasma(a,z,s=>-E(s)-3.42,s=>-E(s)-3.26,SUVOQ,0xd9d6cc);
-const AT=(s,o,fn,q=0)=>{const[x,z]=P(s,o);b.at(x,0,z,R(s)+q,fn)};
 // ajratuvchidagi oq panjara: ustun, ikki band, tik simlar
-for(const[a,z]of tosiq){const k=Math.max(1,Math.round((z-a)/2.4)),l=(z-a)/k;for(let i=0;i<k;i++)AT(a+l*(i+.5),0,()=>{const w=l/DX;b.box(.07,1,.07,METAL,0xe9ebea,-w/2,0,0);for(const y of[.2,.84])b.box(w,.05,.035,METAL,0xe9ebea,0,y,0);for(let q=1;q<8;q++)b.box(.022,.64,.022,METAL,0xe2e5e4,-w/2+w*q/8,.22,0)})}
+for(const[a,z]of tosiq){const k=Math.max(1,Math.round((z-a)/2.4)),l=(z-a)/k;for(let i=0;i<k;i++)AT(a+l*(i+.5),0,()=>{const w=l/DQ;b.box(.07,1,.07,METAL,0xe9ebea,-w/2,0,0);for(const y of[.2,.84])b.box(w,.05,.035,METAL,0xe9ebea,0,y,0);for(let q=1;q<8;q++)b.box(.022,.64,.022,METAL,0xe2e5e4,-w/2+w*q/8,.22,0)})}
 // past qora panjara va g'isht ustunlar
-for(const[a,z]of temir){const k=Math.max(1,Math.round((z-a)/3)),l=(z-a)/k;for(let i=0;i<=k;i++)AT(a+l*i,E(a+l*i)+14.4,()=>{b.box(.38,1.05,.38,GISHT,0xb4553a,0,0,0);b.box(.48,.1,.48,TOSH,0xd2cabb,0,1.05,0);if(i<k){const w=l/DX;for(const y of[.16,.8])b.box(w,.05,.04,METAL,0x22262a,w/2,y,0);for(let q=1;q<12;q++)b.box(.025,.78,.025,METAL,0x22262a,w*q/12,.12,0)}})}
+for(const[a,z]of temir){const k=Math.max(1,Math.round((z-a)/3)),l=(z-a)/k;for(let i=0;i<=k;i++)AT(a+l*i,E(a+l*i)+14.4,()=>{b.box(.38,1.05,.38,GISHT,0xb4553a,0,0,0);b.box(.48,.1,.48,TOSH,0xd2cabb,0,1.05,0);if(i<k){const w=l/DQ;for(const y of[.16,.8])b.box(w,.05,.04,METAL,0x22262a,w/2,y,0);for(let q=1;q<12;q++)b.box(.025,.78,.025,METAL,0x22262a,w*q/12,.12,0)}})}
 // gul va buta
-har(9,(s,k)=>{if(bosh(s,O,3)&&bosh(s,kop,2)&&M(s)>1.2)for(const o of[-1.25,1.25]){if(k%2)b.daraxt('archa',...P(s+o,o),.24+.1*(k%3));else{const c=[0xc8364a,0xe8b53a,0xd86a9a,0xf0e8da][(k>>1)%4];for(let i=0;i<18;i++){const[x,z]=P(s-1.8+i*.21,o-.3+(i*7%5)*.15);b.sph(.1,.1,.1,SUVOQ,i%3?c:0x3f6a30,x,.1+i%4*.03,z,[0,0,0],3)}}}});
+if(!K.keng)har(9,(s,k)=>{if(bosh(s,O,3)&&bosh(s,kop,2)&&M(s)>1.2)for(const o of[-1.25,1.25]){if(k%2)b.daraxt('archa',...P(s+o,o),.24+.1*(k%3));else{const c=[0xc8364a,0xe8b53a,0xd86a9a,0xf0e8da][(k>>1)%4];for(let i=0;i<18;i++){const[x,z]=P(s-1.8+i*.21,o-.3+(i*7%5)*.15);b.sph(.1,.1,.1,SUVOQ,i%3?c:0x3f6a30,x,.1+i%4*.03,z,[0,0,0],3)}}}});
 // daraxtlar: yosh daraxt va qarag'ay yo'l bo'yida, zich qarag'ay va qayrag'och qatori xiyobon ortida
 har(8,(s,k)=>{const v=(k*7919%13)/13,bek=K.bekat.some(q=>Math.abs(q[0]-s)<6&&q[1]>0);if(!bosh(s,kop,3))return;
-if(K.tor){if(bosh(s,A,3)&&!bek)b.daraxt(k%6==2?'archa':k%4==1?'tut':'chinor',...P(s,E(s)+1.9),k%6==2?.6:.85+v*.45);if(bosh(s+4,B,3)&&!K.bekat.some(q=>Math.abs(q[0]-s-4)<6&&q[1]<0))b.daraxt(k%6==4?'archa':k%4==2?'tut':'chinor',...P(s+4,-E(s)-1.9),k%6==4?.6:.85+v*.45);return}
+if(K.tor){if(bosh(s,A,3)&&!bek)b.daraxt(k%6==2?'archa':k%4==1?'tut':'chinor',...P(s,E(s)+1.9),k%6==2?.6:(K.keng?1.15:.85)+v*.45);if(bosh(s+4,B,3)&&!K.bekat.some(q=>Math.abs(q[0]-s-4)<6&&q[1]<0))b.daraxt(k%6==4?'archa':k%4==2?'tut':'chinor',...P(s+4,-E(s)-1.9),k%6==4?.6:(K.keng?1.15:.85)+v*.45);return}
 if(bosh(s,A,3)&&!bek)b.daraxt(k%5==1?'archa':k%3?'chinor':'oqqaragay',...P(s,E(s)+2.9+v*.8),k%5==1?.55:k%3?.62+v*.3:.55+v*.3);
 if(bosh(s+3,A2,2.5))b.daraxt(k%4==3?'tut':'oqqaragay',...P(s+3,E(s)+11.7+v*1.4),k%4==3?1:.72+v*.28);
 if(bosh(s+4,B,3)&&!K.bekat.some(q=>Math.abs(q[0]-s-4)<6&&q[1]<0))b.daraxt(k%4==1?'tut':'chinor',...P(s+4,-E(s)-1.9),.95+v*.4);
 if(k%2&&bosh(s,B2,2.5))b.daraxt(k%3?'chinor':'oqqaragay',...P(s,-E(s)-7.9),.8+v*.35)});
 if(!K.tor)har(8,(s,k)=>{if(bosh(s+2,A,2)&&bosh(s,kop,2)&&k%2)b.daraxt('archa',...P(s+2,E(s)+4.5),.2+.05*(k%3))});
 // baland ikki shoxli chiroq
-const chiroq=(s,o,d)=>AT(s,o,()=>{const c=0xb9bec1;b.cyl(.075,.13,9.4,METAL,c,0,0,0,8);b.cyl(.17,.2,.5,METAL,0x9ea4a7,0,0,0,8);for(const q of[1,-1]){let y=9.3,z=0;for(const[h,w]of[[.55,.5],[.35,.7],[.12,.85]]){const l=Math.hypot(h,w);b.box(.07,.07,l+.04,METAL,c,0,y+h/2-.035,q*(z+w/2),-q*Math.atan2(h,w));y+=h;z+=w}b.box(.26,.1,.7,METAL,0x7e8588,0,y-.03,q*(z+.3));b.box(.2,.03,.54,NUR,0xfff0d0,0,y-.06,q*(z+.32));if(q==d)b.nuqta(0,y-.15,q*(z+.3))}});
+const chiroq=(s,o,d)=>s<(K.sariq??-1e9)?AT(s,o,()=>{const c=0xd9a520;b.cyl(.08,.14,7.4,METAL,c,0,0,0,8);b.cyl(.2,.24,.5,METAL,c,0,0,0,8);b.cyl(1.25,1.25,.07,METAL,c,0,7.4,0,18,{open:1});b.cyl(.75,.75,.07,METAL,c,0,7.65,0,14,{open:1});for(let i=0;i<6;i++){const a=i*PI/3;b.box(1.2,.05,.05,METAL,c,Math.cos(a)*.62,7.38,Math.sin(a)*.62);b.sph(.13,.13,.13,NUR,0xfff0d0,Math.cos(a)*1.25,7.35,Math.sin(a)*1.25,[0,0,0],5)}b.nuqta(0,7.3,0)}):AT(s,o,()=>{const c=0xb9bec1;b.cyl(.075,.13,9.4,METAL,c,0,0,0,8);b.cyl(.17,.2,.5,METAL,0x9ea4a7,0,0,0,8);for(const q of[1,-1]){let y=9.3,z=0;for(const[h,w]of[[.55,.5],[.35,.7],[.12,.85]]){const l=Math.hypot(h,w);b.box(.07,.07,l+.04,METAL,c,0,y+h/2-.035,q*(z+w/2),-q*Math.atan2(h,w));y+=h;z+=w}b.box(.26,.1,.7,METAL,0x7e8588,0,y-.03,q*(z+.3));b.box(.2,.03,.54,NUR,0xfff0d0,0,y-.06,q*(z+.32));if(q==d)b.nuqta(0,y-.15,q*(z+.3))}});
 har(36,(s,k)=>{if(!bosh(s,kop,3))s+=12;if(bosh(s,A,1.2))chiroq(s,E(s)+1,-1);if(bosh(s+18,B,1.2)&&bosh(s+18,kop,3)&&s+18<K.x1)chiroq(s+18,-E(s+18)-1,1)},9);
 // o'rindiq va qizil chiqindi qutisi
 har(K.tor?60:34,s=>{if(bosh(s,A2,3)&&bosh(s,kop,3))AT(s,E(s)+(K.tor?5.7:9.5),()=>{for(const x of[-.75,.75])b.box(.07,.44,.44,METAL,0x2b2f33,x,0,0);for(const z of[-.15,0,.15])b.box(1.8,.045,.12,SUVOQ,0x8a5a34,0,.44,z);for(const y of[.62,.8])b.box(1.8,.11,.04,SUVOQ,0x8a5a34,0,y,.24);b.cyl(.2,.17,.7,SUVOQ,0xb3261e,1.6,0,0,10);b.cyl(.21,.21,.06,METAL,0x7e1a15,1.6,.7,0,10)})},14);

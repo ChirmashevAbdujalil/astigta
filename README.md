@@ -99,6 +99,8 @@ Alisher Navoiy shoh ko‘chasi (`static/xiyobon.js`) 2023-yilgi ko‘cha suratla
 
 Bobur shoh ko‘chasi: 2026-yil sentabrda ochilgan yo‘l o‘tkazgich (`static/kopr.js`), favvorali maydon va do‘konlar qatori (`static/bobur.js`), ko‘chaning sharqiy va g‘arbiy qismi (`KOCHA`). O‘tkazgich uzunligi (796 m) va eni (25,9 m) matbuotdan, o‘qi OSM’dan, ko‘rinishi 2026-yil suratlaridan; qiyaligi va ustunlar oralig‘i taxminiy. O‘yinda ikki qavatli yagona joy shu: ustidan ham, tagidan ham yurish mumkin. Do‘konlarning bezagi va lavhalari o‘ylab topilgan. Bobur haykali shu maydonda, favvoraning sharq tomonida turibdi; maydon ichidagi aniq nuqtasi taxminiy. Ko‘chaning sharqiy va g‘arbiy qismidagi daraxt, chiroq va bekatlar taxminiy.
 
+Amir Temur shoh ko‘chasi (`static/amir.js` va `KOCHA`): 2026-yil sentabrdagi ikki havo suratiga qarab yasalgan. O‘rtasi sariq bordyurli keng asfalt, sariq bezakli chiroqlar, kafelar va do‘konlar qatori, burchakdagi supermarket, ekranli bino, Pushkin bog‘idagi charxpalak. Suratlarda vokzal atrofi ko‘ringan; ko‘chaning janubiy qismi shu ko‘rinishda taxminan davom ettirilgan. Lavhalar o‘ylab topilgan, charxpalakning aniq o‘rni va o‘lchami taxminiy.
+
 Asfalt, bruschatka, suvoq, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
 
 Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.

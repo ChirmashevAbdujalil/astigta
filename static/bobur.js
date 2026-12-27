@@ -15,9 +15,12 @@ for(const s of[-1,1]){for(let i=0;i<7;i++){b.daraxt('archa',s*(5+i*3.7),32.5,.5+
 for(const s of[-1,1])for(const z of[-22,33.8])b.at(s*13,0,z,0,()=>{const c=0xd9a520;b.cyl(.08,.14,7,METAL,c,0,0,0,8);b.cyl(.2,.24,.5,METAL,c,0,0,0,8);b.cyl(1.25,1.25,.07,METAL,c,0,7,0,18,{open:1});b.cyl(.75,.75,.07,METAL,c,0,7.25,0,14,{open:1});for(let i=0;i<6;i++){const a=i*PI/3;b.box(1.2,.05,.05,METAL,c,Math.cos(a)*.62,6.98,Math.sin(a)*.62,0,0);b.sph(.13,.13,.13,NUR,0xfff0d0,Math.cos(a)*1.25,6.95,Math.sin(a)*1.25,[0,0,0],5)}b.nuqta(0,6.9,0)});
 for(let i=0;i<8;i++){const a=i*PI/4+.39,x=Math.sin(a)*18.8,z=Math.cos(a)*18.8;b.at(x,0,z,a,()=>{for(const q of[-.7,.7])b.box(.08,.44,.44,METAL,0x2b2f33,q,0,0);b.box(1.8,.06,.46,YOGOCH,0x8a5a34,0,.44,0);b.box(1.8,.3,.05,YOGOCH,0x8a5a34,0,.62,.22)})}}}];
 // do'konlar qatori: 2–3 qavatli, oq, sutrang va to'q rangli old devorlar
-const NOM=['KIYIM','MEBEL','RESTORAN','DORIXONA','TELEFON','GILAM','MEHMONXONA','POYABZAL','KAFE','OPTIKA','GO‘ZALLIK','PARDA'],RANG=[0xf1eee6,0xe9dfc8,0xf4f3f0,0x4a4c50,0xe3d9e4,0xefe6d2,0xd9cdb6,0xf0efea,0x5b4a40,0xe8e4da];let no=0;
-for(const[i0,i1,p0,p1]of[[0,1,.0,1],[1,2,0,.5],[1,2,.5,1],[2,3,0,.5],[2,3,.5,1]]){const[A,B]=[F[i0],F[i1]],P=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],a=P(p0),z=P(p1),l=Math.hypot(z[0]-a[0],z[1]-a[1]),dx=(z[0]-a[0])/l,dz=(z[1]-a[1])/l,D=13,X=(a[0]+z[0])/2-dz*D/2,Z=(a[1]+z[1])/2+dx*D/2,N=++no;
-out.push({n:`Bobur ko‘chasi do‘konlari ${N}`,x:X,z:Z,yaw:Math.atan2(dz,-dx),r:l/2+14,kocha:1,d:[[0,-1,l/2+1,D/2+2]],old:[[0,D/2+3,l/2,3]],c:[[0,0,l,D,9]],make(b){let sd=N*7919;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,f=D/2;
+const NOM=['KIYIM','MEBEL','RESTORAN','DORIXONA','TELEFON','GILAM','MEHMONXONA','POYABZAL','KAFE','OPTIKA','GO‘ZALLIK','PARDA'],RANG=[0xf1eee6,0xe9dfc8,0xf4f3f0,0x4a4c50,0xe3d9e4,0xefe6d2,0xd9cdb6,0xf0efea,0x5b4a40,0xe8e4da],QATOR=[];let no=0;
+for(const[i0,i1,p0,p1]of[[0,1,.0,1],[1,2,0,.5],[1,2,.5,1],[2,3,0,.5],[2,3,.5,1]]){const[A,B]=[F[i0],F[i1]],P=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];QATOR.push([P(p0),P(p1),'Bobur ko‘chasi'])}
+// Amir Temur ko'chasida: kafelar orqasidagi qator (g'arb) va ko'prikdan janubdagi qator (sharq)
+for(let i=0;i<3;i++)QATOR.push([[1688,-486+i*105],[1688,-381+i*105],'Amir Temur ko‘chasi']);QATOR.push([[1800,213],[1800,120],'Amir Temur ko‘chasi']);
+for(const[a,z,KOCHA]of QATOR){const l=Math.hypot(z[0]-a[0],z[1]-a[1]),dx=(z[0]-a[0])/l,dz=(z[1]-a[1])/l,D=13,X=(a[0]+z[0])/2-dz*D/2,Z=(a[1]+z[1])/2+dx*D/2,N=++no;
+out.push({n:`${KOCHA} do‘konlari ${N}`,x:X,z:Z,yaw:Math.atan2(dz,-dx),r:l/2+14,kocha:1,d:[[0,-1,l/2+1,D/2+2]],old:[[0,D/2+3,l/2,3]],c:[[0,0,l,D,9]],make(b){let sd=N*7919;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,f=D/2;
 b.flat(l+.4,6.2,YOL,0xb4aea5,0,f+3.1);
 if(N==1){// burchakdagi ko'k oynali bino
 b.box(l,8.4,D-2,SUVOQ,0xf2f1ec,0,0,-1);b.box(l-1.4,5.2,.3,SHISHA,0x2f62a8,0,2.9,f-1.95);b.cyl(4.4,4.4,7.6,SHISHA,0x2f62a8,l/2-3.4,.5,f-4.4,28);b.cyl(4.6,4.6,.9,SUVOQ,0xf2f1ec,l/2-3.4,8.1,f-4.4,28);b.box(l+.2,.5,D-1.8,SUVOQ,0xdcdad2,0,8.4,-1);b.text('SAVDO MARKAZI',.7,'#ffffff',-2,8,f-1.6,0,l-4);return}
