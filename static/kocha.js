@@ -19,7 +19,7 @@ const LM=new T.LineBasicMaterial({color:0x17191b});
 // rs — katakdagi ko'cha bo'laklari [ko'cha, boshi, oxiri]; c — city.js dan kerakli funksiyalar
 export function jihoz(t,rs,c){const P=[],N=[],K=[],L=[],put=(g,x,z,fx,fz)=>{const p=g.attributes.position.array,n=g.attributes.normal.array,k=g.attributes.color.array,l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;for(let i=0;i<p.length;i+=3){P.push(x+p[i]*fz+p[i+2]*fx-t.x,p[i+1],z-p[i]*fx+p[i+2]*fz-t.z);N.push(n[i]*fz+n[i+2]*fx,n[i+1],-n[i]*fx+n[i+2]*fz);K.push(k[i],k[i+1],k[i+2])}};
 const seat=(r,s,o)=>{const[x,z,dx,dz]=c.point(r,s);return[x-dz*o,z+dx*o,dx,dz]},ok=(x,z,m=.5)=>c.free(x,z,m);
-for(const[r,a,b]of rs){const s0=r.s[a],s1=r.s[b],each=(st,off,fn)=>{for(let n=Math.ceil((s0-off)/st);;n++){const s=off+n*st;if(s>=s1&&!(s==s1&&b==r.s.length-1)||s<0)break;fn(s,n)}};
+for(const[r,a,b]of rs){if(c.oz(r))continue;const s0=r.s[a],s1=r.s[b],each=(st,off,fn)=>{for(let n=Math.ceil((s0-off)/st);;n++){const s=off+n*st;if(s>=s1&&!(s==s1&&b==r.s.length-1)||s<0)break;fn(s,n)}};
 const side=(r.i*2654435761>>>0)%2?1:-1,end=[r.a,r.b].map(e=>e<0?0:c.width(e,r));
 if(r.k==3||r.k==4){const st=Math.max(20,r.L/Math.max(1,Math.round(r.L/31))),o=side*(r.w+1.2);if(r.L>24)each(st,Math.min(3,st*.1)+end[0]+1.2,s=>{const q=seat(r,s,o);if(s>r.L-end[1]-1||!ok(q[0],q[1],.25))return;const fx=q[3]*side,fz=-q[2]*side;put(POLE,q[0],q[1],fx,fz);
 const s2=Math.min(s+st,r.L-end[1]-1.1);if(s2-s<st*.98)return;const e=seat(r,s2,o);if(!ok(e[0],e[1],.25))return;const f2=[e[3]*side,-e[2]*side];for(const[w,h]of WIRE)for(let i=0;i<6;i++)for(const j of[i/6,(i+1)/6]){const y=h-.5*4*j*(1-j);L.push(q[0]+fx*w+(e[0]+f2[0]*w-q[0]-fx*w)*j-t.x,y,q[1]+fz*w+(e[1]+f2[1]*w-q[1]-fz*w)*j-t.z)}})}

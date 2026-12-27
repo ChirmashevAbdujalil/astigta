@@ -7,7 +7,8 @@ import {U,NOISE,detail} from './mat.js';
 import {WALL,ROOF,DOME,SHAFT,uNight,HOUSE,FLATS,FACTORY,MOSQUE,CANOPY,pitched,parts,details} from './bino.js';
 import {jihoz,otlar} from './kocha.js';
 import {yarim} from './mashina.js';
-import {moslash,maydonlar,nishonlar} from './nishon.js';
+import {moslash,maydonlar,nishonlar,maydonda,kotarma} from './nishon.js';
+import {soqmoq,yolka,xiyobonda} from './xiyobon.js';
 import {sirt,lodlar,leafM,nightL,CHINOR,TUTZ,TERAK,OTLAR} from './daraxt.js';
 import {scene,bake,dots,glow,sign,nightHooks,nightOnly,box,cyl} from './world.js';
 const PI=Math.PI,HALF=60000,TILE=250,TN=480,CH=2500,CC=48,PER=CH/TILE,CELL=50,PAD=3,CN=CH/CELL+PAD*2;
@@ -124,8 +125,9 @@ let pl,pr;for(let j=a;j<=b;j++){const[ax,az]=nrm(j),[bx,bz]=nrm(j+1);let x=ax+bx
 for(const[j,e]of[[0,-1],[c-1,1]])if(j==(e<0?a:b)&&turn(e<0?r.a:r.b,e>0)){const[x,z]=nrm(e<0?1:c-1),X=p[j*2],Z=p[j*2+1],m=vert(X,Z,0,0,0,r.s[j]);let q=-1;for(let i=0;i<=5;i++){const t=i/5*PI,s=Math.cos(t),w=Math.sin(t)*e,ox=x*s+z*w,oz=z*s-x*w,g=vert(X,Z,ox,oz,s,r.s[j]);if(q>=0)e>0?I.push(m,g,q):I.push(m,q,g);q=g}}}
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(V,3));const N=new Float32Array(V.length);for(let i=1;i<N.length;i+=3)N[i]=1;g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('aO',new T.Float32BufferAttribute(O,3));g.setAttribute('aR',new T.Float32BufferAttribute(K,4));g.setAttribute('aF',new T.Float32BufferAttribute(F,3));g.setIndex(I);g.computeBoundingSphere();g.boundingSphere.radius+=14;return g}
 const RANK=[2,3,4,4.1,5,6,7,8,9,1,0,0];
-// katakdagi ko'cha bo'laklari: [ko'cha, boshi, oxiri]
-function pieces(t){const k=t.j*TN+t.i,out=[],L=Array.from(RD.cell.subarray(RD.cat[k],RD.cat[k+1])).filter(g=>tileOf((RD.X[g]+RD.X[g-1])/2,(RD.Z[g]+RD.Z[g-1])/2)==k&&RD.kind[RD.own[g]]!=LINK).sort((a,b)=>a-b);let q=null;for(const g of L){const i=RD.own[g],j=g-RD.off[i];if(q&&q[0].i==i&&q[2]==j-1)q[2]=j;else out.push(q=[R(i),j-1,j])}return out}
+// katakdagi ko'cha bo'laklari: [ko'cha, boshi, oxiri]. Qo'lda chizilgan xiyobon, maydon va ko'prik ostidagi iz tashlab ketiladi
+const yopiq=g=>{const k=RD.kind[RD.own[g]];if(k&&k!=RAIL)return false;const a=[RD.X[g-1],RD.Z[g-1],RD.X[g],RD.Z[g]];return k?kotarma(...a):soqmoq(...a)||maydonda(a[0],a[1])&&maydonda(a[2],a[3])};
+function pieces(t){const k=t.j*TN+t.i,out=[],L=Array.from(RD.cell.subarray(RD.cat[k],RD.cat[k+1])).filter(g=>tileOf((RD.X[g]+RD.X[g-1])/2,(RD.Z[g]+RD.Z[g-1])/2)==k&&RD.kind[RD.own[g]]!=LINK&&!yopiq(g)).sort((a,b)=>a-b);let q=null;for(const g of L){const i=RD.own[g],j=g-RD.off[i];if(q&&q[0].i==i&&q[2]==j-1)q[2]=j;else out.push(q=[R(i),j-1,j])}return out}
 const fillParts=(E,o,A,m,mat)=>E.forEach(([x,y,z,c,s,w,h,d,...a],j)=>{mat(m,j+o,x,y,z,c,s,w,h,d);A.set(a,(j+o)*4)});
 // yaqin katakdagi mayda qismlar: konditsioner, quvur, darvoza ustuni, zinapoya
 function small(t){const{B}=t.c,E=[],X0=t.x-t.c.x,Z0=t.z-t.c.z,far=(x,z)=>{const q=city.road(x+t.c.x,z+t.c.z,r=>r.k>1&&r.k<=8);return q?q.d-q.r.w+3:99};for(const i of t.b)details(B,i,(...a)=>E.push(a),far);const G=new T.Group;if(E.length){
@@ -133,7 +135,7 @@ const o=instances(unit,WALL,E.length,1);fillParts(E,0,o.geometry.attributes.aI.a
 t.g.add(G);t.fine=G;t.ot=1}
 function maysa(t,level){t.ot=0;const{B}=t.c;t.fine.add(otlar(t,pieces(t),fn=>{const c=t.c;for(const i of[...t.b,...t.q])fn(c.x+c.B.x[i],c.z+c.B.z[i],c.B.w[i],c.B.d[i],c.B.c[i],c.B.e[i]);maydonlar(t.x+125,t.z+125,fn)},EX,level>1?900:300))}
 const EX=k=>k<1?.25:k<2?.5:k<3?.55:k<5?1.3:k<9?2.95:.9,help={point:(r,s)=>city.point(r,s),free:(x,z,m)=>!city.solid(x,.5,z)&&![[m,0],[-m,0],[0,m],[0,-m]].some(([a,b])=>city.solid(x+a,.5,z+b)),
-width:(n,r)=>degree(n)<3?0:Math.max(0,...edges(n).filter(q=>q.i!=r.i&&q.k).map(q=>q.w)),cross:(n,r)=>{if(degree(n)<3)return 0;const E=edges(n);return E.filter(q=>q.k>4&&q.k<9).length>2&&E.some(q=>q.i!=r.i&&q.k>4&&q.n!=r.n)?2:E.some(q=>q.i!=r.i&&(!q.k||q.k>2))?1:0}};
+oz:xiyobonda,width:(n,r)=>degree(n)<3?0:Math.max(0,...edges(n).filter(q=>q.i!=r.i&&q.k).map(q=>q.w)),cross:(n,r)=>{if(degree(n)<3)return 0;const E=edges(n);return E.filter(q=>q.k>4&&q.k<9).length>2&&E.some(q=>q.i!=r.i&&q.k>4&&q.n!=r.n)?2:E.some(q=>q.i!=r.i&&(!q.k||q.k>2))?1:0}};
 function make(t,level){const g=new T.Group,{B,P}=t.c,X0=t.x-t.c.x,Z0=t.z-t.c.z,rs=pieces(t);g.position.set(t.x,0,t.z);t.g=g;t.trees=[];const mat=(a,i,x,y,z,...r)=>mat0(a,i,x-X0,y,z-Z0,...r);
 if(t.b.length){const L=t.b,flat=i=>B.k[i]==HOUSE||pitched(B,i),low=i=>B.k[i]==FACTORY||B.k[i]==HOUSE&&B.s[i]%5<3,G=L.filter(i=>flat(i)&&low(i)),H=L.filter(i=>flat(i)&&!low(i)),D=L.filter(i=>B.k[i]==MOSQUE&&B.d[i]>3.5);
 const E=[];if(level)for(const i of L)parts(B,i,(...a)=>E.push(a));
@@ -176,8 +178,8 @@ town(x,z){let b=null,d=2600;for(const p of TOWNS){const e=Math.hypot(p.c[0]-x,p.
 // tasodifiy yo'l nuqtasi, o'yinchidan a..b metr narida
 random(p,a,b,ok){for(let i=0;i<14;i++){const t=Math.random()*PI*2,d=a+Math.random()*(b-a),q=city.road(p.x+Math.sin(t)*d,p.z+Math.cos(t)*d,ok);if(q&&q.r.L>8)return q}return null},
 // piyodalar uchun: yo'lka chetidagi nuqta
-walk(p,a=8,b=75){const q=city.random(p,a,b,r=>r.k>2&&r.k<8);if(!q)return null;const s=Math.random()<.5?-1:1,o=q.r.w+(q.r.k>4?1.3:-.5);return{r:q.r,side:s,x:q.x-q.dz*s*o,z:q.z+q.dx*s*o}},
-along(w){const s=Math.random()*w.r.L,[x,z,dx,dz]=city.point(w.r,s),o=w.r.w+(w.r.k>4?1.3:-.5);return[x-dz*w.side*o,z+dx*w.side*o]},
+walk(p,a=8,b=75){const q=city.random(p,a,b,r=>r.k>2&&r.k<8);if(!q)return null;const m=yolka(q.r,q.dx),s=m?1:Math.random()<.5?-1:1,o=m||q.r.w+(q.r.k>4?1.3:-.5);return{r:q.r,side:s,x:q.x-q.dz*s*o,z:q.z+q.dx*s*o}},
+along(w){const s=Math.random()*w.r.L,[x,z,dx,dz]=city.point(w.r,s),o=yolka(w.r,dx)||w.r.w+(w.r.k>4?1.3:-.5);return[x-dz*w.side*o,z+dx*w.side*o]},
 // A*: yo'llar bo'ylab eng qisqa yo'l. Natija: [[x,z],...]
 route(from,to){if(!RD)return null;const ok=r=>(r.k>0&&r.k<=8)||r.k==LINK,find=q=>city.road(...q,ok,4)??city.road(...q,ok,40),s=find(from),e=find(to);if(!s||!e)return null;if(s.r==e.r)return[from,[s.x,s.z],[e.x,e.z],to];
 const{kind,one,L,half,ends,at,adj,nx,nz,nn}=RD,K=[9,2.4,1.6,1.6,1.25,1.08,1,1,1,9,9,9,1],goal=new Map([[e.r.a,e.s]]);if(!e.r.one)goal.set(e.r.b,Math.min(goal.get(e.r.b)??1e9,e.r.L-e.s));

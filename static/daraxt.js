@@ -52,7 +52,9 @@ TERAK=pair(3,3.4,.17,[[0,3.6,0,.75,1.5],[.08,5.4,0,.9,1.7],[0,7.6,.05,.8,1.7],[.
 // qarag'ay va archa: ignabargli shoxchalar, pastga qarab kengayadi
 function igna(seed,h,y0,R,n,s,rad,near,white){const b=builder(seed),{r}=b,mid=v3(0,y0+(h-y0)*.3,0),tone=p=>(.6+.5*(p.y-y0)/(h-y0))*(.62+.5*Math.min(1,Math.hypot(p.x,p.z)/(R*(1.05-(p.y-y0)/(h-y0)))));b.tube((near?[0,1.45,h*.5,h*.96]:[0,h*.96]).map(y=>v3(0,y,0)),near?[rad*1.15,rad,rad*.7,rad*.12]:[rad,rad*.12],near?7:4,B2,white&&near?1:0);
 for(let i=0;i<n;i++){const t=(i+.5)/n,u=1-Math.sqrt(1-t),a=i*2.39996+r()*.7,q=R*(1.02-u)*(.55+r()*.35),c=v3(Math.cos(a)*q,y0+(h-y0)*u+s*.15,Math.sin(a)*q),k=s*(1.12-u*.55);b.card(c,v3(Math.cos(a)*.75,.9+r()*.3,Math.sin(a)*.75),k,IGNA,mid,tone,k)}return b.done()}
-export const QARAGAY=[igna(21,12,4.2,2.5,70,2.1,.26,1),igna(21,12,4.2,2.3,16,3.4,.26,0)],ARCHA=[igna(33,4.6,.35,1.15,34,1.15,.1,1),igna(33,4.6,.35,1.05,10,1.9,.1,0)];
+export const QARAGAY=[igna(21,12,4.2,2.5,70,2.1,.26,1),igna(21,12,4.2,2.3,16,3.4,.26,0)],
+// ko'cha qarag'ayi: tanasi oqlangan, toji kengroq va past
+OQQARAGAY=[igna(27,10.6,3.1,3,74,2.2,.24,1,1),igna(27,10.6,3.1,2.8,17,3.6,.24,0)],ARCHA=[igna(33,4.6,.35,1.15,34,1.15,.1,1),igna(33,4.6,.35,1.05,10,1.9,.1,0)];
 // katakdan tashqaridagi (kampus) daraxtlar: [x,z,o'lcham]. Uzoqda va sekin qurilmada yengil shakl
 export const ormon=[];
 export function ek(L,geos,parent,x0=0,z0=0){const o=new T.InstancedMesh(geos[1],leafM,L.length),m=new T.Matrix4,q=new T.Quaternion,Y=new T.Vector3(0,1,0),c=new T.Color;let X=0,Z=0;L.forEach(([x,z,s=1],i)=>{const r=(i*2654435761>>>0)/4294967296;o.setMatrixAt(i,m.compose(v3(x,-.05,z),q.setFromAxisAngle(Y,i*1.7),v3(s,s*(.94+r*.18),s)));o.setColorAt(i,c.setRGB(.88+(r*13%1)*.28,.9+(r*5%1)*.18,.85+(r*3%1)*.2));X+=x/L.length;Z+=z/L.length});o.castShadow=o.receiveShadow=true;o.computeBoundingSphere();parent.add(o);ormon.push({o,geos,x:X+x0,z:Z+z0,r:o.boundingSphere.radius});return o}
