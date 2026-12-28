@@ -5,6 +5,7 @@ import * as T from 'three';
 import {scene} from './world.js';
 import {AVTO} from './avto.js';
 import {ISHM} from './ishmashina.js';
+import {EKO} from './ekomobil.js';
 const PI=Math.PI,P=(v=1)=>{const c=Math.round(255*v);return`rgb(${c},0,${c})`},BK='#161616',RUB='#0c0c0c',CHR='#c9ced2',GL='#0a1216';
 const lerp=(a,b,t)=>a+(b-a)*t,at=(L,y)=>{if(y<=L[0][0])return L[0][1];for(let i=1;i<L.length;i++)if(y<=L[i][0])return lerp(L[i-1][1],L[i][1],(y-L[i-1][0])/(L[i][0]-L[i-1][0]));return L.at(-1)[1]};
 // ---- chizish yordamchilari; m — nuqtani rasm koordinatasiga o'tkazadi
@@ -138,7 +139,7 @@ front(q){q.box(0,.52,2.1,.3,'#e4e6e5').box(0,.52,.9,.13,BK,.02).both(k=>q.circ(k
 rear(q){q.box(0,1.3,2.1,2,P(.6)).glass([[-.5,1.5],[.5,1.5],[.5,1.9],[-.5,1.9]],.05)},
 ext(b){b.box(6,.18,.8,-.25,.68,0,'BK');b.box(4.75,2.02,2.16,-.98,1.86,0,'P',.03);for(const y of[.87,2.85])b.box(4.78,.07,2.19,-.98,y,0,'CH');for(const x of[1.4,-3.34])b.both(k=>b.box(.07,2,.07,x,1.86,k*1.06,'CH'));b.box(.03,1.9,.03,-3.37,1.86,0,'BK');b.both(k=>{b.box(.03,1.8,.03,-3.38,1.86,k*.12,'CH');b.box(.06,.12,.36,-3.3,.66,k*.8,'RD');b.box(1.5,.35,.05,.2,.58,k*.95,'BK');b.box(.4,.03,.04,3.12,1.78,k*1.02,'BK');b.box(.05,.42,.2,3.3,1.68,k*1.08,'BK',.02)});b.box(.06,.12,.52,-3.32,.62,0,'WH')},glow:[.9,.75,.66,.8]}};
 Object.assign(MODEL.bus,{kata:1,mark:[5.6,.26,2.76,-.4]});Object.assign(MODEL.yuk,{yuk:1,kata:1,mark:[3.9,.72,1.95,-.98,1.095],chiroq:[2.75,2.28]});MODEL.damas.mark=[2.86,.33,.8,-.22];
-{const h={Q,P,BK,CHR,oyna,wiper};Object.assign(MODEL,AVTO(h),ISHM(h,MODEL))}
+{const h={Q,P,BK,CHR,oyna,wiper};Object.assign(MODEL,AVTO(h),ISHM(h,MODEL));MODEL.eko=EKO}
 RIM.besh=g=>{RIM.spoke(g,5,'#b7bec3',.24);g.strokeStyle='#17191c';g.lineWidth=.05;for(let i=0;i<5;i++){g.save();g.rotate((i+.5)/5*2*PI);g.beginPath();g.moveTo(.35,0);g.lineTo(.9,0);g.stroke();g.restore()}};
 RIM.ten=g=>{RIM.spoke(g,10,'#cfd4d8',.075)};RIM.sport=g=>RIM.spoke(g,5,'#8f969c',.13);
 // ---- rasm va shaklni yig'ish
@@ -184,10 +185,10 @@ const wz0=at(wd,.42)-t-.015,wheels=[];d.ax.forEach((x,i)=>{const wz=d.wzs?.[i]??
 // kuzov uzunligining yarmi: to'qnashuv va masofa uchun
 export const yarim=k=>(MODEL[k]??MODEL.nexia).L/2;
 export const kata=k=>!!MODEL[k]?.kata;
-export const get=k=>kesh[k]??=build(MODEL[k]?k:'nexia');
+export const get=k=>kesh[k]??=MODEL[k]?.qur?MODEL[k].qur(small):build(MODEL[k]?k:'nexia');
 // pushti joy bo'yaladi, ko'kish qora — oyna (yaltiroq), qolgani plastik va rezina
-const mat=(k,c)=>mats[k+c]??=(()=>{const m=new T.MeshStandardMaterial({map:get(k).tx,color:c,alphaTest:.5,roughness:.3,metalness:.05,envMapIntensity:1.05});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);float pk=max(0.,min(tx.r,tx.b)-tx.g);tx.rgb-=vec3(pk,0.,pk);float gl=smoothstep(.0018,.0045,tx.b-tx.r)*(1.-step(.25,tx.b))*step(tx.r,.12)*(1.-smoothstep(0.,.05,pk));diffuseColor=vec4(tx.rgb*(1.+gl*2.)+pk*diffuse,tx.a);`)
-.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.55,.2,smoothstep(.1,.6,pk)),.06,gl);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(.08,.7,gl);')};m.customProgramCacheKey=()=>'mashina';return m})();
+const mat=(k,c)=>mats[k+c]??=(()=>{const lak=MODEL[k].lak??0,m=new T.MeshStandardMaterial({map:get(k).tx,color:c,alphaTest:.5,roughness:.3,metalness:.05,envMapIntensity:1.05});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);float pk=max(0.,min(tx.r,tx.b)-tx.g);tx.rgb-=vec3(pk,0.,pk);float gl=smoothstep(.0018,.0045,tx.b-tx.r)*(1.-step(.25,tx.b))*step(tx.r,.12)*(1.-smoothstep(0.,.05,pk));diffuseColor=vec4(tx.rgb*(1.+gl*2.)+pk*diffuse,tx.a);`)
+.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.55,.2,smoothstep(.1,.6,pk)),.06,gl);').replace('#include <metalnessmap_fragment>',`float metalnessFactor=mix(${lak?`${lak}*smoothstep(.1,.6,pk)+.05`:'.08'},.7,gl);`)};m.customProgramCacheKey=()=>'mashina'+lak;return m})();
 const M4=new T.Matrix4,E=new T.Euler,Vv=new T.Vector3,Qq=new T.Quaternion,ONE=new T.Vector3(1,1,1);
 // mashina ostidagi yumshoq soya: g'ildirak yerga bosib turgandek ko'rinadi
 let sm;const soya=d=>{sm??=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d'),I=g.createImageData(128,64),e=v=>{v=Math.min(1,v);return v*v*(3-2*v)};for(let y=0;y<64;y++)for(let x=0;x<128;x++)I.data[(y*128+x)*4+3]=255*e(Math.min(x,127-x)/18)*e(Math.min(y,63-y)/18);g.putImageData(I,0,0);return[new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),color:0,transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})]})();const m=new T.Mesh(...sm);m.scale.set(d.L*1.1,1,d.W*1.3);m.position.y=.02;return m};

@@ -50,6 +50,8 @@ const pose=(m,v,dt)=>{m.g.position.set(m.x,m.y||0,m.z);m.g.rotation.set(0,m.yaw,
 const me=man(2,51.5,{yaw:PI,s:0x2456a6,l:0x23283a,bag:1,uni:'oddiy',z:1}),zones=[[-12,-16,40,-9],[-9,0,-1,38],[-100,47,100,52],[-90,71,60,74],[4,28,26,38],[-34,-26,34,-21]],npc=[],zonesN=[[425,-60,435,30],[400,-20,460,-14],[412,-70,448,-58],[380,28,480,36],[495,-48,528,-20],[332,-48,365,-20],[400,-124,460,-119],[486,-72,526,-66]];
 const spot=z=>[z[0]+rnd()*(z[2]-z[0]),z[1]+rnd()*(z[3]-z[1])];for(let i=0;i<26;i++){const q=zones[i%6],m=man(...spot(q),{f:i%2,cap:i%9==2,bag:i%3});m.zone=q;m.to=spot(q);m.sp=1+rnd()*.6;npc.push(m)}
 car('gentra',472,-57,0x20252c,PI/2);car('matiz',470,-160,0xc92a2a,0);car('damas',505,-60,0xf4f5f3,PI/2);
+// institut talabalari yasagan ekomobil: bosh bino oldida turadi, minib ko'rsa bo'ladi
+car('eko',456,-59.3,0x0d4c30,PI/2);
 const dress=(m,o)=>redress(m,o);
 const pas=man(-40,73,{s:0x7a4b2a,cap:1,uni:'nimcha'});
 // to'qnashuv
