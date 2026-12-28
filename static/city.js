@@ -167,7 +167,7 @@ const boards=new Map;function board(p){const g=new T.Group;g.position.set(p.at[0
 const free=o=>{const U=[];o.traverse(m=>m.userData.umum&&U.push(m));for(const m of U){m.children[1].dispose();m.removeFromParent()}o.traverse(m=>{if(m.material?.map&&m.geometry?.type=='PlaneGeometry'){m.material.map.dispose();m.material.dispose()}if(m.isInstancedMesh){if(m.own)m.geometry.dispose();m.dispose()}else if(m.geometry)m.geometry.dispose()});o.removeFromParent()};
 function drop(t){if(t.trees){guruhBuz(t.trees);t.trees=null}if(t.yt){guruhBuz(t.yt);t.yt=null}t.ys=t.hg=t.sg=null;if(t.dots){nightOnly.splice(nightOnly.indexOf(t.dots),1);t.dots.material.dispose();t.dots=null}free(t.g);t.g=t.fine=t.kj=t.dev=null}
 const live=new Set;let lastLevel=-1;
-export const city={ready:false,group,live,chunks,inside,view:l=>[380,560,900][l],get stats(){return RD&&{ko_cha:RD.m,tugun:RD.nn}},
+export const city={ready:false,group,live,chunks,inside,chegara:(x,z)=>{const b=back(x,z);return Math.hypot(b[0]-x,b[1]-z)},view:l=>[380,560,900][l],get stats(){return RD&&{ko_cha:RD.m,tugun:RD.nn}},
 // berilgan joy atrofidagi bo'laklar yuklanguncha kutadi
 need([x,z],r=700){const L=[];for(let j=Math.floor((z-r+HALF)/CH);j<=Math.floor((z+r+HALF)/CH);j++)for(let i=Math.floor((x-r+HALF)/CH);i<=Math.floor((x+r+HALF)/CH);i++){const c=i<0||j<0||i>=CC||j>=CC?null:chunks.get(j*CC+i);if(!c)continue;c.keep=performance.now()+2e4;if(c.st<2)L.push(load(c))}return Promise.all(L)},
 // "Mening uyim": uy turgan bo'lakni qayta kiyintiradi va ko'rinib turgan kataklarini yangidan yasaydi
