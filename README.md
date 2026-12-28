@@ -64,7 +64,10 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `apps/core/` | JSON API uchun umumiy tekshiruvlar, `tayyorla` buyrug‘i |
 | `templates/` | O‘yin sahifasi va parolni tiklash sahifalari |
 | `passenger_wsgi.py`, `run.py`, `deploy/` | cPanel, VDS va nginx uchun ishga tushirish fayllari |
-| `static/ishlar.js` | Oddiy aholi uchun 45 ta ish: mahalla, shahar xizmati, haydovchi, hunar, qishloq, ziyoli, sport, hokimiyat. Yangi ish qo‘shsang, nomini `apps/game/scoring.py` dagi `JOBS` ga ham yoz |
+| `static/ishlar.js` | Oddiy aholi uchun ishlar: mahalla, shahar xizmati, haydovchi, hunar, qishloq, ziyoli, sport, hokimiyat (45 ta) va umumiy yordamchilar. Yangi ish qo‘shsang, nomini `apps/game/scoring.py` dagi `JOBS` ga ham yoz |
+| `static/kasblar.js` | Viloyat kasblari bo‘yicha yana 53 ta ish: Asakada avtozavod, Shahrixonda pichoqchilik, Baliqchida issiqxona, Xonobodda GES va hokazo. Ko‘pi bino ichida bajariladi |
+| `static/ichki.js` | Binolarning ichi: eshik oldida turib kirsa bo‘ladi, 26 xil xona (uy, kvartira, do‘kon, bank, shifoxona, sex…). Xona kirganda yasaladi, chiqqanda o‘chiriladi |
+| `static/hayot.js` | Ko‘cha hayoti: gaplashib turganlar, bekatda kutayotganlar, bozor rastalari, koptok o‘ynayotgan bolalar |
 | `static/mashina.js` | Mashinalar: Damas, Conecto avtobusi, Matiz, Nexia, Cobalt, Gentra, Camaro, Isuzu furgoni. Yangi model uchun `MODEL` ga o‘lchamlari va chizmasini qo‘sh |
 | `static/hokim.js` | Hokimlar ro‘yxati va faqat hokimlarga ochiladigan 11 ta missiya (nomlari `scoring.py` dagi `HOKIM` da ham bo‘lsin). Hokim admin panelda tayinlanadi, o‘yindagilar darrov ko‘radi |
 | `static/day.js` | Talaba hayoti: dars jadvali, savollar, voqealar |
@@ -81,6 +84,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `tools/sirt.py` | Asfalt, bruschatka, suvoq, yer va barg teksturalarini haqiqiy suratlardan yasaydi (`static/sirt/`) |
 | `tools/daraxt.py` | Daraxt, buta va gullarni Blender ichida haqiqiy barg suratlaridan yasaydi (`static/daraxt/`) |
 | `tools/buyum.py` | Binolardagi konditsioner, antenna, hisoblagich, quyosh paneli kabi buyumlarni Blenderda yasaydi (`static/buyum/`), devor eskirishi teksturasini tayyorlaydi (`static/sirt/eski.webp`) |
+| `tools/ichki.py` | Xona ichidagi 40 xil mebel va jihozni Blenderda yasaydi (`static/buyum/i.bin`) |
 | `static/havo.js` | Ob-havo: yomg‘ir, bulut, ho‘l yo‘l. Avto rejimda vaqtga qarab hisoblanadi, hamma o‘yinchida bir xil. Menyudagi “Ob-havo” tugmasi bilan almashtiriladi |
 | `static/darvoza.js` | Uylar darvozasining turi va rangi (shakllari `tools/buyum.py` da) |
 | `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan va Sentinel-2 suratidan yasaydi. O‘yinni ishga tushirishga kerak emas |

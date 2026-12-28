@@ -31,6 +31,16 @@ JOBS = {
     "Avtousta", "Dorixonachi", "Kulol", "Paxta terimi", "Cho‘pon", "Bog‘ hosili", "Asalarichi", "Mirob",
     "Maktab o‘qituvchisi", "Oilaviy shifokor", "Muxbir", "Sayyohga gid", "Dasturchi", "Tonggi yugurish",
     "Shahar rallisi", "Mahalla zakovati", "Hokim yordamchisi", "Mahalla murojaati", "Tashabbusli byudjet",
+    # viloyat kasblari (static/kasblar.js)
+    "Avtozavod konveyeri", "Sinovchi haydovchi", "Trikotaj to‘quvchi", "Pillachi", "Ip yigiruvchi",
+    "G‘isht pishiruvchi", "Neftchi", "GES muhandisi", "Payvandchi", "Paxta tozalovchi", "Mebelchi",
+    "Shahrixon pichoqchisi", "Do‘ppido‘z", "Tandirchi", "Etikdo‘z", "Beshikchi", "Misgar", "Zargar",
+    "Ganchkor va naqqosh", "Telefon ustasi", "Qandolatchi", "Choyxonachi", "To‘y fotografi", "Sozanda", "Gulchi",
+    "Do‘kon kassiri", "Issiqxona bog‘boni", "Hovuz baliqchisi", "Uzumchi sohibkor", "Chorvador", "Veterinar",
+    "Traktorchi", "G‘allakor", "Parrandaboqar", "O‘rmonchi", "Temiryo‘lchi", "Gaz ustasi", "Internet montajchisi",
+    "Yo‘l ustasi", "Nasos stansiyasi operatori", "Bojxonachi", "Kanal qutqaruvchisi", "Shaharlararo kirakash",
+    "Ovqat kuryeri", "Avtomoyka", "Sanatoriy hamshirasi", "Bog‘cha tarbiyachisi", "Notarius", "Bank maslahatchisi",
+    "Arxeolog", "Stomatolog", "Tikuvchilik dizayneri", "Kurash polvoni",
 }
 # static/hokim.js: faqat hokim etib tayinlangan o'yinchiga ochko beradi
 HOKIM = {
@@ -197,7 +207,7 @@ def clean_profile(d: dict):
         return None
     own = sorted({x for x in own[:200] if isinstance(x, str) and ident.fullmatch(x)})[:100]
     done = d.get("done") if isinstance(d.get("done"), list) else []
-    done = sorted({x for x in done[:200] if isinstance(x, str) and ident.fullmatch(x)})[:120]
+    done = sorted({x for x in done[:500] if isinstance(x, str) and ident.fullmatch(x)})[:300]
     wear = {k: v for k, v in list(wear.items())[:16]
             if ident.fullmatch(k) and isinstance(v, str) and ident.fullmatch(v)}
     profile = {"money": number(d["money"], 0, 10 ** 9), "own": own, "wear": wear, "done": done}

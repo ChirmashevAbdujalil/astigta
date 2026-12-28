@@ -5,10 +5,12 @@ import {darvoza} from './darvoza.js';
 import {U,NOISE} from './mat.js';
 export const HOUSE=0,FLATS=1,PUBLIC=2,FACTORY=3,SHOP=4,MOSQUE=5,CANOPY=6,BALCONY=7,COOLER=8,PLAIN=9,CORNICE=10;
 export const uNight={value:0};
+// do'kon peshlavhalari: qaysi oynaga qaysi biri tushishi shader va JS da bir xil hisoblanadi (peshlavha())
+export const PESHLAVHA=['OZIQ-OVQAT','DORIXONA','SARTAROSHXONA','GO‘ZALLIK SALONI','MILLIY TAOMLAR','QURILISH MOLLARI','KIYIM-KECHAK','MOBIL ALOQA','XO‘JALIK MOLLARI','ISSIQ NON','KANSELYARIYA','AVTO EHTIYOT QISMLAR','SOMSA · CHOY','MEBEL SALONI','OYOQ KIYIMLAR','TELEFON TA’MIRI','ZARGARLIK','BOLALAR DUNYOSI','GILAMLAR','FAST-FUD','GO‘SHT DO‘KONI','MAISHIY TEXNIKA','STOMATOLOGIYA','KIR YUVISH','PARDALAR','SHIRINLIKLAR','OPTIKA','GULLAR','NOTARIUS','KOMPYUTER XIZMATI','MATOLAR','CHOYXONA'],peshlavha=(s,yon,musbat,un)=>(un*11+s%256*7+(yon?3:0)+(musbat?5:0))%32;
 const tex=u=>{const t=new T.TextureLoader().load('city/'+u);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t},uP={value:tex('../sirt/devor.webp')},uG={value:tex('gisht.webp')},uE={value:tex('../sirt/eski.webp')},uS={value:null};
 // peshtaxtalar: 2 ustun, 16 qator
 {const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d'),B=['#b3221c','#14539c','#0e6b3c','#c8720c','#26282e','#6b1f63','#0c7c86','#f2f0ea'];
-['OZIQ-OVQAT','DORIXONA','SARTAROSHXONA','GO‘ZALLIK SALONI','MILLIY TAOMLAR','QURILISH MOLLARI','KIYIM-KECHAK','MOBIL ALOQA','XO‘JALIK MOLLARI','ISSIQ NON','KANSELYARIYA','AVTO EHTIYOT QISMLAR','SOMSA · CHOY','MEBEL SALONI','OYOQ KIYIMLAR','TELEFON TA’MIRI','ZARGARLIK','BOLALAR DUNYOSI','GILAMLAR','FAST-FUD','GO‘SHT DO‘KONI','MAISHIY TEXNIKA','STOMATOLOGIYA','KIR YUVISH','PARDALAR','SHIRINLIKLAR','OPTIKA','GULLAR','NOTARIUS','KOMPYUTER XIZMATI','MATOLAR','CHOYXONA'].forEach((t,i)=>{const x=i%2*512,y=(i>>1)*64,b=B[(i*5+(i>>3))%8],w=b=='#f2f0ea';g.fillStyle=b;g.fillRect(x,y,512,64);g.fillStyle=w?'#b3221c':'#ffffff22';g.fillRect(x,y+58,512,6);g.fillStyle=w?'#15305c':i%5==1?'#ffd34d':'#fff';let s=40;do g.font=`800 ${s}px Inter,Arial,sans-serif`;while(g.measureText(t).width>440&&s-->16);g.textAlign='center';g.textBaseline='middle';g.fillText(t,x+256,y+31)});
+PESHLAVHA.forEach((t,i)=>{const x=i%2*512,y=(i>>1)*64,b=B[(i*5+(i>>3))%8],w=b=='#f2f0ea';g.fillStyle=b;g.fillRect(x,y,512,64);g.fillStyle=w?'#b3221c':'#ffffff22';g.fillRect(x,y+58,512,6);g.fillStyle=w?'#15305c':i%5==1?'#ffd34d':'#fff';let s=40;do g.font=`800 ${s}px Inter,Arial,sans-serif`;while(g.measureText(t).width>440&&s-->16);g.textAlign='center';g.textBaseline='middle';g.fillText(t,x+256,y+31)});
 const t=uS.value=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.anisotropy=8}
 // aI = [tur, urug' (0–255), qavat, rang (5-5-4 bit) + ko'chaga qaragan tomon * 16384]
 export const pack=(r,g,b,s=0)=>Math.round(r*31)+Math.round(g*31)*32+Math.round(b*15)*1024+s*16384,hex=(h,s)=>pack((h>>16)/255,(h>>8&255)/255,(h&255)/255,s);
@@ -95,7 +97,7 @@ if(k==2.)h=vec2(.95,.95);if(k==3.){h=vec2(b*.42,.7);ct.y=fh*.64;if(fl<1.5&&st&&r
 if(shop){h=vec2(b*.5-.13,1.17);ct.y=1.24;D=.12;}if(door){h=vec2(k==2.?1.15:.68,1.1);ct.y=1.08-base*.3;D=.3;}if(gate&&k==0.){h=vec2(1.32,1.3);ct.y=1.;D=.22;}
 if(tq){h=vec2(b*.33,fh*.41);ct.y=h.y-.4;D=1.1;door=false;float z=max(abs(q.x)-b*.44,q.y-fh*.93),d=star(vec2(x,y)/.7);c=mix(c,mix(vec3(.10,.40,.52),vec3(.90,.88,.80),1.-smoothstep(.03,.06+px,abs(d-.33))),step(abs(z+.38),.34)*mid);}
 h=min(h,vec2(b*.47,fh*.47));if(!gate)ct.y=clamp(ct.y,h.y+.02,fh-h.y-.03);if(gate&&k==0.)h.y=min(h.y,(fh-.2+base)*.5);if(gate&&k==0.)ct.y=h.y-base;
-if(shop){float un=floor(i*.5),wh=mod(n,2.)>.5&&i==n-1.?0.:1.,id=floor(h21(vec2(un+sf,7.))*31.99),y0=fh-.88;vec2 uv=vec2((cx-un*2.)*.5,(q.y-y0)/.86);if(uv.y>0.&&uv.y<1.){vec2 a=vec2((mod(id,2.)+(wh>.5?uv.x:.02))*.5,1.-(floor(id*.5)+1.-uv.y)/16.),g=vec2(1./(b*4.),1./(.86*16.));vec3 t=textureGrad(uS,a,dFdx(x)*vec2(g.x,0.)+dFdx(y)*vec2(0.,g.y),dFdy(x)*vec2(g.x,0.)+dFdy(y)*vec2(0.,g.y)).rgb;c=t;bmp=vec2(0.);gEm+=uNight*t*t*.8*step(.25,h21(vec2(id,sf)));}}
+if(shop){float un=floor(i*.5),wh=mod(n,2.)>.5&&i==n-1.?0.:1.,id=mod(un*11.+sd*7.+(side?3.:0.)+(vNm.x+vNm.z>0.?5.:0.),32.),y0=fh-.88;vec2 uv=vec2((cx-un*2.)*.5,(q.y-y0)/.86);if(uv.y>0.&&uv.y<1.){vec2 a=vec2((mod(id,2.)+(wh>.5?uv.x:.02))*.5,1.-(floor(id*.5)+1.-uv.y)/16.),g=vec2(1./(b*4.),1./(.86*16.));vec3 t=textureGrad(uS,a,dFdx(x)*vec2(g.x,0.)+dFdx(y)*vec2(0.,g.y),dFdy(x)*vec2(g.x,0.)+dFdy(y)*vec2(0.,g.y)).rgb;c=t;bmp=vec2(0.);gEm+=uNight*t*t*.8*step(.25,h21(vec2(id,sf)));}}
 if(!blind||gate||door){
 float o=ar?arch(q,ct,h):rc(q,ct,h),fr=ar?arch(q,ct,h+.13):rc(q,ct,h+(k==0.?.13:.07));
 vec3 tc=tq?vec3(.88,.82,.68):k==0.?(mod(sd,4.)<2.?vec3(.93,.92,.89):vec3(.62,.74,.80)):k==2.?vec3(.94,.93,.9):c*1.06;if(!shop&&!balc)c=mix(c,tc,fr*(1.-o)*(k==1.||k==3.?.5:.95));
@@ -136,10 +138,10 @@ const PAR=[0xe6e2d6,0xd8cfb8,0xe9e6dc,0xa9bda8,0xe4e0d4,0xb4c6ce,0xd6bd90,0xcfd2
 const PI=Math.PI,rnd=(...a)=>{let h=2166136261;for(const v of a)h=Math.imul(h^(v|0),16777619);h^=h>>>13;h=Math.imul(h,1274126177);return((h^h>>>16)>>>0)/4294967296};
 export const vivid=r=>{const a=(r&31)/31,b=(r>>5&31)/31,c=(r>>10&15)/15;return Math.max(a,b,c)-Math.min(a,b,c)>.17};
 export const pitched=(B,i)=>B.k[i]>0&&B.k[i]<5&&B.d[i]<14&&B.d[i]>2&&vivid(B.r[i]);
-function face(B,i,s){const C=B.c[i],E=B.e[i],q=s%2?-1:1,a=s<2,tx=(a?C:E)*q,tz=(a?E:-C)*q,nx=(a?-E:C)*q,nz=(a?C:E)*q,L=2*(a?B.w[i]:B.d[i]),o=a?B.d[i]:B.w[i];
+export function face(B,i,s){const C=B.c[i],E=B.e[i],q=s%2?-1:1,a=s<2,tx=(a?C:E)*q,tz=(a?E:-C)*q,nx=(a?-E:C)*q,nz=(a?C:E)*q,L=2*(a?B.w[i]:B.d[i]),o=a?B.d[i]:B.w[i];
 return{L,dar:(put,s,x,w,h)=>put.b.push(darvoza(s,B.x[i]+tx*(x-L/2)+nx*(o+.01),0,B.z[i]+tz*(x-L/2)+nz*(o+.01),Math.atan2(-tz,tx),w,h)),ob:(put,n,x,y,out=0,s=1,c)=>put.b.push([n,B.x[i]+tx*(x-L/2)+nx*(o+out),y,B.z[i]+tz*(x-L/2)+nz*(o+out),Math.atan2(-tz,tx),s,c]),at:(x,out)=>[B.x[i]+tx*(x-L/2)+nx*(o+out),B.z[i]+tz*(x-L/2)+nz*(o+out)],
 box(put,x,y,out,w,h,d,k,c,f=1,sd=0){const X=B.x[i]+tx*(x-L/2)+nx*(o+out+d/2),Z=B.z[i]+tz*(x-L/2)+nz*(o+out+d/2);a?put(X,y,Z,C,E,w,h,d,k,sd,f,c):put(X,y,Z,C,E,d,h,w,k,sd,f,c)}}}
-const doorSide=(B,i)=>{const s=B.r[i]>>14;return s>1?0:s};
+export const doorSide=(B,i)=>{const s=B.r[i]>>14;return s>1?0:s};
 // doim ko'rinadigan yirik qismlar
 export function parts(B,i,put){const k=B.k[i],s=B.s[i],H=B.h[i],W=B.w[i]*2,D=B.d[i]*2,f=B.f[i];
 if(k>0&&k<6&&!pitched(B,i))put(B.x[i],H-.06+i%5*.012,B.z[i],B.c[i],B.e[i],W+.44,.3,D+.44,CORNICE,s,1,B.r[i]);
