@@ -83,7 +83,7 @@ const outer=new T.Mesh(new T.PlaneGeometry(6000,6000,40,40),new T.MeshLambertMat
 
 const get=(u,k)=>fetch('city/'+u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r[k]()}),reader=(buf,o=0)=>({at:()=>o,u32(k){const a=new Uint32Array(buf,o,k);o+=k*4;return a},i32(k){const a=new Int32Array(buf,o,k);o+=k*4;return a},u16(k){const a=new Uint16Array(buf,o,k);o+=k*2;return a},i16(k){const a=new Int16Array(buf,o,k);o+=k*2;return a},u8(k){const a=new Uint8Array(buf,o,k);o+=k;return a}});
 const tileOf=(x,z)=>clamp((z+HALF)/TILE|0,0,TN-1)*TN+clamp((x+HALF)/TILE|0,0,TN-1),signs=new Map;
-export async function loadCity(){const[buf,js]=await Promise.all([get('yollar.bin?v=4','arrayBuffer'),get('viloyat.json?v=4','json')]);
+export async function loadCity(){const[buf,js]=await Promise.all([get('yollar.bin?v=5','arrayBuffer'),get('viloyat.json?v=5','json')]);
 for(const[c,full]of js.bolaklar)chunks.set(c,{c,full,x:c%CC*CH-HALF,z:(c/CC|0)*CH-HALF,st:0});names=js.nomlar;counties=js.tumanlar;BORDER=js.chegara;SHEETS=js.varaqlar;
 for(const p of js.joylar){const s=Math.sin(p[6]),c=Math.cos(p[6]),q={t:p[0],g:p[1],c:[p[2],p[3]],road:[p[4],p[5]],yaw:p[6],w:p[7],in:counties[p[8]],at:[p[4]+s*(p[7]+1.9),p[5]+c*(p[7]+1.9)],go:chetga([p[4]+s*(p[7]-.8),p[5]+c*(p[7]-.8)],[p[2],p[3]])};PLACES.push(q);if(q.g=='Shahar'||q.g=='Qishloq')TOWNS.push(q);if(q.g=='Mahalla')MAHALLA.push(q);const k=tileOf(...q.at);signs.has(k)?signs.get(k).push(q):signs.set(k,[q])}
 const r=reader(buf),[,m,pts,nn]=r.u32(4),first=r.i32(m*2),ends=r.u32(m*2),name=r.u16(m),len=r.u16(m),d=r.i16((pts-m)*2),flag=r.u8(m),half=r.u8(m);
@@ -112,7 +112,7 @@ c.tiles=Array.from({length:PER*PER},(_,i)=>({c,i:(c.c%CC)*PER+i%PER,j:(c.c/CC|0)
 const g=c.g=new T.Group;g.position.set(c.x,0,c.z);const map=new T.Texture;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.repeat.setScalar(250/252);map.offset.setScalar(1/252);const y=new T.Mesh(flatG,groundMat(map));y.position.set(CH/2,-.055,CH/2);y.receiveShadow=true;y.renderOrder=-.9;y.layers.enable(3);YV.n++;y.visible=false;g.add(y);c.map=map;c.ground=y;
 const im=new Image,u=URL.createObjectURL(new Blob([new Uint8Array(buf,r.at())],{type:'image/webp'}));im.onload=im.onerror=()=>{URL.revokeObjectURL(u);if(c.map!=map)return;if(im.width){map.image=im;map.needsUpdate=true}y.visible=true};im.src=u;
 const W=[];let o=0;for(const k of wl){const v=[];for(let i=0;i<k;i++,o++)v.push(new T.Vector2(wx[o*2]*.05,-wx[o*2+1]*.05));const q=new T.ShapeGeometry(new T.Shape(v));q.rotateX(-PI/2);W.push(q)}if(W.length){const w=new T.Mesh(mergeGeometries(W),water);w.position.y=-.04;w.receiveShadow=true;w.renderOrder=-.5;g.add(w);c.water=w;W.forEach(q=>q.dispose())}group.add(g);c.st=2}
-function load(c){if(c.st)return c.job??Promise.resolve();c.st=1;return c.job=get(`b/${c.c}.bin?v=4`,'arrayBuffer').then(b=>{parse(c,b);c.job=null}).catch(e=>{c.job=null;c.st=3;setTimeout(()=>c.st=0,4000);throw e})}
+function load(c){if(c.st)return c.job??Promise.resolve();c.st=1;return c.job=get(`b/${c.c}.bin?v=5`,'arrayBuffer').then(b=>{parse(c,b);c.job=null}).catch(e=>{c.job=null;c.st=3;setTimeout(()=>c.st=0,4000);throw e})}
 function unload(c){for(const t of c.tiles)if(t.g){drop(t);live.delete(t)}c.g.removeFromParent();c.map.dispose();c.ground.material.dispose();c.water?.geometry.dispose();c.B=c.P=c.tiles=c.at=c.cells=c.g=c.map=c.ground=c.water=null;c.st=0}
 // viloyat chegarasi
 const inside=(x,z)=>{const c=chunkAt(x,z);if(!c)return false;if(c.full)return true;const b=BORDER;let r=false;for(let i=0,j=b.length-2;i<b.length;j=i,i+=2)if(b[i+1]>z!=b[j+1]>z&&x<(b[j]-b[i])*(z-b[i+1])/(b[j+1]-b[i+1])+b[i])r=!r;return r};
@@ -201,7 +201,7 @@ town(x,z){let b=null,d=2600;for(const p of TOWNS){const e=Math.hypot(p.c[0]-x,p.
 // tasodifiy yo'l nuqtasi, o'yinchidan a..b metr narida
 random(p,a,b,ok,kop){for(let i=0;i<14;i++){const t=Math.random()*PI*2,d=a+Math.random()*(b-a),q=city.road(p.x+Math.sin(t)*d,p.z+Math.cos(t)*d,ok);if(q&&q.r.L>8&&(kop||!q.r.kop))return q}return null},
 // piyodalar uchun: yo'lka chetidagi nuqta
-walk(p,a=8,b=75){const q=city.random(p,a,b,r=>r.k>2&&r.k<8);if(!q)return null;const m=yolka(q.r,q.dx),s=m?1:Math.random()<.5?-1:1,o=m||q.r.w+(q.r.k>4?1.3:-.5);return{r:q.r,side:s,x:q.x-q.dz*s*o,z:q.z+q.dx*s*o}},
+walk(p,a=8,b=75){const q=city.random(p,a,b,r=>r.k>2&&r.k<8);if(!q)return null;const m=yolka(q.r,q.dx),s=m&&q.r.one?1:Math.random()<.5?-1:1,o=m||q.r.w+(q.r.k>4?1.3:-.5);return{r:q.r,side:s,x:q.x-q.dz*s*o,z:q.z+q.dx*s*o}},
 along(w){const s=Math.random()*w.r.L,[x,z,dx,dz]=city.point(w.r,s),o=yolka(w.r,dx)||w.r.w+(w.r.k>4?1.3:-.5);return[x-dz*w.side*o,z+dx*w.side*o]},
 // A*: yo'llar bo'ylab eng qisqa yo'l. Natija: [[x,z],...]
 route(from,to,kp){if(!RD)return null;const ok=r=>(r.k>0&&r.k<=8)||r.k==LINK,find=(q,k)=>{const f=r=>ok(r)&&(k?r.kop:!r.kop);return city.road(...q,f,4)??city.road(...q,f,40)},s=find(from,kp),e=find(to);if(!s||!e)return null;if(s.r==e.r)return[from,[s.x,s.z],[e.x,e.z],to];

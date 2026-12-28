@@ -161,9 +161,11 @@ def place(field, roads, half, land, taken, closed):
     """Tom ulushi bor, lekin bino chizilmagan joylarga uylar qo'yadi: [x, z, uzunlik, eni, burchak, katta binomi, urug'].
 
     field: learn() natijasi; taken: chizilgan binolar; closed: uy tushmaydigan joylar (suv, institut hududi).
-    Uy eng yaqin ko'chaga qarab buriladi, birinchi qatordagisi ko'cha chizig'iga tekislanadi."""
+    Mahallalar ko'cha bo'ylab hovli-hovli teriladi (tools/mahalla.py), ko'chadan uzoqdagi yakka uylar suratdagi o'rnida qoladi.
+    Ikkinchi natija: tor ko'chalar qo'shilgan yo'llar ro'yxati."""
+    import mahalla
     from rasterio.warp import transform
-    from scipy.ndimage import find_objects, gaussian_filter, label, maximum_filter, uniform_filter
+    from scipy.ndimage import distance_transform_edt, find_objects, gaussian_filter, label, map_coordinates, maximum_filter
     want, have = field.astype(np.float32) / 255
     rng = np.random.default_rng(3)
     bare = gaussian_filter(have, 6) < .4 * gaussian_filter(want, 6)
@@ -186,6 +188,29 @@ def place(field, roads, half, land, taken, closed):
         halls.append(shapely.transform(hull, lambda a: a + [X0 + s[1].start * 10, Y1 - s[0].start * 10]))
         need[s][mine] = 0
     need[:] = np.where(gaussian_filter((need == 0).astype(np.float32), .6) > .8, 0, need)
+
+    # ---- mahallalar: tor ko'chalar va hovlilar qatori
+    co, si = math.cos(city.TURN), math.sin(city.TURN)
+
+    def pixel(p):
+        u, v = p[:, 0], -(p[:, 1] - city.SHIFT)
+        q = utm(np.stack([city.LON + (u * co + v * si) / city.KX, city.LAT + (-u * si + v * co) / city.KY], 1))
+        return np.stack([(Y1 - q[:, 1]) / 10 - .5, (q[:, 0] - X0) / 10 - .5])
+    smooth = gaussian_filter(need, 1.3)
+    dense = lambda p: map_coordinates(smooth, pixel(p), order=1)
+    roads = mahalla.promote(roads, dense)
+    half = [city.HALF[mahalla.LANE] if r[0] == mahalla.LANE else h for r, h in zip(roads, half)]
+    added, cuts = mahalla.lanes(roads, half, dense, land, taken, closed)
+    whole, was = city.split_roads(roads + added, cuts)
+    half = [([*half, *[city.HALF[mahalla.LANE]] * len(added)])[i] for i in was]
+    roads = whole
+    print("tor ko'chalar", len(added), "km", round(sum(shapely.LineString(q[3]).length for q in added) / 1000), flush=True)
+    rows = mahalla.yards(roads, half, dense, land, taken, closed, rng)
+    # qator turgan joylar band: qolgan yakka uylar faqat ulardan va ko'chalardan uzoqda
+    busy = np.ones(need.shape, bool)
+    r, q = np.round(pixel(rows[0][:, :2])).astype(int)
+    busy[np.clip(r, 0, H - 1), np.clip(q, 0, W - 1)] = False
+    need[distance_transform_edt(busy) < 3.6] = 0
     for turn in range(7):
         m = gaussian_filter(need, .7)
         r, c = np.nonzero((m == maximum_filter(m, 3)) & (m > (.16 if turn < 3 else .11)))
@@ -227,7 +252,7 @@ def place(field, roads, half, land, taken, closed):
     long = main / deep
     along = np.where(rng.random(len(at)) < .7, 0, 1)  # qolganlari ko'chaga yon tomoni bilan turadi
     thick = np.where(along == 0, deep, long)
-    front = wide[j] + 2.2 + seed % 5 * .25 + thick / 2
+    front = wide[j] + 2.2 + thick / 2
     first = gap < front + 8
     at = at + out * np.where(first, front - gap, 0)[:, None]
     turn = (np.arctan2(d[:, 1], d[:, 0]) + along * math.pi / 2) % math.pi
@@ -254,11 +279,11 @@ def place(field, roads, half, land, taken, closed):
         square = np.maximum(big[k, 2], big[k, 3]) < 1.7 * np.minimum(big[k, 2], big[k, 3])
         big[k[square], 4] = np.arctan2(v[square, 1] - u[square, 1], v[square, 0] - u[square, 0]) % math.pi
         big = big[shapely.contains_xy(land, big[:, 0], big[:, 1])]
-    every = np.concatenate([big, base, more])
-    n, m = len(big), len(base)
-    parent = np.concatenate([np.full(n + m, -1), n + extra])
-    rank = np.concatenate([np.zeros(n), np.where(first, 1, 2), np.full(len(extra), 3)])
-    seeds = np.concatenate([rng.integers(0, 256, n), seed, seed[extra]])
+    every = np.concatenate([big, rows[0], base, more])
+    n, m, k = len(big), len(base), len(rows[0])
+    parent = np.concatenate([np.full(n, -1), np.where(rows[2] < 0, -1, n + rows[2]), np.full(m, -1), n + k + extra])
+    rank = np.concatenate([np.zeros(n), rows[1], np.where(first, 4, 5), np.full(len(extra), 6)])
+    seeds = np.concatenate([rng.integers(0, 256, n), rows[3], seed, seed[extra]])
 
     # ---- yo'l, suv va boshqa uy ustiga tushganini olib tashlaymiz
     box = city.plates(*every.T)
@@ -267,7 +292,8 @@ def place(field, roads, half, land, taken, closed):
     ok[STRtree(box).query(shapely.buffer([shapely.LineString(p) for p, _ in lanes], [h + .7 for _, h in lanes]), predicate="intersects")[1]] = False
     for other, away in ((taken, 1.2), (closed, 2)):
         ok[STRtree(other).query(box, predicate="dwithin", distance=away)[0]] = False
-    a, b = STRtree(box).query(box, predicate="dwithin", distance=.6)
+    thin = city.plates(*every[:, :2].T, every[:, 2] - .2, every[:, 3] - .2, every[:, 4])  # qatordagi uylar devor-devor turadi
+    a, b = STRtree(thin).query(thin, predicate="intersects")
     order = np.argsort(rank, kind="stable")
     rank[order] = np.arange(len(order))
     pairs = {}
@@ -277,9 +303,9 @@ def place(field, roads, half, land, taken, closed):
     for u in order.tolist():
         if ok[u] and (parent[u] >= 0 and not ok[parent[u]] or any(ok[v] for v in pairs.get(u, ()))):
             ok[u] = False
-    print("topilgan uylar", int(ok[n:n + m].sum()), "ikkinchi qanoti", int(ok[n + m:].sum()), "katta bino", int(ok[:n].sum()),
-          "ko'cha yoqasida", int((ok[n:n + m] & first).sum()), "ko'chadan 60 m dan uzoq", int((ok[n:n + m] & (gap > 60)).sum()))
-    return np.concatenate([every, (np.arange(len(every)) < n)[:, None], seeds[:, None]], 1)[ok]
+    main = np.flatnonzero(rows[2] < 0) + n
+    print("qatordagi hovlilar", int(ok[main].sum()), "yakka uylar", int(ok[n + k:n + k + m].sum()), "katta bino", int(ok[:n].sum()), "bo'laklar", int(ok.sum()), "tushib qolgani", int((~ok).sum()))
+    return np.concatenate([every, (np.arange(len(every)) < n)[:, None], seeds[:, None]], 1)[ok], roads
 
 
 if __name__ == "__main__":

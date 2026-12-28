@@ -1,6 +1,7 @@
 // Shoh ko'chalar kesimi: ajratuvchi maysazor va panjara, yo'l bo'yi maysasi, bruschatkali xiyobon, daraxt qatori, chiroqlar, svetofor, bekat.
 // Alisher Navoiy, Bobur, Amir Temur va Milliy Tiklanish ko'chalari. O'qi, eni va chorrahalari OpenStreetMap'dan o'lchab olingan; ko'rinishi 2016, 2023 va 2026-yil suratlariga qarab; Milliy Tiklanishniki taxminiy.
 // Yangi ko'cha qo'shish: KOCHA ro'yxatiga xuddi shunday yozuv kiritiladi.
+import {TUMAN} from './tumanlar.js';
 const PI=Math.PI;
 // C — o'q nuqtalari [x, z, ikki qatnov qismi orasi]; w — qatnov qismining yarim eni; s — x bo'yicha o'lchanadi
 // uz — uzilishlar: o'rta (ajratuvchi yo'lak), a (+z tomon), b (-z tomon); a2, b2 — faqat yo'ldan uzoqdagi qatorda
@@ -39,10 +40,15 @@ C:[[-2540,2000.1,8.1],[-2400,2030.5,8.6],[-2360,2037.6,9.2],[-2340,2040.4,10.3],
 orta:[[-1984,-1970],[-1766,-1755],[-1560,-1549],[-1484,-1473],[-1341,-1330],[-1294,-1282],[-1264,-1253],[-1197,-1196]],a:[[-2483,-2480],[-2400,-2395],[-2180,-2178],[-2053,-2050],[-1976,-1962],[-1779,-1774],[-1639,-1634],[-1482,-1479],[-1393,-1387],[-1260,-1257],[-1197,-1196]],a2:[[-2479,-2479],[-2401,-2401],[-2181,-2181],[-2073,-2054],[-1961,-1960],[-1781,-1780],[-1483,-1483],[-1386,-1368]],
 b:[[-2345,-2341],[-1990,-1977],[-1925,-1920],[-1869,-1866],[-1849,-1847],[-1821,-1819],[-1746,-1741],[-1636,-1632],[-1556,-1553],[-1533,-1530],[-1516,-1513],[-1480,-1477],[-1456,-1453],[-1408,-1404],[-1371,-1368],[-1290,-1287],[-1197,-1196]],b2:[[-2468,-2454],[-2431,-2420],[-1992,-1991],[-1919,-1918],[-1865,-1865],[-1846,-1846],[-1291,-1291]],
 kopir:[-9e4,-9e4],svet:[[-1984,-1970],[-1766,-1755],[-1560,-1549],[-1484,-1473],[-1341,-1330],[-1294,-1282],[-1264,-1253]],bekat:[[-1430,1],[-1830,1],[-2250,1],[-1600,-1],[-2120,-1],[-2380,-1]],panjara:[],garland:[]}];
+// tuman markazlarining bosh ko'chalari: o'lchovlari tools/markaz.py dan, kesimi shu yerdagi torroq ko'chaniki. bitta — ajratuvchisiz yaxlit ko'cha
+for(const K of TUMAN)KOCHA.push({tor:1,bolak:98,kopir:[-9e4,-9e4],panjara:[],garland:[],oz:1,soya:/^Xonobod/.test(K.nom),...K});
 for(const K of KOCHA)K.at=s=>{const C=K.C;let i=1;while(i<C.length-1&&C[i][0]<s)i++;const a=C[i-1],b=C[i],t=(s-a[0])/(b[0]-a[0]),l=Math.hypot(b[0]-a[0],b[1]-a[1]);const u=a[1]+(b[1]-a[1])*t,p=(b[0]-a[0])/l,q=(b[1]-a[1])/l,g=a[2]+(b[2]-a[2])*t;return K.tik?[u,s,q,p,g]:[s,u,p,q,g]};
 // nuqta ko'cha yo'lagida bo'lsa: o'qdan masofa (+ -z tomonga emas, +z tomonga), aks holda null
 const top=(x,z)=>{for(const K of KOCHA){const s=K.tik?z:x;if(s>K.x0&&s<K.x1){const[X,Z,dx,dz]=K.at(s),o=(z-Z)*dx-(x-X)*dz;if(Math.abs(o)<30)return[K,o,s]}}return null};
-const kocha=r=>r.k>5&&r.one&&!r.kop?KOCHA.find(K=>{if(!K.n.test(r.n)||Math.abs(r.w-K.w)>.1)return false;const s=r.p[K.tik?1:0],q=K.at(s);return s>K.x0-90&&s<K.x1+20&&Math.hypot(r.p[0]-q[0],r.p[1]-q[1])<45}):null;export const xiyobonda=r=>!!kocha(r);
+const eslab=new WeakMap,kocha=r=>{if(r.k<5||r.k>8||r.kop)return null;let K=eslab.get(r);if(K===undefined)eslab.set(r,K=qaysi(r)??null);return K};
+// qatnov qismining ikki uchi ham ko'cha o'qidan kerakli masofada bo'lsa — shu ko'chaniki
+const shu=(K,r)=>{if(!!K.bitta==!!r.one)return false;let n=0;const e=r.p.length-2;for(const i of[0,e/2-(e/2)%2,e]){const x=r.p[i],z=r.p[i+1],s=K.tik?z:x;if(s<K.x0-25||s>K.x1+25)return false;const[X,Z,dx,dz,g]=K.at(s),o=Math.abs((z-Z)*dx-(x-X)*dz);if(Math.abs(o-(K.bitta?0:g/2))<3.4)n++}return n==3};
+const qaysi=r=>KOCHA.find(K=>{if(K.oz)return shu(K,r);if(r.k<6||!r.one)return false;if(!K.n.test(r.n)||Math.abs(r.w-K.w)>.1)return false;const s=r.p[K.tik?1:0],q=K.at(s);return s>K.x0-90&&s<K.x1+20&&Math.hypot(r.p[0]-q[0],r.p[1]-q[1])<45});export const xiyobonda=r=>!!kocha(r);
 // OSM'dagi xiyobon so'qmog'i o'rniga bruschatka chiziladi
 export const soqmoq=(x,z,X,Z)=>{const a=top(x,z),b=top(X,Z);return!!(a&&b&&a[1]*b[1]>0&&((D,l)=>Math.abs((X-x)*D[2]+(Z-z)*D[3])>l*.9)(a[0].at(a[2]),Math.hypot(X-x,Z-z)))};
 // piyoda yuradigan chiziq: xiyobon o'rtasi yoki torroq yo'lka
@@ -84,7 +90,9 @@ for(const[a,z,joy]of temir){const k=Math.max(1,Math.round((z-a)/3)),l=(z-a)/k;fo
 if(!K.keng)har(9,(s,k)=>{if(bosh(s,O,3)&&bosh(s,kop,2)&&M(s)>1.2)for(const o of[-1.25,1.25]){if(k%2)b.daraxt('archa',...P(s+o,o),.24+.1*(k%3));else{const c=[0xc8364a,0xe8b53a,0xd86a9a,0xf0e8da][(k>>1)%4];for(let i=0;i<18;i++){const[x,z]=P(s-1.8+i*.21,o-.3+(i*7%5)*.15);b.sph(.1,.1,.1,SUVOQ,i%3?c:0x3f6a30,x,.1+i%4*.03,z,[0,0,0],3)}}}});
 // daraxtlar: yosh daraxt va qarag'ay yo'l bo'yida, zich qarag'ay va qayrag'och qatori xiyobon ortida
 har(8,(s,k)=>{const v=(k*7919%13)/13,bek=K.bekat.some(q=>Math.abs(q[0]-s)<6&&q[1]>0);if(!bosh(s,kop,3))return;
-if(K.tor){const oq=K.ochiq?.some(q=>s+4>q[0]&&s+4<q[1]);if(bosh(s,A,3)&&!bek)b.daraxt(k%6==2?'archa':k%4==1?'tut':'chinor',...P(s,E(s)+1.9),k%6==2?.6:(K.keng?1.15:.85)+v*.45);if(!oq&&bosh(s+4,B,3)&&!K.bekat.some(q=>Math.abs(q[0]-s-4)<6&&q[1]<0))b.daraxt(k%6==4?'archa':k%4==2?'tut':'chinor',...P(s+4,-E(s)-1.9),k%6==4?.6:(K.keng?1.15:.85)+v*.45);return}
+if(K.tor){const oq=K.ochiq?.some(q=>s+4>q[0]&&s+4<q[1]);if(bosh(s,A,3)&&!bek)b.daraxt(k%6==2?'archa':k%4==1?'tut':'chinor',...P(s,E(s)+1.9),k%6==2?.6:(K.keng?1.15:.85)+v*.45);if(!oq&&bosh(s+4,B,3)&&!K.bekat.some(q=>Math.abs(q[0]-s-4)<6&&q[1]<0))b.daraxt(k%6==4?'archa':k%4==2?'tut':'chinor',...P(s+4,-E(s)-1.9),k%6==4?.6:(K.keng?1.15:.85)+v*.45);
+// Xonobod: ko'cha ikki yondan qalin daraxtzor, yo'lka cheti qirqilgan archa
+if(K.soya){if(bosh(s,A2,4)&&bosh(s,A,4))b.daraxt(k%3?'chinor':'qayragoch',...P(s,E(s)+8.6+v),1.1+v*.4);if(bosh(s+4,B2,4)&&bosh(s+4,B,4))b.daraxt(k%3==1?'oqqaragay':'chinor',...P(s+4,-E(s)-8.6-v),k%3==1?.9:1.1+v*.4);for(const o of[0,2.7,5.4])for(const[q,G]of[[1,A2],[-1,B2]])if(bosh(s+o,G,2)&&bosh(s+o,q>0?A:B,2))b.daraxt('archa',...P(s+o,q*(E(s)+6.7)),.42)}return}
 if(bosh(s,A,3)&&!bek)b.daraxt(k%5==1?'archa':k%3?'chinor':'oqqaragay',...P(s,E(s)+2.9+v*.8),k%5==1?.55:k%3?.62+v*.3:.55+v*.3);
 if(bosh(s+3,A2,2.5))b.daraxt(k%4==3?'tut':'oqqaragay',...P(s+3,E(s)+11.7+v*1.4),k%4==3?1:.72+v*.28);
 if(bosh(s+4,B,3)&&!K.bekat.some(q=>Math.abs(q[0]-s-4)<6&&q[1]<0))b.daraxt(k%4==1?'tut':'chinor',...P(s+4,-E(s)-1.9),.95+v*.4);

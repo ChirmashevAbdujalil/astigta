@@ -360,21 +360,28 @@ def missing_streets(raw, roads, houses, land, drawn, works):
             if 0 < t < old[i[0]].length:
                 cuts.setdefault(int(i[0]), []).append((t, (q.x, q.y)))
         added.append((3, 0, 0, np.array(P)))
-    out, split = [], {ways[i]: sorted(c) for i, c in cuts.items()}
+    print("qo'shilgan ko'chalar", len(added), "km", round(sum(shapely.LineString(q[3]).length for q in added) / 1000), "ulanish", sum(map(len, cuts.values())))
+    return split_roads(roads, {ways[i]: c for i, c in cuts.items()})[0] + added
+
+
+def split_roads(roads, cuts):
+    """Yangi ko'cha ulangan joylarda eski ko'chani bo'ladi. cuts: raqam -> [(masofa, nuqta)]. Ikkinchi natija: eski raqamlar."""
+    out, was = [], []
     for i, q in enumerate(roads):
-        if i not in split:
+        if i not in cuts:
             out.append(q)
+            was.append(i)
             continue
         line, last, first = shapely.LineString(q[3]), 0, tuple(q[3][0])
-        for t, p in [*split[i], (line.length, tuple(q[3][-1]))]:
+        for t, p in [*sorted(cuts[i]), (line.length, tuple(q[3][-1]))]:
             if t - last < .5:
                 continue
             c = [tuple(v) for v in shapely.ops.substring(line, last, t).coords]
             c[0], c[-1] = first, p
             out.append((q[0], q[1], q[2], np.array(c)))
+            was.append(i)
             last, first = t, p
-    print("qo'shilgan ko'chalar", len(added), "km", round(sum(shapely.LineString(q[3]).length for q in added) / 1000), "ulanish", sum(map(len, cuts.values())))
-    return out + added
+    return out, was
 
 
 def lines(g):
@@ -472,7 +479,7 @@ def build(raw, out):
     towns = shapely.points([(0, 0)] + [(g.x, g.y) for r, g in zip(spots_rows, spots_geo) if r["subtype"] == "locality" and r["class"] in ("town", "city")])
     town = shapely.distance(middle, centre) < TOWN + 500
     town[np.unique(STRtree(towns).query(middle, predicate="dwithin", distance=1300)[0])] = True
-    B = []
+    B, who = [], []
     for i, (r, R) in enumerate(zip(rows, parts)):
         if not R:
             continue
@@ -500,7 +507,10 @@ def build(raw, out):
         h = r["height"] or floors * (3.6 if kind == FACTORY else 3.3 if kind in (SHOP, PUBLIC) else 3.0) + (.4 + (seed & 7) * .09 if kind == HOUSE else .9)
         for x, z, w, d, a in R:
             B.append((x, z, w, d, a, h, kind, seed, min(floors, 60)))
-    B = np.array(B)
+            who.append(i)
+    import mahalla
+    half = [ONE_WAY.get(r[0], HALF[r[0]]) if r[1] else HALF[r[0]] for r in roads]
+    B = mahalla.straighten(np.array(B), np.array(who), roads, half)
     # ko'cha o'qi ustiga chiqib qolgan bo'laklarni olib tashlaymiz: aks holda mashina o'ta olmaydi
     blocks = plates(*B[:, :5].T)
     over = STRtree(blocks).query([shapely.LineString(p) for k, _, _, p in roads if 3 <= k <= 8], predicate="dwithin", distance=1.35)[1]
@@ -512,12 +522,22 @@ def build(raw, out):
 
     # ---- OSM'ga uylari chizilmagan joylar: uylar o'rnini yo'ldosh suratidan topamiz (tools/uylar.py)
     import uylar
-    half = [ONE_WAY.get(r[0], HALF[r[0]]) if r[1] else HALF[r[0]] for r in roads]
-    new = uylar.place(np.load(f"{raw}/uylar.npy"), roads, half, land, blocks, [ZONES, *pools])
+    new, roads = uylar.place(np.load(f"{raw}/uylar.npy"), roads, half, land, blocks, [ZONES, *pools])
     big, seed = new[:, 5] > 0, new[:, 6]
     floors = np.where(seed > 222, 2, 1)
     new = np.stack([*new[:, :5].T, np.where(big, 5.5, floors * 3. + .4 + (seed.astype(int) & 7) * .09),
                     np.where(big, np.where(seed < 90, PUBLIC, FACTORY), HOUSE), seed, np.where(big, 1, floors)], 1)
+    # shaharcha markazida katta ko'chaga qaragan birinchi qator — do'konlar
+    faces = plates(*new[:, :5].T)
+    front = np.zeros(len(new), bool)
+    front[STRtree([shapely.LineString(p) for k, _, _, p in roads if 6 <= k <= 8]).query(faces, predicate="dwithin", distance=14)[0]] = True
+    core = np.zeros(len(new), bool)
+    core[STRtree(towns).query(shapely.points(new[:, :2]), predicate="dwithin", distance=1000)[0]] = True
+    shop = front & core & (new[:, 6] == HOUSE) & (new[:, 2] * new[:, 3] > 45)
+    new[shop, 6] = SHOP
+    new[shop, 8] = np.where(new[shop, 7] > 150, 2, 1)
+    new[shop, 5] = new[shop, 8] * 3.3 + .9
+    print("markaz do'konlari", int(shop.sum()))
     B = np.concatenate([B, new])
     blocks = plates(*B[:, :5].T)
 
