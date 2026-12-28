@@ -148,6 +148,15 @@ def learn(raw, hidden=None):
     np.save(f"{raw}/uylar{'-sinov' if hidden else ''}.npy", np.stack([whole, np.round(ROOFS * 255).astype("u1")]))
 
 
+def nuqtalar(field):
+    """Suratda tom ko'ringan, lekin chizilmagan piksellar markazi (o'yin koordinatasi): mahalla qayerda ekanini bilish uchun."""
+    from rasterio.warp import transform
+    want, have = field
+    r, c = np.nonzero((want > 76) & (have < 13))
+    lon, lat = transform("EPSG:32643", "EPSG:4326", X0 + c * 10. + 5, Y1 - r * 10. - 5)
+    return city.to_game(np.stack([lon, lat], 1))
+
+
 def place(field, roads, half, land, taken, closed):
     """Tom ulushi bor, lekin bino chizilmagan joylarga uylar qo'yadi: [x, z, uzunlik, eni, burchak, katta binomi, urug'].
 

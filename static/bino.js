@@ -13,12 +13,12 @@ const t=uS.value=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.anisotropy
 // aI = [tur, urug' (0–255), qavat, rang (5-5-4 bit) + ko'chaga qaragan tomon * 16384]
 export const pack=(r,g,b,s=0)=>Math.round(r*31)+Math.round(g*31)*32+Math.round(b*15)*1024+s*16384,hex=(h,s)=>pack((h>>16)/255,(h>>8&255)/255,(h&255)/255,s);
 const V='flat varying vec3 vSz,vNm,vRc,vSu,vTw;flat varying float vSd;flat varying vec4 vI;varying vec3 vLc,vVw;';
-export function material(body,o={}){const m=new T.MeshStandardMaterial({roughness:.88,metalness:0,...o});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uQ:U.uQ,uSun:U.uSun,uNight,uP,uG,uS,uE});
+export function material(body,o={}){const m=new T.MeshStandardMaterial({roughness:.88,metalness:0,...o});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uQ:U.uQ,uSsr:U.uSsr,uSun:U.uSun,uNight,uP,uG,uS,uE});
 s.vertexShader='attribute vec4 aI;uniform vec3 uSun;'+V+'\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 {vec3 a=instanceMatrix[0].xyz,b=instanceMatrix[2].xyz;vSz=vec3(length(a),length(instanceMatrix[1].xyz),length(b));a/=vSz.x;b/=vSz.z;vLc=position*vSz;vNm=normal;vI=aI;vSd=floor(aI.w/16384.);
 float k=mod(aI.w,16384.);vRc=vec3(mod(k,32.)/31.,mod(floor(k/32.),32.)/31.,floor(k/1024.)/15.);vec3 d=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz-cameraPosition;
 vVw=vec3(dot(d,a),d.y,dot(d,b));vSu=vec3(dot(uSun,a),uSun.y,dot(uSun,b));vTw=abs(normal.x)>abs(normal.z)?b*-sign(normal.x):a*sign(normal.z);}`);
-s.fragmentShader='uniform float uQ,uNight;uniform sampler2D uP,uG,uS,uE;'+V+NOISE+`float gGl=0.;vec2 gW=vec2(.01),gB=vec2(0.);vec3 gEm=vec3(0.);
+s.fragmentShader='uniform float uQ,uNight,uSsr;uniform sampler2D uP,uG,uS,uE;'+V+NOISE+`float gGl=0.;vec2 gW=vec2(.01),gB=vec2(0.);vec3 gEm=vec3(0.);
 float rc(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h,q=1.-smoothstep(-gW*.5,gW*.5,d);return q.x*q.y;}
 float arch(vec2 p,vec2 c,vec2 h){float m=rc(p,c,h),y=max(0.,p.y-c.y-h.y*.25)/(h.y*.75),x=abs(p.x-c.x)/h.x;return m*(1.-smoothstep(1.-gW.x*2.,1.+gW.x*2.,length(vec2(x,y))+x*y*.22));}
 float star(vec2 p){p=abs(fract(p)-.5);return min(max(p.x,p.y),(p.x+p.y)*.7071);}
@@ -84,7 +84,7 @@ c*=1.-(.10+.34*es)*(brick?.45:.85)*smoothstep(.40,1.,texture2D(uE,vec2(x/2.6+s0*
 if(k==0.&&!brick&&t10<5.&&mod(sd,3.)<2.){float u=min(x,L-x),v=y/.34,w=mod(floor(v),2.)<1.?.42:.28,o=step(u,w);vec3 o3=vec3(.94,.92,.87);c=mix(c,o3*mix(.9,1.03,pt.b),o*step(base,y));c*=1.-.42*o*(1.-smoothstep(.0,.05,min(fract(v),1.-fract(v))*.34+.0))*fine;c*=1.-.35*(1.-smoothstep(.0,.03,abs(u-w-.015)))*fine;
 float z=y-(H-.62);c=mix(c,o3,step(abs(z),.10));c*=1.-.35*(1.-smoothstep(.0,.07,-z-.10))*step(z,-.10);c=mix(c,o3*.72,step(abs(z+.0),.045)*step(.5,fract(x/.22))*fine);}
 // ko'r yon devordagi naqsh
-bool blind=(k==1.&&side&&L<17.)||(k==0.&&(st?rb<.12:rb<.55))||(k==3.&&!st&&rb<.35)||(k==4.&&!st&&rb<.3);
+bool blind=(k==1.&&side&&L<17.)||(k==0.&&(st?mod(sd+i*5.,9.)<.5:rb<.55))||(k==3.&&!st&&rb<.35)||(k==4.&&!st&&rb<.3);
 if(k==1.&&side&&L<17.&&t10<9.&&mod(sd,3.)<2.){vec2 o=vec2(x-L*.5,y-base);if(abs(o.x)<1.65&&o.y>fh&&y<H-.9){float d=star(o/1.1),w=max(px/1.1,.02),l=1.-smoothstep(.02,.02+w,abs(d-.36));l=max(l,1.-smoothstep(.02,.02+w,abs(d-.2)));vec3 a=mod(sd,2.)<1.?vec3(.25,.47,.62):vec3(.70,.42,.28);c=mix(c*.9,mix(a,vec3(.93,.91,.85),mix(.35,l,mid)),.85);bmp+=vec2(dFdx(d),dFdy(d))*fine*3.;}}
 if(k==5.){float z=abs(y-(H-.95));if(z<.42){float d=star(vec2(x,y-H+.95)/.84+.5);c=mix(vec3(.10,.42,.55),vec3(.88,.86,.78),(1.-smoothstep(.025,.05+px,abs(d-.33)))*mid);c=mix(c,vec3(.08,.28,.50),step(d,.16)*mid);bmp*=.2;}}
 // ---- teshiklar: deraza, eshik, darvoza, vitrina
@@ -116,7 +116,7 @@ ic=rm*exp(-t*(shop?.08:.2));}
 if(!shop&&!door){float op=r<.22?1.:r<.6?.45+.4*fract(r*17.):.0,cw=smoothstep(op-.03,op+.03,abs(u.x)/h.x);if(fract(r*29.)>.86)cw=step(.1-fract(r*53.)*h.y,u.y);cu=cw*(r<.22?0.:.86);vec3 cc=fract(r*13.)<.6?vec3(.93,.92,.88):fract(r*13.)<.8?vec3(.82,.66,.46):vec3(.62,.30,.30);ic=mix(ic,cc*(.80+.2*sin(u.x*36.+sin(u.y*3.+r*9.)*1.5)*fine),cu);}
 float on=step(shop?.12:k==3.?.8:k==2.?.7:.5,h21(vec2(r*91.,s0*13.+j)));vec3 lt=mix(vec3(1.,.66,.32),vec3(1.,.88,.68),h21(vec2(r*37.,5.)));if(shop)lt=vec3(1.,.95,.84);
 g=mix(vec3(sqrt(F))*aks(vt,x,sd+(side?3.:1.)),fc,m);gl=1.-m;em=(1.-m)*(1.-F)*ic*ic*(mix((shop?.22:mix(.16,.40,cu))*(1.-sh*.5),0.,uNight)+uNight*on*lt*(shop?1.5:1.25));nb=(vec2(h21(vec2(r,floor(u.x/h.x+1.))),h21(vec2(r*3.,4.)))-.5)*(k==1.||k==0.?.07:.03);
-if(k==0.&&j==0.&&st&&mod(sd,3.)<2.){vec2 z=(q-ct)/vec2(.3,.3);float gg=min(abs(fract(z.x)-.5),abs(length(fract(z)-.5)-.36)*1.2),a=(1.-smoothstep(.035,.035+px*3.,gg))*fine;g=mix(g,mod(sd,2.)<1.?vec3(.90,.90,.88):vec3(.18,.24,.30),a);gl*=1.-a;em*=1.-a;in2=max(in2,a);}}
+if(k==0.&&j==0.&&st&&mod(sd,3.)<2.){vec2 z=(q-ct)/vec2(.3,.3);float gg=min(abs(fract(z.x)-.5),abs(length(fract(z)-.5)-.36)*1.2),a=(1.-smoothstep(.035,.035+px*3.,gg))*fine*mix(1.,smoothstep(.022,.05,px),uSsr);g=mix(g,mod(sd,2.)<1.?vec3(.90,.90,.88):vec3(.18,.24,.30),a);gl*=1.-a;em*=1.-a;in2=max(in2,a);}}
 c=mix(c,mix(rv,g,in2)*mix(1.,.62,sh*(1.-gl*in2)),o);gGl=o*in2*gl;gEm+=o*in2*em;bmp=mix(bmp,nb*in2,o);}
 if(door&&k==1.)c=mix(c,vec3(.62),rc(q,vec2(0.,ct.y+h.y+.1),vec2(1.05,.06)));}}
 // ---- karniz soyasi, poydevor, namlik
@@ -137,7 +137,7 @@ const PI=Math.PI,rnd=(...a)=>{let h=2166136261;for(const v of a)h=Math.imul(h^(v
 export const vivid=r=>{const a=(r&31)/31,b=(r>>5&31)/31,c=(r>>10&15)/15;return Math.max(a,b,c)-Math.min(a,b,c)>.17};
 export const pitched=(B,i)=>B.k[i]>0&&B.k[i]<5&&B.d[i]<14&&B.d[i]>2&&vivid(B.r[i]);
 function face(B,i,s){const C=B.c[i],E=B.e[i],q=s%2?-1:1,a=s<2,tx=(a?C:E)*q,tz=(a?E:-C)*q,nx=(a?-E:C)*q,nz=(a?C:E)*q,L=2*(a?B.w[i]:B.d[i]),o=a?B.d[i]:B.w[i];
-return{L,dar:(put,s,x,w,h)=>put.b.push(darvoza(s,B.x[i]+tx*(x-L/2)+nx*(o+.01),0,B.z[i]+tz*(x-L/2)+nz*(o+.01),Math.atan2(-tz,tx),w,h)),ob:(put,n,x,y,out=0,s=1)=>put.b.push([n,B.x[i]+tx*(x-L/2)+nx*(o+out),y,B.z[i]+tz*(x-L/2)+nz*(o+out),Math.atan2(-tz,tx),s]),at:(x,out)=>[B.x[i]+tx*(x-L/2)+nx*(o+out),B.z[i]+tz*(x-L/2)+nz*(o+out)],
+return{L,dar:(put,s,x,w,h)=>put.b.push(darvoza(s,B.x[i]+tx*(x-L/2)+nx*(o+.01),0,B.z[i]+tz*(x-L/2)+nz*(o+.01),Math.atan2(-tz,tx),w,h)),ob:(put,n,x,y,out=0,s=1,c)=>put.b.push([n,B.x[i]+tx*(x-L/2)+nx*(o+out),y,B.z[i]+tz*(x-L/2)+nz*(o+out),Math.atan2(-tz,tx),s,c]),at:(x,out)=>[B.x[i]+tx*(x-L/2)+nx*(o+out),B.z[i]+tz*(x-L/2)+nz*(o+out)],
 box(put,x,y,out,w,h,d,k,c,f=1,sd=0){const X=B.x[i]+tx*(x-L/2)+nx*(o+out+d/2),Z=B.z[i]+tz*(x-L/2)+nz*(o+out+d/2);a?put(X,y,Z,C,E,w,h,d,k,sd,f,c):put(X,y,Z,C,E,d,h,w,k,sd,f,c)}}}
 const doorSide=(B,i)=>{const s=B.r[i]>>14;return s>1?0:s};
 // doim ko'rinadigan yirik qismlar
@@ -153,10 +153,16 @@ const tom=(n,u,v,y,ry,s)=>put.b.push([n,B.x[i]+B.c[i]*u-B.e[i]*v,y,B.z[i]+B.e[i]
 if(k>0&&k<5&&!pitched(B,i)&&B.d[i]>4&&B.w[i]>5){if(k==1){for(let a=0;a<B.w[i]/5;a++)if(R(71,a)<.5)tom('likop',(R(72,a)-.5)*W*.9,(B.d[i]-.5)*(R(73,a)<.5?1:-1),H+.1,jan(),1.15)}else{if(R(70)<.45){const n=1+(B.w[i]-3)/4|0;for(let a=0;a<Math.min(n,4);a++)tom('panel',(a-(Math.min(n,4)-1)/2)*3.7,0,H+.2,jan())}if(R(74)<.3)tom('bak',B.w[i]*.72,-B.d[i]*.5,H+.2)}}
 if(k==HOUSE&&H>2.4){const[n,b]=bays(0,L),g=s%n,x=(g+.5)*b+.25;if(b>2.7){const c=GATE[s%4],h=Math.min(2.6,.35+fh-.2);F.dar(put,B.dz?.get(i)??s,x,2.68,h);for(const d of[-1.5,1.5])P(x+d,0,0,.34,h+.12,.2,c);P(x,h+.1,0,3.5,.24,.3,c);if(s%3)P(x,h+.34,0,3.9,.09,.62,hex([0x7d2a20,0x2f5a3c,0x35506e,0x8b8f92][s>>3&3]))}
 if(s%5<3){const y=H-.42;P(L/2,y,.05,L-.3,.055,.055,YEL);P(.22,0,.05,.055,y,.055,YEL)}for(const e of[.09,L-.09]){P(e,.5,.03,.09,H-.75,.09,GRY);Q('tarnov',e,0);Q('voronka',e,H-.28)}
-const ax=x>L/2?.75:L-.75;if(R(1)<.42&&Math.abs(ax-x)>2.2)Q('kondi',ax,Math.min(2.15,H-1));
 const tb=.5+B.d[i]*(.4+(s&3)*.06),ty=u=>H-.12+tb*Math.min(1,(B.w[i]-Math.abs(u))/Math.max(1,B.d[i]));if(R(2)<.45)tom('mori',B.w[i]*.3,0,ty(B.w[i]*.3)-.45);if(R(3)<.3)tom('antenna',-B.w[i]*.35,0,ty(B.w[i]*.35),R(4)*6);
 // ikki deraza orasidagi bo'sh devor: hisoblagichlar va antenna
-const bo=[];for(let a=1;a<n;a++){const u=a*b+.25;if(Math.abs(u-x)>2.3)bo.push(u)}if(bo.length){const u=bo[s%bo.length];if(s%5<3)Q('gaz',u,.95);else Q('elektr',u,1.35)}if(bo.length>1&&R(5)<.4)Q('likop',bo[(s+1)%bo.length],H-1.25,0,.9);
+const bo=[];for(let a=1;a<n;a++){const u=a*b+.25;if(Math.abs(u-x)>2.3)bo.push(u)}if(bo.length){const u=bo[s%bo.length];if(s%5<3)Q('gaz',u,.95);else Q('elektr',u,1.35);if(b>2.95&&R(1)<.42)Q('kondi',bo[(s+(bo.length>1))%bo.length],Math.min(2.15,H-1))}if(bo.length>1&&R(5)<.4&&(R(1)>=.42||b<=2.95))Q('likop',bo[(s+1)%bo.length],H-1.25,0,.9);
+// Blenderda yasalgan hoshiya, panjara va karniz: o'rni shaderdagi deraza bilan bir xil hisoblanadi
+const hy=Math.min(.72,fh*.47),cy=Math.max(hy+.02,Math.min(fh-hy-.03,fh*.5+.1)),yangi=s%10>7,tr=s%4<2?0xf7f5ef:0xb4cad4,sc=[1,hy/.72,1];for(let a=0;a<n;a++)for(let j=0;j<f;j++){if((s+a*5)%9==0||(!j&&a==g&&b>2.7))continue;const u=(a+.5)*b+.25,y=.35+j*fh+cy;if(b<2)continue;Q(yangi||s%4==3||b<2.5?'oyna3':s%2?'oyna2':'oyna1',u,y,0,sc,tr);if(!j&&s%3<2)Q(['panja1','panja2','panja3'][(s>>2)%3],u,y,.0,sc,s%2?0x6b7a88:0xf0f0ec)}
+if(!yangi&&!pitched(B,i)){const m=Math.max(1,Math.round(L/1.5)),w=L/m;for(let a=0;a<m;a++)Q('karniz',(a+.5)*w,H,0,[w/1.5,1,1],[0x8a5a38,0xe9e2d2,0x6d8f86,0xa9744a][s>>2&3])}
+// hovli tomonda ayvon, darvoza oldida uzum ishkomi (ko'cha keng bo'lsa)
+if(L>6.2&&H>3&&R(11)<.6){const O=face(B,i,q^1),m=Math.min(3,(L-1.2)/3|0),x0=(L-m*3)/2;if(far(...O.at(L/2,3))>6){const z=[1,Math.min(1.1,(H-.12)/2.95),1],r0=s%3?0xa9744a:0xdfe3dc;for(let a=0;a<=m;a++){O.ob(put,'ustun',x0+a*3,0,0,z,r0);if(a<m)O.ob(put,'ayvon',x0+a*3+1.5,0,0,z,r0)}if(n>1&&b>2.95)O.ob(put,'eshik',Math.max(1,Math.min(n-1,Math.round((L/2-.25)/b)))*b+.25,.22*z[1],0,1,r0)}}
+if(b>2.7&&s%4==1&&L>4.4&&far(...F.at(x,2.9))>4.3)Q('ishkom',Math.max(1.9,Math.min(L-1.9,x)),0,0,[1,Math.max(1,(Math.min(2.6,.15+fh)+.5)/2.75),1]);
+else if(L>7&&R(12)<.35){const u=x>L/2?2:L-2;if(far(...F.at(u,2.6))>5)Q('sori',u,0,1.35)}
 if(b>2.7&&R(6)<.55)for(const d of[-1.5,1.5])Q('chiroq',x+d,1.85,.2)
 if(b>2.7&&far(...F.at(x,1))>3.6)P(x,0,.2,3,.07,1.1,CON)}
 else if(k==FLATS){const ds=doorSide(B,i),[n,b]=bays(1,W);for(const e of[0,1]){const G=face(B,i,e),p=(x,y,o,w,h,d,c)=>G.box(put,x,y,o,w,h,d,PLAIN,c),dr=e==ds;

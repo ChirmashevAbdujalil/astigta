@@ -7,15 +7,15 @@ import {U,NOISE,HOL,detail,YV} from './mat.js';
 import {WALL,ROOF,DOME,SHAFT,uNight,HOUSE,FLATS,FACTORY,MOSQUE,CANOPY,pitched,parts,details} from './bino.js';
 import {jihoz,otlar} from './kocha.js';
 import {yashil,hovli} from './hovli.js';
-import {buyumlar} from './buyum.js';
+import {buyumlar,yaqinlash} from './buyum.js';
 import {yarim} from './mashina.js';
-import {UY,atrof} from './uy.js';
+import {UY,atrof,ustida} from './uy.js';
 import {moslash,maydonlar,nishonlar,maydonda,kotarma,NISHON} from './nishon.js';import {bal,baland,birga,chetga,X0 as KX0,X1 as KX1} from './kopr.js';
 import {soqmoq,yolka,xiyobonda} from './xiyobon.js';
 import {sirt,lodlar,leafM,nightL,guruh,guruhBuz,OTLAR} from './daraxt.js';
 import {scene,bake,dots,glow,sign,nightHooks,nightOnly,box,cyl} from './world.js';
 const PI=Math.PI,HALF=60000,TILE=250,TN=480,CH=2500,CC=48,PER=CH/TILE,CELL=50,PAD=3,CN=CH/CELL+PAD*2;
-export const PLACES=[],TOWNS=[];export let BORDER=[],SHEETS=[];
+export const PLACES=[],TOWNS=[],MAHALLA=[];export let BORDER=[],SHEETS=[];
 const RAIL=9,CANAL=10,RIVER=11,LINK=12;
 let RD=null,names=[],counties=[],group=new T.Group;scene.add(group);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -83,9 +83,9 @@ const outer=new T.Mesh(new T.PlaneGeometry(6000,6000,40,40),new T.MeshLambertMat
 
 const get=(u,k)=>fetch('city/'+u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r[k]()}),reader=(buf,o=0)=>({at:()=>o,u32(k){const a=new Uint32Array(buf,o,k);o+=k*4;return a},i32(k){const a=new Int32Array(buf,o,k);o+=k*4;return a},u16(k){const a=new Uint16Array(buf,o,k);o+=k*2;return a},i16(k){const a=new Int16Array(buf,o,k);o+=k*2;return a},u8(k){const a=new Uint8Array(buf,o,k);o+=k;return a}});
 const tileOf=(x,z)=>clamp((z+HALF)/TILE|0,0,TN-1)*TN+clamp((x+HALF)/TILE|0,0,TN-1),signs=new Map;
-export async function loadCity(){const[buf,js]=await Promise.all([get('yollar.bin','arrayBuffer'),get('viloyat.json','json')]);
+export async function loadCity(){const[buf,js]=await Promise.all([get('yollar.bin?v=4','arrayBuffer'),get('viloyat.json?v=4','json')]);
 for(const[c,full]of js.bolaklar)chunks.set(c,{c,full,x:c%CC*CH-HALF,z:(c/CC|0)*CH-HALF,st:0});names=js.nomlar;counties=js.tumanlar;BORDER=js.chegara;SHEETS=js.varaqlar;
-for(const p of js.joylar){const s=Math.sin(p[6]),c=Math.cos(p[6]),q={t:p[0],g:p[1],c:[p[2],p[3]],road:[p[4],p[5]],yaw:p[6],w:p[7],in:counties[p[8]],at:[p[4]+s*(p[7]+1.9),p[5]+c*(p[7]+1.9)],go:chetga([p[4]+s*(p[7]-.8),p[5]+c*(p[7]-.8)],[p[2],p[3]])};PLACES.push(q);if(q.g=='Shahar'||q.g=='Qishloq')TOWNS.push(q);const k=tileOf(...q.at);signs.has(k)?signs.get(k).push(q):signs.set(k,[q])}
+for(const p of js.joylar){const s=Math.sin(p[6]),c=Math.cos(p[6]),q={t:p[0],g:p[1],c:[p[2],p[3]],road:[p[4],p[5]],yaw:p[6],w:p[7],in:counties[p[8]],at:[p[4]+s*(p[7]+1.9),p[5]+c*(p[7]+1.9)],go:chetga([p[4]+s*(p[7]-.8),p[5]+c*(p[7]-.8)],[p[2],p[3]])};PLACES.push(q);if(q.g=='Shahar'||q.g=='Qishloq')TOWNS.push(q);if(q.g=='Mahalla')MAHALLA.push(q);const k=tileOf(...q.at);signs.has(k)?signs.get(k).push(q):signs.set(k,[q])}
 const r=reader(buf),[,m,pts,nn]=r.u32(4),first=r.i32(m*2),ends=r.u32(m*2),name=r.u16(m),len=r.u16(m),d=r.i16((pts-m)*2),flag=r.u8(m),half=r.u8(m);
 // ko'chalar: nuqtalar bitta massivda, off[i] — i-ko'chaning boshi
 const X=new Float64Array(pts),Z=new Float64Array(pts),S=new Float32Array(pts),own=new Uint32Array(pts),off=new Uint32Array(m+1),L=new Float32Array(m);let g=0,e=0;for(let i=0;i<m;i++){off[i]=g;let x=first[i*2],z=first[i*2+1],s=0;for(let j=0;j<len[i];j++){if(j){const a=d[e++],b=d[e++];x+=a;z+=b;s+=Math.hypot(a,b)*.2}X[g]=x*.2;Z[g]=z*.2;S[g]=s;own[g++]=i}L[i]=s}off[m]=g;
@@ -112,7 +112,7 @@ c.tiles=Array.from({length:PER*PER},(_,i)=>({c,i:(c.c%CC)*PER+i%PER,j:(c.c/CC|0)
 const g=c.g=new T.Group;g.position.set(c.x,0,c.z);const map=new T.Texture;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.repeat.setScalar(250/252);map.offset.setScalar(1/252);const y=new T.Mesh(flatG,groundMat(map));y.position.set(CH/2,-.055,CH/2);y.receiveShadow=true;y.renderOrder=-.9;y.layers.enable(3);YV.n++;y.visible=false;g.add(y);c.map=map;c.ground=y;
 const im=new Image,u=URL.createObjectURL(new Blob([new Uint8Array(buf,r.at())],{type:'image/webp'}));im.onload=im.onerror=()=>{URL.revokeObjectURL(u);if(c.map!=map)return;if(im.width){map.image=im;map.needsUpdate=true}y.visible=true};im.src=u;
 const W=[];let o=0;for(const k of wl){const v=[];for(let i=0;i<k;i++,o++)v.push(new T.Vector2(wx[o*2]*.05,-wx[o*2+1]*.05));const q=new T.ShapeGeometry(new T.Shape(v));q.rotateX(-PI/2);W.push(q)}if(W.length){const w=new T.Mesh(mergeGeometries(W),water);w.position.y=-.04;w.receiveShadow=true;w.renderOrder=-.5;g.add(w);c.water=w;W.forEach(q=>q.dispose())}group.add(g);c.st=2}
-function load(c){if(c.st)return c.job??Promise.resolve();c.st=1;return c.job=get(`b/${c.c}.bin?v=3`,'arrayBuffer').then(b=>{parse(c,b);c.job=null}).catch(e=>{c.job=null;c.st=3;setTimeout(()=>c.st=0,4000);throw e})}
+function load(c){if(c.st)return c.job??Promise.resolve();c.st=1;return c.job=get(`b/${c.c}.bin?v=4`,'arrayBuffer').then(b=>{parse(c,b);c.job=null}).catch(e=>{c.job=null;c.st=3;setTimeout(()=>c.st=0,4000);throw e})}
 function unload(c){for(const t of c.tiles)if(t.g){drop(t);live.delete(t)}c.g.removeFromParent();c.map.dispose();c.ground.material.dispose();c.water?.geometry.dispose();c.B=c.P=c.tiles=c.at=c.cells=c.g=c.map=c.ground=c.water=null;c.st=0}
 // viloyat chegarasi
 const inside=(x,z)=>{const c=chunkAt(x,z);if(!c)return false;if(c.full)return true;const b=BORDER;let r=false;for(let i=0,j=b.length-2;i<b.length;j=i,i+=2)if(b[i+1]>z!=b[j+1]>z&&x<(b[j]-b[i])*(z-b[i+1])/(b[j+1]-b[i+1])+b[i])r=!r;return r};
@@ -135,7 +135,7 @@ const yopiq=g=>{const k=RD.kind[RD.own[g]];if(k==7&&R(RD.own[g]).kop)return true
 function pieces(t,hammasi){const k=t.j*TN+t.i,out=[],L=Array.from(RD.cell.subarray(RD.cat[k],RD.cat[k+1])).filter(g=>(hammasi||tileOf((RD.X[g]+RD.X[g-1])/2,(RD.Z[g]+RD.Z[g-1])/2)==k)&&RD.kind[RD.own[g]]!=LINK&&!yopiq(g)).sort((a,b)=>a-b);let q=null;for(const g of L){const i=RD.own[g],j=g-RD.off[i];if(q&&q[0].i==i&&q[2]==j-1)q[2]=j;else out.push(q=[R(i),j-1,j])}return out}
 const fillParts=(E,o,A,m,mat)=>E.forEach(([x,y,z,c,s,w,h,d,...a],j)=>{mat(m,j+o,x,y,z,c,s,w,h,d);A.set(a,(j+o)*4)});
 // yaqin katakdagi mayda qismlar: konditsioner, quvur, darvoza ustuni, zinapoya
-function*small(t,level){const{B}=t.c,E=[],put=(...a)=>E.push(a),X0=t.x-t.c.x,Z0=t.z-t.c.z,far=(x,z)=>{const q=city.road(x+t.c.x,z+t.c.z,r=>r.k>1&&r.k<=8);return q?q.d-q.r.w+3:99};put.b=[];let n=0;for(const i of t.b){details(B,i,put,far);if(++n%4==0)yield}const G=new T.Group;buyumlar(put.b,G,X0,Z0,level);yield;if(E.length){
+function*small(t,level){const{B}=t.c,E=[],put=(...a)=>E.push(a),X0=t.x-t.c.x,Z0=t.z-t.c.z,far=(x,z)=>{const q=city.road(x+t.c.x,z+t.c.z,r=>r.k>1&&r.k<=8);return q?q.d-q.r.w+3:99};put.b=[];let n=0;for(const i of t.b){details(B,i,put,far);if(++n%4==0)yield}const G=new T.Group;buyumlar(put.b,G,X0,Z0,level,t.x,t.z);yield;if(E.length){
 const o=instances(unit,WALL,E.length,1);fillParts(E,0,o.geometry.attributes.aI.array,o.instanceMatrix.array,(a,i,x,y,z,...r)=>mat0(a,i,x-X0,y,z-Z0,...r));o.castShadow=true;o.computeBoundingSphere();G.add(o)}
 t.g.add(G);t.fine=G;t.ot=1;t.hg=null;t.hv=1}
 // og'ir ishni kadrlarga bo'ladi: ms tugaguncha davom etadi, tamom bo'lsa natijani beradi
@@ -171,13 +171,14 @@ export const city={ready:false,group,live,chunks,inside,view:l=>[380,560,900][l]
 // berilgan joy atrofidagi bo'laklar yuklanguncha kutadi
 need([x,z],r=700){const L=[];for(let j=Math.floor((z-r+HALF)/CH);j<=Math.floor((z+r+HALF)/CH);j++)for(let i=Math.floor((x-r+HALF)/CH);i<=Math.floor((x+r+HALF)/CH);i++){const c=i<0||j<0||i>=CC||j>=CC?null:chunks.get(j*CC+i);if(!c)continue;c.keep=performance.now()+2e4;if(c.st<2)L.push(load(c))}return Promise.all(L)},
 // "Mening uyim": uy turgan bo'lakni qayta kiyintiradi va ko'rinib turgan kataklarini yangidan yasaydi
-bolak(x,z){const c=chunkAt(x,z);return c?.st==2?c:null},uylar(p,yaw){const c=city.bolak(p.x,p.z);return c?atrof(c,p,yaw):[]},
+bolak(x,z){const c=chunkAt(x,z);return c?.st==2?c:null},uyda(x,z){const c=city.bolak(x,z);return c?ustida(c,x,z):null},uylar(p,yaw){const c=city.bolak(p.x,p.z);return c?atrof(c,p,yaw):[]},
 kiyintir(x,z){const c=city.bolak(x,z);if(!c)return;const eski=(c.B.asl??[]).map(a=>a[0]),L=new Set([...eski,...UY.kiyim(c)]);for(const t of c.tiles)if(t.g&&t.b.some(i=>L.has(i))){drop(t);live.delete(t)}},
 tick(p,level,cam,all){if(!city.ready)return;const far=city.view(level)*(uNight.value?.8:1);if(level!=lastLevel){lastLevel=level;for(const t of live)drop(t);live.clear()}
 if(Math.abs(p.x)<HALF*1.5&&Math.abs(p.z)<HALF*1.5){outer.position.x=Math.round(p.x/500)*500;outer.position.z=Math.round(p.z/500)*500;for(const c of chunks.values()){const d=Math.hypot(Math.max(c.x-p.x,0,p.x-c.x-CH),Math.max(c.z-p.z,0,p.z-c.z-CH));if(d<1300){if(!c.st)load(c).catch(()=>{})}else if(d>2200&&c.st==2&&!(c.keep>performance.now()))unload(c);if(c.st==2)c.g.visible=d<far+80}}
 const n=Math.ceil(far/TILE),I=Math.floor((p.x+HALF)/TILE),J=Math.floor((p.z+HALF)/TILE),want=[];for(let j=J-n;j<=J+n;j++)for(let i=I-n;i<=I+n;i++){if(i<0||j<0||i>=TN||j>=TN)continue;const c=chunks.get((j/PER|0)*CC+(i/PER|0));if(c?.st!=2)continue;const t=c.tiles[j%PER*PER+i%PER];if(!t.g&&(t.dd=tdist(t,p))<far)want.push(t)}
 want.sort((a,b)=>a.dd-b.dd);const t0=performance.now();for(const t of want){if(!all&&performance.now()-t0>4&&t.dd>60)break;make(t,level);live.add(t)}
 lodlar(p,level,scene);nishonlar(p,far+120,level,group,all);let left=all?99:1;const reach=[0,55,120][level];for(const t of live){if(tdist(t,p)<reach&&!t.fine&&left){left--;t.sg??=small(t,level);if(bol(t.sg,all?1e9:3))t.sg=null}else if(left&&t.ot&&t.fine){left--;maysa(t,level)}else if(left&&t.hv&&t.fine){left--;t.hg??=hovli(t,pieces(t),yord(t),t.fine,pieces(t,1),level);const q=bol(t.hg,all?1e9:2.5);if(q){t.hv=0;t.hg=null;t.dev=q.value}}else if(left&&t.ys){left--;const q=bol(t.ys,all?1e9:2.5);if(q){t.ys=null;if(q.value.length)t.yt=guruh(q.value,t.g,t.x,t.z)}}else if(left&&!t.jz){left--;t.jz=1;jihoz(t,pieces(t),help)}else if(t.fine&&t.dd>reach+70){free(t.fine);t.fine=t.dev=t.hg=null}if(t.dd>far+160){drop(t);live.delete(t);continue}if(t.kj)t.kj.castShadow=t.dd<70;for(const o of t.g.children)if(o.isInstancedMesh&&o.material!=lampM&&!o.geometry.attributes.aO)o.castShadow=t.dd<70}
+yaqinlash(p.x,p.z);
 for(let j=J-1;j<=J+1;j++)for(let i=I-1;i<=I+1;i++)for(const q of signs.get(j*TN+i)??[])if(!boards.has(q)&&Math.hypot(q.at[0]-p.x,q.at[1]-p.z)<260)boards.set(q,board(q));
 for(const[q,g]of boards)if(Math.hypot(q.at[0]-p.x,q.at[1]-p.z)>320){free(g);boards.delete(q)}},
 // doirani binolardan itarib chiqaradi
@@ -191,6 +192,10 @@ street(x,z){const q=city.road(x,z,r=>r.k<=8&&r.n);return q&&q.d<q.r.w+16?q.r.n:'
 // ko'cha nomi bo'yicha qidiruv: bir xil nomli ko'chalar 3 km dan uzoq bo'lsa alohida natija. mos(nom) — solishtirish
 streets(mos,cap=60){if(!RD)return[];const ok=new Set;names.forEach((n,i)=>n&&mos(n)&&ok.add(i));if(!ok.size)return[];const by=new Map;let n=0;for(let i=0;i<RD.m;i++){if(!ok.has(RD.name[i])||RD.kind[i]>8)continue;const g=RD.off[i]+RD.off[i+1]>>1,x=RD.X[g],z=RD.Z[g];let L=by.get(RD.name[i]);if(!L)by.set(RD.name[i],L=[]);let c=L.find(c=>Math.hypot(c.x-x,c.z-z)<3000);if(!c){if(n>=cap)continue;n++;L.push(c={x,z,i,L:0})}if(RD.L[i]>c.L){c.L=RD.L[i];c.i=i}}
 const out=[];for(const L of by.values())for(const c of L){const r=R(c.i),[x,z,dx,dz]=city.point(r,r.L/2),o=r.w+1.3;out.push({t:r.n,g:'Ko‘cha',at:[x,z],go:[x-dz*o,z+dx*o],in:city.town(x,z)?.in??''})}return out},
+// xaritadagi ko'cha nomlari: ko'rinib turgan har bir nomning eng uzun bo'lagi o'rtasi
+nomlar(x,z,rx,rz){if(!RD)return[];const q=v=>clamp(Math.floor((v+HALF)/TILE),0,TN-1),by=new Map,seen=new Set;for(let j=q(z-rz);j<=q(z+rz);j++)for(let e=RD.cat[j*TN+q(x-rx)],E=RD.cat[j*TN+q(x+rx)+1];e<E;e++){const i=RD.own[RD.cell[e]];if(seen.has(i)||!RD.name[i]||RD.kind[i]>8)continue;seen.add(i);const g=RD.off[i]+RD.off[i+1]>>1,X=RD.X[g],Z=RD.Z[g];if(Math.abs(X-x)>rx||Math.abs(Z-z)>rz)continue;const b=by.get(RD.name[i]);if(!b||RD.L[i]>b[3])by.set(RD.name[i],[names[RD.name[i]],X,Z,RD.L[i]])}return[...by.values()].sort((a,b)=>b[3]-a[3]).slice(0,40)},
+// eng yaqin mahalla (chegarasi ochiq xaritada yo'q, faqat markazi bor)
+mahalla(x,z,d=900){let b=null;for(const p of MAHALLA){const e=Math.hypot(p.c[0]-x,p.c[1]-z);if(e<d){d=e;b=p}}return b},
 // eng yaqin shahar yoki qishloq
 town(x,z){let b=null,d=2600;for(const p of TOWNS){const e=Math.hypot(p.c[0]-x,p.c[1]-z)*(p.g=='Shahar'?.6:1);if(e<d){d=e;b=p}}return b},
 // tasodifiy yo'l nuqtasi, o'yinchidan a..b metr narida
@@ -211,7 +216,7 @@ const parts=[cut(e.r,end==e.r.a?0:e.r.L,e.s)];for(;came[n]>=0;n=came[n]){const r
 roads(g,x,z,rx,rz,k,min=0,style=null){if(!RD)return;const q=v=>clamp(Math.floor((v+HALF)/TILE),0,TN-1),by=new Map,seen=new Set,add=i=>{const t=RD.kind[i];if(t<min||t==LINK||seen.has(i))return;seen.add(i);by.has(t)?by.get(t).push(i):by.set(t,[i])};
 if(min>4){for(const i of RD.big){const a=RD.off[i];if(Math.abs(RD.X[a]-x)<rx+1500&&Math.abs(RD.Z[a]-z)<rz+1500)add(i)}}else for(let j=q(z-rz);j<=q(z+rz);j++)for(let c=j*TN+q(x-rx),e=RD.cat[c],E=RD.cat[j*TN+q(x+rx)+1];e<E;e++)add(RD.own[RD.cell[e]]);
 g.lineCap=g.lineJoin='round';for(const t of[...by.keys()].sort((a,b)=>RANK[a]-RANK[b])){const st=style?.[t]??[t>9?'#4d86a8':t==9?'#33363c':t>5?'#6d6a5c':'#5a5c60',0];if(!st[0])continue;const lw=new Map;for(const i of by.get(t)){const w=st[1]?st[1]/k:Math.max(RD.half[i]*.2,2/k);lw.has(w)?lw.get(w).push(i):lw.set(w,[i])}g.strokeStyle=st[0];for(const[w,L]of lw){g.lineWidth=w;g.beginPath();for(const i of L)for(let j=RD.off[i];j<RD.off[i+1];j++)j==RD.off[i]?g.moveTo(RD.X[j],RD.Z[j]):g.lineTo(RD.X[j],RD.Z[j]);g.stroke()}}},
-draw(g,x,z,rad,k,min,style,houses=true){if(!RD)return;const[rx,rz]=rad.length?rad:[rad,rad];rad=Math.max(rx,rz);city.roads(g,x,z,rx,rz,k,min,style);if(houses)around(x,z,rad,c=>{const{B,at,cells}=c,q=v=>clamp(Math.floor(v/CELL)+PAD,0,CN-1),seen=new Set;for(let j=q(z-rad-c.z);j<=q(z+rad-c.z);j++)for(let i=q(x-rad-c.x);i<=q(x+rad-c.x);i++)for(let e=at[j*CN+i];e<at[j*CN+i+1];e++)seen.add(cells[e]);for(const i of seen){const C=B.c[i],S=B.e[i],w=B.w[i],d=B.d[i],X=B.x[i]+c.x,Z=B.z[i]+c.z;g.fillStyle=B.k[i]==HOUSE?'#d9cdb2':'#f1ead6';g.beginPath();g.moveTo(X+C*w-S*d,Z+S*w+C*d);g.lineTo(X-C*w-S*d,Z-S*w+C*d);g.lineTo(X-C*w+S*d,Z-S*w-C*d);g.lineTo(X+C*w+S*d,Z+S*w-C*d);g.fill()}})}};
+draw(g,x,z,rad,k,min,style,houses=true){if(!RD)return;const[rx,rz]=rad.length?rad:[rad,rad];rad=Math.max(rx,rz);city.roads(g,x,z,rx,rz,k,min,style);if(houses)around(x,z,rad,c=>{const{B,at,cells}=c,q=v=>clamp(Math.floor(v/CELL)+PAD,0,CN-1),seen=new Set;for(let j=q(z-rad-c.z);j<=q(z+rad-c.z);j++)for(let i=q(x-rad-c.x);i<=q(x+rad-c.x);i++)for(let e=at[j*CN+i];e<at[j*CN+i+1];e++)seen.add(cells[e]);for(const i of seen){const C=B.c[i],S=B.e[i],w=B.w[i],d=B.d[i],X=B.x[i]+c.x,Z=B.z[i]+c.z;g.fillStyle=B.k[i]==HOUSE?'#d9cdb2':'#f1ead6';g.strokeStyle='#8d8068';g.lineWidth=1/k;g.beginPath();g.moveTo(X+C*w-S*d,Z+S*w+C*d);g.lineTo(X-C*w-S*d,Z-S*w+C*d);g.lineTo(X-C*w+S*d,Z-S*w-C*d);g.lineTo(X+C*w+S*d,Z+S*w-C*d);g.closePath();g.fill();if(k>1)g.stroke()}})}};
 const tdist=(t,p)=>t.dd=Math.hypot(Math.max(t.x-p.x,0,p.x-t.x-TILE),Math.max(t.z-p.z,0,p.z-t.z-TILE));
 // ---- shahar qatnovi: mashinalar yo'l grafigi bo'ylab o'ng tomondan yuradi, chorrahada buriladi
 export function traffic(body){const list=[],KINDS=[['cobalt',0xf4f5f3],['matiz',0xe7d9a8],['nexia',0x20252c],['damas',0xf4f5f3],['cobalt',0xf2c21b,{taxi:1}],['matiz',0xc92a2a],['gentra',0x8b8f94],['bus',0x62c91f],['nexia',0x7b1f26],['matiz',0x3a78b5],['gentra',0xe9ebec],['damas',0x9fc3d8],['cobalt',0x2d4a6b],['yuk',0xe8ebec]];

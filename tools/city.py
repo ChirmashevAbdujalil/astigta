@@ -2,6 +2,7 @@
 
 Manba: Overture Maps (https://overturemaps.org) ochiq bazasi. Yo'llar, joylar, suv, chegaralar: OpenStreetMap.
 Binolar: OpenStreetMap, u yerda chizilmagan qishloq uylari esa Microsoft ML Buildings (sun'iy yo'ldosh suratidan).
+Chizilmagan ko'chalar: Microsoft RoadDetections (yo'ldosh suratidan aniqlangan, nomi yo'q).
 Ikkalasida ham yo'q uylarning o'rnini Sentinel-2 suratidan tools/uylar.py topadi.
 Tom va yer ranglari: Copernicus Sentinel-2 (2026-yil yozi), sentinel-cogs ochiq arxividan.
 Litsenziya: OSM va Microsoft ODbL, xaritada "© OpenStreetMap" yozuvi turishi shart.
@@ -9,6 +10,7 @@ Litsenziya: OSM va Microsoft ODbL, xaritada "© OpenStreetMap" yozuvi turishi sh
 Ishlatish:
   pip install numpy pillow shapely pyarrow rasterio
   python tools/city.py yukla RAW          # xom ma'lumotni RAW papkasiga oladi (bir marta, ~200 MB)
+  python tools/city.py yollar RAW         # OSM'ga chizilmagan ko'chalar (Microsoft RoadDetections)
   python tools/city.py surat RAW          # Sentinel-2 suratlari (10 m), RAW/s2.npy ga yig'iladi
   python tools/uylar.py surat RAW && python tools/uylar.py orgat RAW   # chizilmagan uylarning o'rni
   python tools/city.py yasa RAW static/city
@@ -42,6 +44,7 @@ TURN, SHIFT = math.radians(47.2), -8.0
 KX, KY = 111320 * math.cos(math.radians(LAT)), 111050
 # Overture eski nashrlarni o'chirib turadi: yuklanmasa, docs.overturemaps.org dan oxirgi nashr sanasini qo'ying
 RELEASE = "overturemaps-us-west-2/release/2026-12-16.0/"
+MS_ROADS = "https://usaminedroads.z19.web.core.windows.net/drops/2025.04.28/Central_Asia.zip"
 KINDS = {"building": "buildings", "segment": "transportation", "water": "base", "land": "base",
          "land_use": "base", "infrastructure": "base", "division": "divisions", "division_area": "divisions"}
 STRIP = (-215, 42, 585, 81)
@@ -77,6 +80,26 @@ def fetch(raw):
         table = d.to_table(filter=box)
         pq.write_table(table, f"{raw}/{kind}.parquet")
         print(kind, table.num_rows)
+
+
+def fetch_roads(raw):
+    """Microsoft RoadDetections: Markaziy Osiyo fayli (300 MB) oqimda o'qiladi, viloyat atrofidagi yo'llar RAW/yollar_ms.parquet ga yoziladi."""
+    import io
+    import urllib.request
+    import zipfile
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    with urllib.request.urlopen(MS_ROADS) as f, zipfile.ZipFile(io.BytesIO(f.read())) as z, z.open(z.namelist()[0]) as t:
+        out = []
+        for row in t:
+            if row[:3] not in (b"UZB", b"KGZ"):
+                continue
+            c = json.loads(row.split(b"\t", 1)[1])["geometry"]["coordinates"]
+            if BOX[0] < c[0][0] < BOX[2] and BOX[1] < c[0][1] < BOX[3] and len(c) > 1:
+                out.append(shapely.to_wkb(shapely.LineString(c)))
+    pq.write_table(pa.table({"geometry": out}), f"{raw}/yollar_ms.parquet")
+    print("aniqlangan yo'llar", len(out))
 
 
 def to_game(a):
@@ -257,6 +280,103 @@ def tidy(name):
     return name
 
 
+def street_name(name):
+    """Ko'cha nomi lotin yozuvida va bir xil ko'rinishda: "улица Чиннигул" ham, "Чиннигул кучаси" ham — "Chinnigul ko‘chasi"."""
+    n = re.sub(r"\s+", " ", latin(re.sub(r"(?<=\w)['’`ʻʼ]", "‘", name).translate(str.maketrans("өүңӨҮ", "оунОУ"))))
+    n = re.sub(r"\b[Kk](?:o‘|u|o)(?:ch|cho)[oö]s[iu]\b|\b[Kk](?:o‘|u|o)chas[iyı]?(?!\w)|\b[Kk]uchasi\b|\b[Kk]ochosu\b", "ko‘chasi", re.sub(r"^lm(?=om)", "Im", n))
+    n = re.sub(r"\b[Kk](?:u|o)cha\b", "ko‘cha", n)
+    n = re.sub(r"\b(\d+)[ -]?(?:tor|berk|tup[iy]k|tupig?i?|pereulok)(?: ko‘chasi| ko‘cha)?(?!\w)(?! ko)", lambda m: f"{m[1]}-{'berk' if re.search('tup|berk', m[0]) else 'tor'} ko‘chasi", n)
+    n = re.sub(r"\b(\d+) ?- ?ko‘cha\b", r"\1-ko‘cha", n)
+    n = re.sub(r"^(\d+-(?:tor|berk)) ko‘chasi (\w.*)$", r"\2 \1 ko‘chasi", n)
+    bare = re.sub(r"\s*\b(?:[Uu]litsa|[Uu]l\.)\s*", " ", n).strip()
+    if bare != n and bare:
+        n = bare if "ko‘cha" in bare else f"{bare} ko‘chasi"
+    return n[:1].upper() + n[1:]
+
+
+def missing_streets(raw, roads, houses, land, drawn, works):
+    """OSM'ga chizilmagan ko'chalar: Microsoft suratdan aniqlagan yo'llar (ODbL), OSM ko'chalariga ulab qo'shiladi.
+
+    Faqat uylar orasidan o'tganlari olinadi: dala yo'llari va ariqlar adashib yo'l deb belgilangan bo'lishi mumkin.
+    Chizilgan binoni (drawn) kesgan, zavod va shunga o'xshash hududdagi (works) va hech qaysi ko'chaga ulanmagan bo'laklar ham olinmaydi."""
+    import pyarrow.parquet as pq
+    if not os.path.exists(f"{raw}/yollar_ms.parquet"):
+        print("yollar_ms.parquet yo'q: chizilmagan ko'chalar qo'shilmaydi")
+        return roads
+    new = shapely.transform(shapely.from_wkb(pq.read_table(f"{raw}/yollar_ms.parquet")["geometry"].to_numpy(zero_copy_only=False)), to_game)
+    new = new[shapely.intersects(land, new)]
+    ways = [i for i, q in enumerate(roads) if 1 <= q[0] <= 8]
+    old = np.array([shapely.LineString(roads[i][3]) for i in ways])
+    tree, free, walls = STRtree(old), [], STRtree(drawn)
+    for g in new:
+        near = tree.query(g, predicate="dwithin", distance=16)
+        q = shapely.simplify(g.intersection(land), 1.2)
+        if len(near):
+            q = q.difference(shapely.union_all(shapely.buffer(old[near], 15, quad_segs=3)))
+        for others, away in ((drawn[walls.query(q, predicate="dwithin", distance=1.5)], 1.5), (works[shapely.intersects(works, q)], 5)):
+            if len(others):
+                q = q.difference(shapely.union_all(shapely.buffer(others, away)))
+        free += [w for w in lines(q) if w.length > 28]
+    # bir-biriga tutashgan joylarda bo'linadi
+    merged = shapely.line_merge(shapely.union_all(np.array(free)))
+    parts = [w for w in lines(merged) if w.length > 28]
+    count = shapely.points(houses[:, 0], houses[:, 1])
+    spots = STRtree(count)
+    a, _ = spots.query(np.array(parts), predicate="dwithin", distance=32)
+    many = np.bincount(a, minlength=len(parts)) / np.maximum(shapely.length(np.array(parts)), 60) * 100
+    parts = [w for w, m in zip(parts, many) if m > 2.2]
+    ends = {}
+    for w in parts:
+        for p in (w.coords[0], w.coords[-1]):
+            k = (round(p[0], 1), round(p[1], 1))
+            ends[k] = ends.get(k, 0) + 1
+    cuts, added, up, live = {}, [], {}, set()
+
+    def top(k):
+        while up.setdefault(k, k) != k:
+            k = up[k]
+        return k
+    for w in parts:
+        a, b = ((round(p[0], 1), round(p[1], 1)) for p in (w.coords[0], w.coords[-1]))
+        up[top(a)] = top(b)
+        for k in (a, b):
+            if ends[k] == 1 and tree.query_nearest(shapely.Point(k), return_distance=True, all_matches=False)[1][0] <= 24:
+                live.add(k)
+    live = {top(k) for k in live}
+    parts = [w for w in parts if top((round(w.coords[0][0], 1), round(w.coords[0][1], 1))) in live]
+    for w in parts:
+        P = [tuple(p) for p in w.coords]
+        for side in (0, -1):
+            p = P[side]
+            if ends[(round(p[0], 1), round(p[1], 1))] > 1:
+                continue
+            i, d = tree.query_nearest(shapely.Point(p), return_distance=True, all_matches=False)
+            if d[0] > 24:
+                continue  # boshi berk ko'cha
+            t = old[i[0]].project(shapely.Point(p))
+            t = 0 if t < 3 else old[i[0]].length if t > old[i[0]].length - 3 else t
+            q = old[i[0]].interpolate(t)
+            P.insert(0, (q.x, q.y)) if side == 0 else P.append((q.x, q.y))
+            if 0 < t < old[i[0]].length:
+                cuts.setdefault(int(i[0]), []).append((t, (q.x, q.y)))
+        added.append((3, 0, 0, np.array(P)))
+    out, split = [], {ways[i]: sorted(c) for i, c in cuts.items()}
+    for i, q in enumerate(roads):
+        if i not in split:
+            out.append(q)
+            continue
+        line, last, first = shapely.LineString(q[3]), 0, tuple(q[3][0])
+        for t, p in [*split[i], (line.length, tuple(q[3][-1]))]:
+            if t - last < .5:
+                continue
+            c = [tuple(v) for v in shapely.ops.substring(line, last, t).coords]
+            c[0], c[-1] = first, p
+            out.append((q[0], q[1], q[2], np.array(c)))
+            last, first = t, p
+    print("qo'shilgan ko'chalar", len(added), "km", round(sum(shapely.LineString(q[3]).length for q in added) / 1000), "ulanish", sum(map(len, cuts.values())))
+    return out + added
+
+
 def lines(g):
     return [q for q in getattr(g, "geoms", [g]) if q.geom_type == "LineString" and q.length > .5]
 
@@ -293,7 +413,7 @@ def build(raw, out):
             kind = ROADS.index(k)
         one = any((a.get("when") or {}).get("heading") == "backward" and a.get("access_type") == "denied" and not (a.get("when") or {}).get("mode")
                   for a in r["access_restrictions"] or [])
-        name = re.sub(r"(?<=\w)['’`ʻʼ]", "‘", title(r))
+        name = street_name(title(r))
         number = names.setdefault(name, len(names))
         at = sorted({0., 1., *(round(c["at"], 6) for c in r["connectors"] or [])})
         for u, v in zip(at, at[1:]):  # chorrahalarda bo'linadi: mashinalar burila oladi
@@ -302,6 +422,11 @@ def build(raw, out):
                 continue
             for part in lines(shapely.simplify(q, .25 if near_city(q) else .9).intersection(disc)):
                 roads.append((kind, one, number, np.array(part.coords)))
+    from uylar import nuqtalar
+    _, drawn = load(raw, "building", ["class"], land, ("OpenStreetMap", "Microsoft ML Buildings"))
+    use, zone = load(raw, "land_use", ["class"], land)
+    works = np.array([g for r, g in zip(use, zone) if r["class"] in ("industrial", "works", "railway", "quarry", "landfill", "cemetery", "military", "plant", "stadium") and g.area > 500])
+    roads = missing_streets(raw, roads, np.concatenate([shapely.get_coordinates(shapely.centroid(drawn)), nuqtalar(np.load(f"{raw}/uylar.npy"))]), disc, drawn, works)
     rows, geo = load(raw, "water", ["class", "names"], land)
     pools = []
     for r, g in zip(rows, geo):
@@ -480,12 +605,19 @@ def build(raw, out):
     sources += [(r, g, "Bekat") for r, g in zip(infra, infra_geo) if r["class"] in ("bus_station",) and r["names"]]
     live = [(r, g, "Shahar" if r["class"] in ("town", "city") else "Qishloq") for r, g in zip(spots_rows, spots_geo)
             if r["subtype"] == "locality" and r["names"] and g.distance(centre) > 2500]
+    # mahallalar: chegarasi ochiq xaritada yo'q, faqat markazi. "daha" — ko'p qavatli uylar dahasi
+    live += [(r, g, "Mahalla") for r, g in zip(spots_rows, spots_geo) if r["subtype"] in ("neighborhood", "macrohood") and r["names"]]
+    live += [(r, g, "Mahalla") for r, g in zip(use_rows, use_geo) if r["class"] == "residential" and r["names"]]
     shapely.prepare(land)
-    for r, g, kind in sorted(live, key=lambda q: q[2] != "Shahar") + sources:
+    for r, g, kind in sorted(live, key=lambda q: ("Shahar", "Qishloq", "Mahalla").index(q[2])) + sources:
         n, c = title(r), g.centroid
         if n in SKIP or sum(q.isalpha() for q in n) < (3 if kind in ("Shahar", "Qishloq") else 4) or n.endswith("-uy"):
             continue
         n = tidy(latin(n).strip())
+        if kind == "Mahalla":
+            n = re.sub(r"\bMFY\b|\bmahalla\b", "mahallasi", n, flags=re.I).replace("daxasi", "dahasi")
+            if n in seen or n.replace(" mahallasi", "") in seen or f"{n} mahallasi" in seen:
+                continue
         if n in SKIP or PRIVATE.search(n) or kind == "Joy" and c.distance(centre) > TOWN and not COMMON.search(n):
             continue
         if not kind or not land.contains(c) or g.intersects(ZONES):
@@ -833,6 +965,8 @@ if __name__ == "__main__":
     elif len(sys.argv) == 4 and sys.argv[1] == "yasa":
         import shapely.ops
         build(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 3 and sys.argv[1] == "yollar":
+        fetch_roads(sys.argv[2])
     elif len(sys.argv) == 3 and sys.argv[1] == "surat":
         shoot(sys.argv[2])
     elif len(sys.argv) == 4 and sys.argv[1] == "rang":

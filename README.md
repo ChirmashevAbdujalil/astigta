@@ -85,17 +85,20 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/darvoza.js` | Uylar darvozasining turi va rangi (shakllari `tools/buyum.py` da) |
 | `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan va Sentinel-2 suratidan yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `tools/uylar.py` | Xaritada chizilmagan uylarning o‘rnini Sentinel-2 suratidan topadi, `tools/city.py` shundan foydalanadi |
+| `static/izla.js` | Uyni topish: xatoga chidamli qidiruv (lotin va kirill), Google, Yandex, OpenStreetMap, 2GIS havolasi yoki koordinata, telefon GPS’i. Koordinata brauzerdan tashqariga yuborilmaydi. GPS faqat `https` manzilda (yoki `localhost`da) ishlaydi |
 | `static/uy.js` | “Mening uyim”: o‘yinchi o‘z uyini belgilaydi, devori, darvozasi, tomi va qavatini tanlaydi. Joyi haqiqiy manzil bo‘lishi mumkin, shuning uchun admin panelga chiqarilmagan, do‘stlarga faqat egasi ruxsat bersa ko‘rinadi |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/` | Baza (SQLite bo‘lsa), maxfiy kalit, xatolar jurnali. GitHub’ga yuklanmaydi |
 
-Viloyat xaritasi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) va [Microsoft ML Buildings](https://github.com/microsoft/GlobalMLBuildingFootprints), ODbL litsenziyasi, [Overture Maps](https://overturemaps.org) orqali olingan. Tom va yer ranglari: Copernicus Sentinel-2 ma’lumoti (2026-yil), qayta ishlangan. O‘yindagi shu yozuv (xarita burchagida va menyuda) turishi shart. `static/city/` ichidagi fayllar ham ODbL bo‘yicha tarqatiladi.
+Viloyat xaritasi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) va [Microsoft ML Buildings](https://github.com/microsoft/GlobalMLBuildingFootprints), [Microsoft RoadDetections](https://github.com/microsoft/RoadDetections), ODbL litsenziyasi, [Overture Maps](https://overturemaps.org) orqali olingan. Tom va yer ranglari: Copernicus Sentinel-2 ma’lumoti (2026-yil), qayta ishlangan. O‘yindagi shu yozuv (xarita burchagida va menyuda) turishi shart. `static/city/` ichidagi fayllar ham ODbL bo‘yicha tarqatiladi.
 
 Nima haqiqiy, nima taxminiy:
 
 - Ko‘chalar, suv, chegaralar, joy nomlari haqiqiy (OpenStreetMap). OSM’da egasining ismi yozilgan xususiy uylar o‘yinga olinmagan.
 - 400 mingga yaqin binoning chizmasi haqiqiy. Tom rangi 10 metrlik yo‘ldosh suratidan olingan: katta binoda aniq, kichik uyda hovli bilan aralash. Balandligi (OSM’da 3 mingga yaqin binodagina bor), devori va bezagi taxminiy. Mahalla uylarining ranglari, bo‘yalgan belbog‘i, darvoza turlari va gaz quvurlari Andijon mahallalarining suratlariga qarab tanlangan, lekin qaysi uyda qaysi biri turishi taxminiy.
 - Asaka, Shahrixon, Baliqchi, Marhamat, Ulug‘nor, Bo‘ston, Izboskan, Oltinko‘l tumanlarida uylar hech bir ochiq xaritada deyarli chizilmagan, yana bir necha tumanda ba’zi joylari yo‘q. U yerdagi 470 mingga yaqin uyning o‘rni 10 metrli yo‘ldosh suratidan model yordamida topilgan (`tools/uylar.py`). Sinov: modelga ko‘rsatilmagan Qo‘rg‘ontepada haqiqiy uylarning 72 foiziga 10 metr, 92 foiziga 25 metr ichida uy tushgan. Shakli, o‘lchami va burchagi taxminiy.
+- Ko‘chalarning ko‘pi ochiq xaritalarda nomsiz (mahalla ko‘chalarining taxminan 6 foizida nom bor), shuning uchun ular faqat nomi bilan topilmaydi. OpenStreetMap’da yo‘q 590 km ko‘cha Microsoft yo‘ldosh suratidan aniqlagan ma’lumotdan qo‘shilgan, ular ham nomsiz va joyi taxminiy.
+- Mahallalarning chegarasi ochiq xaritada yo‘q: o‘yin eng yaqin mahalla markazini ko‘rsatadi, u ham ko‘proq Andijon shahrida bor.
 - Yer tekis: tog‘ va adirlar balandligi yo‘q (Bobur shoh ko‘chasidagi yo‘l o‘tkazgichdan tashqari).
 - Institutning ikki kampusi qo‘lda yasalgan, ularning o‘rnidagi OSM binolari olib tashlangan; yangi kampus o‘rni o‘yin uchun tanlangan. Hudud institut ko‘chasiga moslab burilgan: o‘yin xaritasining tepasi haqiqiy shimolga to‘g‘ri kelmaydi.
 
