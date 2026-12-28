@@ -68,8 +68,10 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/kasblar.js` | Viloyat kasblari bo‘yicha yana 53 ta ish: Asakada avtozavod, Shahrixonda pichoqchilik, Baliqchida issiqxona, Xonobodda GES va hokazo. Ko‘pi bino ichida bajariladi |
 | `static/uyish.js` | Bino ichidagi 49 ta iltimos: istalgan uy, kvartira, do‘kon yoki idoraga kirsang, egasi ish topshiradi. Nomlari `JOBS` da ham turadi |
 | `static/nur.js` | Yo‘nalish nuri: haydayotganda mashina tagidan manzilgacha yo‘l bo‘ylab yonadigan chiziq. Xaritadagi belgi — ko‘k, missiya — sariq |
-| `static/garaj.js` | Viloyat bo‘yicha 23 ta ishxona hovlisi: joyi, garaj binosi, kasbga mos 4 tadan mashina. Yangi ishxona uchun `JOYLAR` ga bitta yozuv qo‘sh |
+| `static/garaj.js` | Viloyat bo‘yicha 24 ta ishxona hovlisi (YPX bo‘limi ham): joyi, garaj binosi, kasbga mos 4 tadan mashina. Yangi ishxona uchun `JOYLAR` ga bitta yozuv qo‘sh |
 | `static/ishxona.js` | Ishxonalardagi 46 ta smena. Lavozimlar: Shogird, 3 smenadan keyin Usta, 8 smenadan keyin Brigadir. Nomlari `JOBS` da ham turadi |
+| `static/ypx.js` | YPX: 7 ta smena (patrul, radar, quvish, yo‘l hodisasi, kuzatib borish, maktab oldi, qidiruv), jonli mashinalar va unvonlar: Serjant, 3 smenadan Katta serjant, 6 — Leytenant, 10 — Katta leytenant, 15 — Kapitan. Nomlari `JOBS` da ham turadi |
+| `static/sirena.js` | Xizmat mashinalarining sirenasi va mayoqchasi (G tugmasi): atrofdagi mashinalar chetga oladi |
 | `static/ichki.js` | Binolarning ichi: har bir binoga kirsa bo‘ladi (eshigi to‘silgan bo‘lsa, ko‘chadan yetib boriladigan yon kirish topiladi va «KIRISH» taxtachasi qo‘yiladi), 26 xil xona (uy, kvartira, do‘kon, bank, shifoxona, sex…). Xona kirganda yasaladi, chiqqanda o‘chiriladi |
 | `static/hayot.js` | Ko‘cha hayoti: gaplashib turganlar, bekatda kutayotganlar, bozor rastalari, koptok o‘ynayotgan bolalar |
 | `static/mashina.js` | Mashinalar: Damas, Conecto avtobusi, Matiz, Nexia, Cobalt, Gentra, Camaro, Isuzu furgoni. Yangi model uchun `MODEL` ga o‘lchamlari va chizmasini qo‘sh |

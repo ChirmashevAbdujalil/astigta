@@ -525,7 +525,7 @@ def scores():
     ok("missiya nomlari o'yin va serverda bir xil", all(f"g:'{name}'" in game for name in SOLO) and len(SOLO) == 13)
     JOBS = ast.literal_eval(re.search(r"JOBS = (\{.*?\})", source, re.S)[1])
     jobs = re.findall(r"^\{id:'\w+',[gw]:'\w+',n:'([^']+)'", "\n".join(
-        (ROOT / f"static/{name}.js").read_text(encoding="utf-8") for name in ("ishlar", "kasblar", "uyish", "ishxona")), re.M)
+        (ROOT / f"static/{name}.js").read_text(encoding="utf-8") for name in ("ishlar", "kasblar", "uyish", "ishxona", "ypx")), re.M)
     ok("kasb nomlari o'yin va serverda bir xil", set(jobs) == JOBS and len(jobs) == len(JOBS) >= 40)
     HOKIM = ast.literal_eval(re.search(r"HOKIM = (\{.*?\})", source, re.S)[1])
     jobs = re.findall(r"^\{id:'\w+',g:'\w+',n:'([^']+)'", (ROOT / "static/hokim.js").read_text(encoding="utf-8"), re.M)

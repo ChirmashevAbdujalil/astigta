@@ -1,8 +1,9 @@
 // Ishxonalardagi smenalar: har ish garajdan kasbga mos mashina olish, tumandagi haqiqiy manzillarga borish va mashinani qaytarishdan iborat.
 // w — garaj.js dagi ishxona, x.garaj(k) — k rusumli mashinani olish, x.garajga() — qaytarish, x.bekat — yaqindagi manzillar, x.ortish/x.tushir — yuk.
 // Yangi ish: ro'yxatga bitta yozuv, nomini apps/game/scoring.py dagi JOBS ga ham qo'sh (test tekshiradi).
+import {UNVON} from './ypx.js';
 export const DARAJA=[[0,'Shogird',1],[3,'Usta',1.15],[8,'Brigadir',1.3]];
-export const daraja=n=>DARAJA.filter(d=>n>=d[0]).at(-1);
+export const daraja=(n,w)=>(w=='ypx'?UNVON:DARAJA).filter(d=>n>=d[0]).at(-1);
 export const ISHXONA=({kim,mix,pick,A,AY,US,BO,OQ,OA})=>{const IK={uni:'koylak',s:0x3a5f8a,cap:1},QZ={uni:'koylak',s:0xb82620,cap:1},SR={uni:'nimcha',s:0xe8821e,cap:1},IA={f:1,uni:'bluzka',hat:'romol',s:0x3a5f8a};return[
 // ================= ANDIJON SHAHRI: AVTOBUS SAROYI
 {id:'x_reys',w:'avtobus',n:'Birinchi reys haydovchisi',i:'🚌',d:'Tongda avtobusni garajdan olib, bekatlarga vaqtida yet',p:150000,u:US,async f(k,x){

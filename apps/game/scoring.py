@@ -53,6 +53,8 @@ JOBS = {
     "Gullarni qutqarish", "Idora yordamchisi", "Bankda navbatchi yordamchi", "Shifoxonada ko‘ngilli",
     "Bir kunlik o‘qituvchi", "Kutubxona fondi", "Vokzal ko‘ngillisi", "Sexda bir smena", "Maktab formasi buyurtmasi",
     "Masjid hashari", "Zalda bolalar mashg‘uloti",
+    # yo‘l patrul xizmati (static/ypx.js)
+    "YPX patruli", "Tezlik nazorati", "Quvish", "Yo‘l hodisasi", "Kuzatib borish", "Maktab oldi", "Qidiruvdagi mashina",
     # ishxonalar (static/ishxona.js)
     "Birinchi reys haydovchisi", "Avtobus chilangari", "Reanimobil haydovchisi", "Qon va dori yetkazuvchi",
     "Yong‘in-qutqaruvchi", "Suv bosgan ko‘cha qutqaruvi", "Tungi axlat marshruti", "Ko‘chalarga suv sepish",
