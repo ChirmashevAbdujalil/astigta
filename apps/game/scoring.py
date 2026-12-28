@@ -53,6 +53,20 @@ JOBS = {
     "Gullarni qutqarish", "Idora yordamchisi", "Bankda navbatchi yordamchi", "Shifoxonada ko‘ngilli",
     "Bir kunlik o‘qituvchi", "Kutubxona fondi", "Vokzal ko‘ngillisi", "Sexda bir smena", "Maktab formasi buyurtmasi",
     "Masjid hashari", "Zalda bolalar mashg‘uloti",
+    # ishxonalar (static/ishxona.js)
+    "Birinchi reys haydovchisi", "Avtobus chilangari", "Reanimobil haydovchisi", "Qon va dori yetkazuvchi",
+    "Yong‘in-qutqaruvchi", "Suv bosgan ko‘cha qutqaruvi", "Tungi axlat marshruti", "Ko‘chalarga suv sepish",
+    "Evakuator chaqiruvi", "Yo‘ldagi usta", "Elektr taksi haydovchisi", "Mehmon delegatsiyasi haydovchisi",
+    "Fermalardan sut yig‘uvchi", "Sut mahsulotlari tarqatuvchi", "Liniya elektromontyori",
+    "Ko‘cha chiroqlari ustasi", "Yangi Tracker sinovi", "Yangi mashinani xaridorga yetkazish",
+    "Issiqxona hosili jo‘natuvchisi", "Tirik baliq tashuvchi", "Yer haydovchi traktorchi",
+    "Paxta terish mashinasi mexanizatori", "Sovutgichli furgon haydovchisi", "Yuklagich operatori",
+    "Paxta qabul punkti laboranti", "Paxta tolasi yetkazuvchi", "Loy tashuvchi samosvalchi",
+    "Qurilishga g‘isht yetkazuvchi", "Yoqilg‘i tashuvchi", "Gaz avariya brigadasi", "Tranzit yuk haydovchisi",
+    "Jo‘natmalar saralovchisi", "Tonggi non yetkazuvchi", "Un ombori ta’minotchisi", "Karyer samosvalchisi",
+    "Marmar tosh ustasi", "Beton mikser haydovchisi", "Qurilish prorabi yordamchisi", "Fabrika ta’minotchisi",
+    "Xodimlar avtobusi haydovchisi", "Mebel yetkazib yig‘uvchi", "Hunarmandlar ko‘rgazmasi",
+    "Dashtga suv tashuvchi", "Pichan g‘amlovchi", "Dam oluvchilar transferi", "Sayohat gidi",
 }
 # static/hokim.js: faqat hokim etib tayinlangan o'yinchiga ochko beradi
 HOKIM = {
@@ -223,5 +237,10 @@ def clean_profile(d: dict):
     wear = {k: v for k, v in list(wear.items())[:16]
             if ident.fullmatch(k) and isinstance(v, str) and ident.fullmatch(v)}
     profile = {"money": number(d["money"], 0, 10 ** 9), "own": own, "wear": wear, "done": done}
+    ish = d.get("ish")  # ishxonalarda ishlangan smenalar soni: {"sut": 4}
+    if isinstance(ish, dict) and ish:
+        ish = {k: number(v, 0, 9999) for k, v in list(ish.items())[:60]
+               if ident.fullmatch(k) and type(v) in (int, float)}
+        profile["ish"] = ish
     got = number(d.get("got"), 0, 10 ** 15)  # admin bergan puldan olgani, izohi Player.grant da
     return {**profile, "got": got} if got else profile

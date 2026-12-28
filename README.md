@@ -67,9 +67,13 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/ishlar.js` | Oddiy aholi uchun ishlar: mahalla, shahar xizmati, haydovchi, hunar, qishloq, ziyoli, sport, hokimiyat (45 ta) va umumiy yordamchilar. Yangi ish qo‘shsang, nomini `apps/game/scoring.py` dagi `JOBS` ga ham yoz |
 | `static/kasblar.js` | Viloyat kasblari bo‘yicha yana 53 ta ish: Asakada avtozavod, Shahrixonda pichoqchilik, Baliqchida issiqxona, Xonobodda GES va hokazo. Ko‘pi bino ichida bajariladi |
 | `static/uyish.js` | Bino ichidagi 49 ta iltimos: istalgan uy, kvartira, do‘kon yoki idoraga kirsang, egasi ish topshiradi. Nomlari `JOBS` da ham turadi |
+| `static/garaj.js` | Viloyat bo‘yicha 23 ta ishxona hovlisi: joyi, garaj binosi, kasbga mos 4 tadan mashina. Yangi ishxona uchun `JOYLAR` ga bitta yozuv qo‘sh |
+| `static/ishxona.js` | Ishxonalardagi 46 ta smena. Lavozimlar: Shogird, 3 smenadan keyin Usta, 8 smenadan keyin Brigadir. Nomlari `JOBS` da ham turadi |
 | `static/ichki.js` | Binolarning ichi: har bir binoga kirsa bo‘ladi (eshigi to‘silgan bo‘lsa, ko‘chadan yetib boriladigan yon kirish topiladi va «KIRISH» taxtachasi qo‘yiladi), 26 xil xona (uy, kvartira, do‘kon, bank, shifoxona, sex…). Xona kirganda yasaladi, chiqqanda o‘chiriladi |
 | `static/hayot.js` | Ko‘cha hayoti: gaplashib turganlar, bekatda kutayotganlar, bozor rastalari, koptok o‘ynayotgan bolalar |
 | `static/mashina.js` | Mashinalar: Damas, Conecto avtobusi, Matiz, Nexia, Cobalt, Gentra, Camaro, Isuzu furgoni. Yangi model uchun `MODEL` ga o‘lchamlari va chizmasini qo‘sh |
+| `static/avto.js` | Yengil mashinalar: Onix, Tracker, Malibu, Captiva, Equinox, Traverse, Tahoe, Spark, Nexia 3, BYD va Kia rusumlari. Narxi `static/shop.js` da |
+| `static/ishmashina.js` | Ish mashinalari: tez yordam va o‘t o‘chirish, samosval, beton mikser, evakuator, traktor, paxta terish mashinasi, yuklagich va boshqalar |
 | `static/hokim.js` | Hokimlar ro‘yxati va faqat hokimlarga ochiladigan 11 ta missiya (nomlari `scoring.py` dagi `HOKIM` da ham bo‘lsin). Hokim admin panelda tayinlanadi, o‘yindagilar darrov ko‘radi |
 | `static/day.js` | Talaba hayoti: dars jadvali, savollar, voqealar |
 | `static/friends.js` | Do‘stlar, boshqa o‘yinchilar, taklif va jamoa |
