@@ -552,6 +552,20 @@ def scores():
     ok("har xil yozilgan jamoa nomi birlashadi", [g["p"] for g in table["teams"] if g["n"] == 2] == [366])
     ok("hududlar reytingi", table["regions"][0]["name"] == "Andijon viloyati")
     ok("reytingda shaxsiy ma'lumot yo'q", set(table["players"][0]) == {"id", "name", "team", "p"})
+    spot = {"x": 1200.44, "z": -900, "look": {"wall": 2, "gate": 9, "roof": True, "evil": "<b>"}, "start": True, "shared": False}
+    ok("uy joyi saqlanadi va tozalanadi", call("/api/home/save", spot, c)[0] == 200 and call("/api/home", cookie=c)[1]["mine"] ==
+       {"x": 1200.4, "z": -900, "look": {"wall": 2}, "start": True, "shared": False})
+    ok("noto'g'ri uy joyi rad etiladi", all(call("/api/home/save", {**spot, "x": x}, c)[0] == 400 for x in (None, "5", 1e9, True)))
+    me = call("/api/me", cookie=d)[1]["id"]
+    call("/api/friends/add", {"id": me}, c)
+    call("/api/friends/answer", {"id": call("/api/me", cookie=c)[1]["id"], "ok": True}, d)
+    seen = call("/api/home", cookie=d)[1]["friends"]
+    call("/api/home/save", {**spot, "shared": True}, c)
+    later = call("/api/home", cookie=d)[1]["friends"]
+    ok("uyni do'sti faqat ruxsat bilan ko'radi", seen == [] and len(later) == 1 and set(later[0]) == {"name", "x", "z", "look"})
+    _, _, stranger = register("begona")
+    ok("begona odam uyni ko'rmaydi", call("/api/home", cookie=stranger)[1] == {"mine": None, "friends": []} and call("/api/home")[0] == 401)
+    ok("uy o'chiriladi", call("/api/home/drop", {}, c)[0] == 200 and call("/api/home", cookie=c)[1]["mine"] is None and call("/api/home", cookie=d)[1]["friends"] == [])
     ok("reyting faqat kirganlarga", call("/api/rating")[0] == 401 and call("/api/awards")[0] == 401)
     sync(c, ("profile", {"money": 5000, "own": ["atlas", "<b>", 5], "wear": {"shirt": "atlas", "hat": ["x"], "A B": "x"},
                          "done": ["j_novvoy", "j_novvoy", "<b>", 7]}))

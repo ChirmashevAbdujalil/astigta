@@ -21,4 +21,4 @@ const wide=async()=>{try{if(!document.fullscreenElement)await D.requestFullscree
 const turn=()=>{const v=tall.matches&&A.playing();if(v&&$('tu').hidden)A.pause();$('tu').hidden=!v};tall.addEventListener('change',turn);
 document.addEventListener('click',e=>{if(phone.matches&&A.playing()&&(e.target.closest('#menu,#iv')||e.target.id=='tub'))wide();turn()});$('tub').hidden=!D.requestFullscreen;$('fs').hidden=!D.requestFullscreen;$('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():wide();document.addEventListener('fullscreenchange',()=>$('fs').textContent=document.fullscreenElement?'Kichik ekran':'To‘liq ekran');
 N.onchange(()=>{const y=N.user?.role=='user';for(const i of['rtb','rtm','awb','awm','hkb'])$(i).hidden=!y;if(!y)$('rt').hidden=$('aw').hidden=$('hk').hidden=true});
-return{label,turn,get open(){return['mn','rt','aw','hk','tu'].some(i=>!$(i).hidden)}}}
+return{label,turn,get open(){return['mn','rt','aw','hk','tu','uy'].some(i=>!$(i).hidden)}}}

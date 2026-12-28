@@ -2,14 +2,16 @@
 
 Manba: Overture Maps (https://overturemaps.org) ochiq bazasi. Yo'llar, joylar, suv, chegaralar: OpenStreetMap.
 Binolar: OpenStreetMap, u yerda chizilmagan qishloq uylari esa Microsoft ML Buildings (sun'iy yo'ldosh suratidan).
+Ikkalasida ham yo'q uylarning o'rnini Sentinel-2 suratidan tools/uylar.py topadi.
 Tom va yer ranglari: Copernicus Sentinel-2 (2026-yil yozi), sentinel-cogs ochiq arxividan.
 Litsenziya: OSM va Microsoft ODbL, xaritada "© OpenStreetMap" yozuvi turishi shart.
 
 Ishlatish:
   pip install numpy pillow shapely pyarrow rasterio
   python tools/city.py yukla RAW          # xom ma'lumotni RAW papkasiga oladi (bir marta, ~200 MB)
-  python tools/city.py yasa RAW static/city
   python tools/city.py surat RAW          # Sentinel-2 suratlari (10 m), RAW/s2.npy ga yig'iladi
+  python tools/uylar.py surat RAW && python tools/uylar.py orgat RAW   # chizilmagan uylarning o'rni
+  python tools/city.py yasa RAW static/city
   python tools/city.py rang RAW static/city   # tom va yer ranglari, ko'chaga qaragan tomon ("yasa"dan keyin har safar)
 
 Natija:
@@ -259,6 +261,13 @@ def lines(g):
     return [q for q in getattr(g, "geoms", [g]) if q.geom_type == "LineString" and q.length > .5]
 
 
+def plates(x, z, w, d, turn):
+    """Burilgan to'rtburchaklar"""
+    c, s = np.cos(turn)[:, None], np.sin(turn)[:, None]
+    u, v = np.outer(w, (-.5, .5, .5, -.5)), np.outer(d, (-.5, -.5, .5, .5))
+    return shapely.polygons(np.stack([x[:, None] + u * c - v * s, z[:, None] + u * s + v * c], 2))
+
+
 def build(raw, out):
     from PIL import Image, ImageDraw, ImageFilter
     os.makedirs(out, exist_ok=True)
@@ -368,10 +377,7 @@ def build(raw, out):
             B.append((x, z, w, d, a, h, kind, seed, min(floors, 60)))
     B = np.array(B)
     # ko'cha o'qi ustiga chiqib qolgan bo'laklarni olib tashlaymiz: aks holda mashina o'ta olmaydi
-    corner = np.array([(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)])
-    cs, sn = np.cos(B[:, 4])[:, None], np.sin(B[:, 4])[:, None]
-    u, v = corner[:, 0] * B[:, 2:3], corner[:, 1] * B[:, 3:4]
-    blocks = shapely.polygons(np.stack([B[:, 0:1] + u * cs - v * sn, B[:, 1:2] + u * sn + v * cs], 2))
+    blocks = plates(*B[:, :5].T)
     over = STRtree(blocks).query([shapely.LineString(p) for k, _, _, p in roads if 3 <= k <= 8], predicate="dwithin", distance=1.35)[1]
     fine = np.ones(len(B), bool)
     fine[over] = False
@@ -379,61 +385,16 @@ def build(raw, out):
     print("ko'cha ustidagi bo'laklar", int((~fine).sum()))
     print("bino", len(geo), "qism", len(B), "turlar", np.bincount(B[:, 6].astype(int)))
 
-    # ---- bir necha tumanda OSM'ga uylar hali chizilmagan. U yerda qishloq ko'chalari bo'ylab taxminiy hovlilar qo'yamiz
-    count = lambda q: len(tree_all.query(q, predicate="contains"))
-    tree_all = STRtree(middle)
-    bare = [g for _, g in counties if count(g) < 150 * g.area / 1e6]
-    homes = STRtree([g for r, g in zip(use_rows, use_geo) if r["class"] == "residential"])
-    known, rng, new = np.zeros((240, 240), int), np.random.default_rng(3), []
-    np.add.at(known, tuple(((B[:, :2] + HALF_MAP) // 500).astype(int).T), 1)
-    for g in bare:
-        shapely.prepare(g)
-    for kind, _, _, p in roads:
-        if not 2 <= kind <= 6:
-            continue
-        line = shapely.LineString(p)
-        if line.length < 30 or not any(g.intersects(line) for g in bare):
-            continue
-        for side in (-1, 1):
-            t = np.arange(12 + rng.random() * 8, line.length - 10, 17.)
-            t = t + rng.random(len(t)) * 5
-            t = t[t < line.length - 8]
-            if not len(t):
-                continue
-            a = shapely.get_coordinates(shapely.line_interpolate_point(line, t - .5))
-            d = shapely.get_coordinates(shapely.line_interpolate_point(line, t + .5)) - a
-            d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]
-            w, deep, seed = 9 + rng.random(len(t)) * 6, 6.5 + rng.random(len(t)) * 4, rng.integers(0, 256, len(t))
-            off = HALF[kind] + 2.2 + deep / 2 + rng.random(len(t)) * 2.5
-            q = np.stack([a[:, 0] - d[:, 1] * side * off, a[:, 1] + d[:, 0] * side * off], 1)
-            floors = np.where(seed > 226, 2, 1)
-            new.append(np.stack([q[:, 0], q[:, 1], w, deep, np.arctan2(d[:, 1], d[:, 0]) % math.pi, floors * 3. + .4 + (seed & 7) * .09, np.zeros(len(t)), seed, floors, off, np.full(len(t), kind)], 1))
-    new = np.concatenate(new)
-    at = shapely.points(new[:, 0], new[:, 1])
-    cell = ((new[:, :2] + HALF_MAP) // 500).astype(int)
-    ok = (known[cell[:, 0], cell[:, 1]] < 40) & np.any([shapely.contains_xy(g, new[:, 0], new[:, 1]) for g in bare], axis=0) & ~shapely.intersects(ZONES, at)
-    lived = np.zeros(len(new), bool)
-    lived[homes.query(at, predicate="within")[0]] = True
-    ok &= lived | (new[:, 10] == 3) | (new[:, 10] == 2)
-    all_roads = STRtree([shapely.LineString(r[3]) for r in roads])
-    (i, _), gap = all_roads.query_nearest(at, return_distance=True, all_matches=False)
-    ok[i] &= gap > new[i, 9] - 1.2
-    wet = STRtree(pools).query(at, predicate="dwithin", distance=12)[0]
-    ok[wet] = False
-    ok[STRtree(blocks).query(at, predicate="dwithin", distance=11)[0]] = False
-    new = new[ok]
-    taken, keep = {}, np.zeros(len(new), bool)
-    for i, (x, z) in enumerate(new[:, :2]):  # bir-biriga kirib ketmasin
-        a, b = int(x // 14), int(z // 14)
-        if all((x - u) ** 2 + (z - v) ** 2 > 196 for j in range(a - 1, a + 2) for k in range(b - 1, b + 2) for u, v in taken.get((j, k), ())):
-            taken.setdefault((a, b), []).append((x, z))
-            keep[i] = True
-    new = new[keep][:, :9]
+    # ---- OSM'ga uylari chizilmagan joylar: uylar o'rnini yo'ldosh suratidan topamiz (tools/uylar.py)
+    import uylar
+    half = [ONE_WAY.get(r[0], HALF[r[0]]) if r[1] else HALF[r[0]] for r in roads]
+    new = uylar.place(np.load(f"{raw}/uylar.npy"), roads, half, land, blocks, [ZONES, *pools])
+    big, seed = new[:, 5] > 0, new[:, 6]
+    floors = np.where(seed > 222, 2, 1)
+    new = np.stack([*new[:, :5].T, np.where(big, 5.5, floors * 3. + .4 + (seed.astype(int) & 7) * .09),
+                    np.where(big, np.where(seed < 90, PUBLIC, FACTORY), HOUSE), seed, np.where(big, 1, floors)], 1)
     B = np.concatenate([B, new])
-    cs, sn = np.cos(B[:, 4])[:, None], np.sin(B[:, 4])[:, None]
-    u, v = corner[:, 0] * B[:, 2:3], corner[:, 1] * B[:, 3:4]
-    blocks = shapely.polygons(np.stack([B[:, 0:1] + u * cs - v * sn, B[:, 1:2] + u * sn + v * cs], 2))
-    print("taxminiy hovlilar", len(new), "tumanlar", len(bare))
+    blocks = plates(*B[:, :5].T)
 
     # ---- yo'l eni: yaqin bino yo'l ustida qolib ketmasin
     shapes = [shapely.LineString(r[3]) for r in roads]
@@ -806,6 +767,7 @@ def tint(job):
         s, t = (q.ravel()[:, None] for q in np.meshgrid([-.7, -.35, 0, .35, .7], [-.55, 0, .55]))
         q = pixel(x + s * w * cs - t * d * sn, z + s * w * sn + t * d * cs) - np.array([r0, c0])[:, None, None]
         roof = np.stack([np.median(map_coordinates(k, q, order=1, mode="nearest"), 0) for k in sharp], 1)
+        roof = np.maximum(roof, .01)  # soyadagi tom: tiniqlashtirgandan keyin manfiy chiqishi mumkin
         light = roof.mean(1, keepdims=True)
         leaf = (roof[:, 1:2] > roof[:, 0:1] * 1.04) & (roof[:, 1:2] > roof[:, 2:3] * 1.12)  # daraxt soyasidagi tom
         roof = np.where(leaf, np.maximum(light, .13) * np.array([1.05, 1, .92]), roof)

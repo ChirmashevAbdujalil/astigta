@@ -39,3 +39,14 @@ class Award(models.Model):
     class Meta:
         verbose_name, verbose_name_plural = "yutuq", "yutuqlar"
         constraints = [models.UniqueConstraint(fields=["player", "code"], name="yutuq_bir_marta")]
+
+
+class Home(models.Model):
+    """O'yinchi xaritada o'zi belgilagan uyi. Haqiqiy manzil bo'lishi mumkin: egasidan boshqa hech kimga,
+    admin panelga ham chiqarilmaydi. Do'stlari faqat egasi ruxsat bersa ko'radi."""
+    player = models.OneToOneField(settings.AUTH_USER_MODEL, models.CASCADE, related_name="home", primary_key=True)
+    x = models.FloatField()
+    z = models.FloatField()
+    look = models.JSONField(default=dict)
+    start = models.BooleanField(default=False)
+    shared = models.BooleanField(default=False)

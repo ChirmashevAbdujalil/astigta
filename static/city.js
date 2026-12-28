@@ -9,6 +9,7 @@ import {jihoz,otlar} from './kocha.js';
 import {yashil,hovli} from './hovli.js';
 import {buyumlar} from './buyum.js';
 import {yarim} from './mashina.js';
+import {UY,atrof} from './uy.js';
 import {moslash,maydonlar,nishonlar,maydonda,kotarma,NISHON} from './nishon.js';import {bal,baland,birga,chetga,X0 as KX0,X1 as KX1} from './kopr.js';
 import {soqmoq,yolka,xiyobonda} from './xiyobon.js';
 import {sirt,lodlar,leafM,nightL,guruh,guruhBuz,OTLAR} from './daraxt.js';
@@ -103,7 +104,7 @@ const chunks=new Map,chunkAt=(x,z)=>x<-HALF||z<-HALF||x>=HALF||z>=HALF?null:chun
 // (x,z) atrofidagi yuklangan bo'laklar: katta bino qo'shni bo'lakdan chiqib turishi mumkin
 function around(x,z,r,fn){const a=Math.floor((x-r+HALF)/CH),b=Math.floor((x+r+HALF)/CH),c=Math.floor((z-r+HALF)/CH),d=Math.floor((z+r+HALF)/CH);for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){if(i<0||j<0||i>=CC||j>=CC)continue;const q=chunks.get(j*CC+i);if(q?.st==2)fn(q)}}
 function parse(c,buf){const r=reader(buf);let[n,tn,wn,wp]=r.u32(4);const f=(a,k)=>Float32Array.from(a,v=>v*k),B={n,x:f(r.u16(n),.05),z:f(r.u16(n),.05),w:f(r.u16(n),.05),d:f(r.u16(n),.05),a:f(r.u16(n),1e-4)},P={n:tn,x:f(r.u16(tn),.05),z:f(r.u16(tn),.05)},wl=r.u16(wn),wx=r.u16(wp*2);
-Object.assign(B,{h:f(r.u8(n),.25),k:r.u8(n),s:r.u8(n),f:r.u8(n),c:B.a.map(Math.cos),e:B.a.map(Math.sin)});P.k=r.u8(tn);P.a=f(r.u8(tn),.025);{const a=r.u8(n),b=r.u8(n);B.r=Uint16Array.from(a,(v,i)=>v|b[i]<<8)}c.B=B;c.P=P;moslash(c,B,P,CH);n=B.n;
+Object.assign(B,{h:f(r.u8(n),.25),k:r.u8(n),s:r.u8(n),f:r.u8(n),c:B.a.map(Math.cos),e:B.a.map(Math.sin)});P.k=r.u8(tn);P.a=f(r.u8(tn),.025);{const a=r.u8(n),b=r.u8(n);B.r=Uint16Array.from(a,(v,i)=>v|b[i]<<8)}c.B=B;c.P=P;moslash(c,B,P,CH);n=B.n;UY.kiyim(c);
 // to'qnashuv katagi: 50 m, chetida zaxira bilan
 const cr=(i,fn)=>{const C=Math.abs(B.c[i]),E=Math.abs(B.e[i]),rx=B.w[i]*C+B.d[i]*E+1.2,rz=B.w[i]*E+B.d[i]*C+1.2,q=v=>clamp(Math.floor(v/CELL)+PAD,0,CN-1);for(let j=q(B.z[i]-rz);j<=q(B.z[i]+rz);j++)for(let k=q(B.x[i]-rx);k<=q(B.x[i]+rx);k++)fn(j*CN+k)};
 const at=c.at=new Uint32Array(CN*CN+1);for(let i=0;i<n;i++)if(B.no[i]!=1)cr(i,k=>at[k+1]++);for(let i=0;i<CN*CN;i++)at[i+1]+=at[i];c.cells=new Uint32Array(at[CN*CN]);const fl=at.slice();for(let i=0;i<n;i++)if(B.no[i]!=1)cr(i,k=>c.cells[fl[k]++]=i);
@@ -111,7 +112,7 @@ c.tiles=Array.from({length:PER*PER},(_,i)=>({c,i:(c.c%CC)*PER+i%PER,j:(c.c/CC|0)
 const g=c.g=new T.Group;g.position.set(c.x,0,c.z);const map=new T.Texture;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.repeat.setScalar(250/252);map.offset.setScalar(1/252);const y=new T.Mesh(flatG,groundMat(map));y.position.set(CH/2,-.055,CH/2);y.receiveShadow=true;y.renderOrder=-.9;y.layers.enable(3);YV.n++;y.visible=false;g.add(y);c.map=map;c.ground=y;
 const im=new Image,u=URL.createObjectURL(new Blob([new Uint8Array(buf,r.at())],{type:'image/webp'}));im.onload=im.onerror=()=>{URL.revokeObjectURL(u);if(c.map!=map)return;if(im.width){map.image=im;map.needsUpdate=true}y.visible=true};im.src=u;
 const W=[];let o=0;for(const k of wl){const v=[];for(let i=0;i<k;i++,o++)v.push(new T.Vector2(wx[o*2]*.05,-wx[o*2+1]*.05));const q=new T.ShapeGeometry(new T.Shape(v));q.rotateX(-PI/2);W.push(q)}if(W.length){const w=new T.Mesh(mergeGeometries(W),water);w.position.y=-.04;w.receiveShadow=true;w.renderOrder=-.5;g.add(w);c.water=w;W.forEach(q=>q.dispose())}group.add(g);c.st=2}
-function load(c){if(c.st)return c.job??Promise.resolve();c.st=1;return c.job=get(`b/${c.c}.bin?v=2`,'arrayBuffer').then(b=>{parse(c,b);c.job=null}).catch(e=>{c.job=null;c.st=3;setTimeout(()=>c.st=0,4000);throw e})}
+function load(c){if(c.st)return c.job??Promise.resolve();c.st=1;return c.job=get(`b/${c.c}.bin?v=3`,'arrayBuffer').then(b=>{parse(c,b);c.job=null}).catch(e=>{c.job=null;c.st=3;setTimeout(()=>c.st=0,4000);throw e})}
 function unload(c){for(const t of c.tiles)if(t.g){drop(t);live.delete(t)}c.g.removeFromParent();c.map.dispose();c.ground.material.dispose();c.water?.geometry.dispose();c.B=c.P=c.tiles=c.at=c.cells=c.g=c.map=c.ground=c.water=null;c.st=0}
 // viloyat chegarasi
 const inside=(x,z)=>{const c=chunkAt(x,z);if(!c)return false;if(c.full)return true;const b=BORDER;let r=false;for(let i=0,j=b.length-2;i<b.length;j=i,i+=2)if(b[i+1]>z!=b[j+1]>z&&x<(b[j]-b[i])*(z-b[i+1])/(b[j+1]-b[i+1])+b[i])r=!r;return r};
@@ -149,7 +150,7 @@ oz:r=>r.kop||xiyobonda(r),width:(n,r)=>degree(n)<3?0:Math.max(0,...edges(n).filt
 function make(t,level){const g=new T.Group,{B,P}=t.c,X0=t.x-t.c.x,Z0=t.z-t.c.z,rs=pieces(t);g.position.set(t.x,0,t.z);t.g=g;t.trees=null;const mat=(a,i,x,y,z,...r)=>mat0(a,i,x-X0,y,z-Z0,...r);
 if(t.b.length){const L=t.b,flat=i=>B.k[i]==HOUSE||pitched(B,i),low=i=>B.k[i]==FACTORY||B.k[i]==HOUSE&&B.s[i]%5<3,G=L.filter(i=>flat(i)&&low(i)),H=L.filter(i=>flat(i)&&!low(i)),D=L.filter(i=>B.k[i]==MOSQUE&&B.d[i]>3.5);
 const E=[];if(level)for(const i of L)parts(B,i,(...a)=>E.push(a));
-const bx=instances(unit,WALL,L.length+E.length,1),A=bx.geometry.attributes.aI.array,m=bx.instanceMatrix.array;L.forEach((i,j)=>{mat(m,j,B.x[i],-.09,B.z[i],B.c[i],B.e[i],B.w[i]*2,B.h[i]+.09,B.d[i]*2);A.set([B.k[i],B.s[i],B.f[i],B.r[i]],j*4)});
+const bx=instances(unit,WALL,L.length+E.length,1),A=bx.geometry.attributes.aI.array,m=bx.instanceMatrix.array;L.forEach((i,j)=>{mat(m,j,B.x[i],-.09,B.z[i],B.c[i],B.e[i],B.w[i]*2,B.h[i]+.09,B.d[i]*2);A.set([B.k[i],B.s[i]+(B.dv?.get(i)??0),B.f[i],B.r[i]],j*4)});
 fillParts(E,L.length,A,m,mat);bx.castShadow=true;g.add(bx);
 for(const[l,geo]of[[G,gable],[H,hip]])if(l.length){const o=instances(geo,ROOF,l.length,1),A=o.geometry.attributes.aI.array,m=o.instanceMatrix.array;l.forEach((i,j)=>{const s=B.s[i],k=B.k[i];mat(m,j,B.x[i],B.h[i]-.12,B.z[i],B.c[i],B.e[i],B.w[i]*2+.8,k==HOUSE?.5+B.d[i]*(.4+(s&3)*.06):.4+B.d[i]*(k==FACTORY?.22:.36),B.d[i]*2+.9);A.set([0,s,0,B.r[i]],j*4)});o.castShadow=true;g.add(o)}
 if(D.length){const o=instances(dome,DOME,D.length),q=instances(shaft,SHAFT,D.length);D.forEach((i,j)=>{const r=Math.min(B.d[i],14)*.8;mat(o.instanceMatrix.array,j,B.x[i],B.h[i],B.z[i],1,0,r,r*1.15,r);const w=B.w[i]-1,d=B.d[i]-1;mat(q.instanceMatrix.array,j,B.x[i]+B.c[i]*w-B.e[i]*d,0,B.z[i]+B.e[i]*w+B.c[i]*d,1,0,2.2,B.h[i]+9,2.2)});o.castShadow=q.castShadow=true;g.add(o,q)}}
@@ -169,6 +170,9 @@ const live=new Set;let lastLevel=-1;
 export const city={ready:false,group,live,chunks,inside,view:l=>[380,560,900][l],get stats(){return RD&&{ko_cha:RD.m,tugun:RD.nn}},
 // berilgan joy atrofidagi bo'laklar yuklanguncha kutadi
 need([x,z],r=700){const L=[];for(let j=Math.floor((z-r+HALF)/CH);j<=Math.floor((z+r+HALF)/CH);j++)for(let i=Math.floor((x-r+HALF)/CH);i<=Math.floor((x+r+HALF)/CH);i++){const c=i<0||j<0||i>=CC||j>=CC?null:chunks.get(j*CC+i);if(!c)continue;c.keep=performance.now()+2e4;if(c.st<2)L.push(load(c))}return Promise.all(L)},
+// "Mening uyim": uy turgan bo'lakni qayta kiyintiradi va ko'rinib turgan kataklarini yangidan yasaydi
+bolak(x,z){const c=chunkAt(x,z);return c?.st==2?c:null},uylar(p,yaw){const c=city.bolak(p.x,p.z);return c?atrof(c,p,yaw):[]},
+kiyintir(x,z){const c=city.bolak(x,z);if(!c)return;const eski=(c.B.asl??[]).map(a=>a[0]),L=new Set([...eski,...UY.kiyim(c)]);for(const t of c.tiles)if(t.g&&t.b.some(i=>L.has(i))){drop(t);live.delete(t)}},
 tick(p,level,cam,all){if(!city.ready)return;const far=city.view(level)*(uNight.value?.8:1);if(level!=lastLevel){lastLevel=level;for(const t of live)drop(t);live.clear()}
 if(Math.abs(p.x)<HALF*1.5&&Math.abs(p.z)<HALF*1.5){outer.position.x=Math.round(p.x/500)*500;outer.position.z=Math.round(p.z/500)*500;for(const c of chunks.values()){const d=Math.hypot(Math.max(c.x-p.x,0,p.x-c.x-CH),Math.max(c.z-p.z,0,p.z-c.z-CH));if(d<1300){if(!c.st)load(c).catch(()=>{})}else if(d>2200&&c.st==2&&!(c.keep>performance.now()))unload(c);if(c.st==2)c.g.visible=d<far+80}}
 const n=Math.ceil(far/TILE),I=Math.floor((p.x+HALF)/TILE),J=Math.floor((p.z+HALF)/TILE),want=[];for(let j=J-n;j<=J+n;j++)for(let i=I-n;i<=I+n;i++){if(i<0||j<0||i>=TN||j>=TN)continue;const c=chunks.get((j/PER|0)*CC+(i/PER|0));if(c?.st!=2)continue;const t=c.tiles[j%PER*PER+i%PER];if(!t.g&&(t.dd=tdist(t,p))<far)want.push(t)}

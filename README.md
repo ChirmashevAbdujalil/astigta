@@ -84,6 +84,8 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/havo.js` | Ob-havo: yomg‘ir, bulut, ho‘l yo‘l. Avto rejimda vaqtga qarab hisoblanadi, hamma o‘yinchida bir xil. Menyudagi “Ob-havo” tugmasi bilan almashtiriladi |
 | `static/darvoza.js` | Uylar darvozasining turi va rangi (shakllari `tools/buyum.py` da) |
 | `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan va Sentinel-2 suratidan yasaydi. O‘yinni ishga tushirishga kerak emas |
+| `tools/uylar.py` | Xaritada chizilmagan uylarning o‘rnini Sentinel-2 suratidan topadi, `tools/city.py` shundan foydalanadi |
+| `static/uy.js` | “Mening uyim”: o‘yinchi o‘z uyini belgilaydi, devori, darvozasi, tomi va qavatini tanlaydi. Joyi haqiqiy manzil bo‘lishi mumkin, shuning uchun admin panelga chiqarilmagan, do‘stlarga faqat egasi ruxsat bersa ko‘rinadi |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/` | Baza (SQLite bo‘lsa), maxfiy kalit, xatolar jurnali. GitHub’ga yuklanmaydi |
 
@@ -93,7 +95,7 @@ Nima haqiqiy, nima taxminiy:
 
 - Ko‘chalar, suv, chegaralar, joy nomlari haqiqiy (OpenStreetMap). OSM’da egasining ismi yozilgan xususiy uylar o‘yinga olinmagan.
 - 400 mingga yaqin binoning chizmasi haqiqiy. Tom rangi 10 metrlik yo‘ldosh suratidan olingan: katta binoda aniq, kichik uyda hovli bilan aralash. Balandligi (OSM’da 3 mingga yaqin binodagina bor), devori va bezagi taxminiy. Mahalla uylarining ranglari, bo‘yalgan belbog‘i, darvoza turlari va gaz quvurlari Andijon mahallalarining suratlariga qarab tanlangan, lekin qaysi uyda qaysi biri turishi taxminiy.
-- Asaka, Shahrixon, Baliqchi, Marhamat, Ulug‘nor, Bo‘ston, Izboskan, Oltinko‘l tumanlarida uylar OSM’ga deyarli chizilmagan, Andijon, Jalaquduq tumanlari va Xonobodda esa ba’zi joylari yo‘q. Shunday joylarda ko‘chalar bo‘ylab 540 mingga yaqin hovli taxminan qo‘yilgan.
+- Asaka, Shahrixon, Baliqchi, Marhamat, Ulug‘nor, Bo‘ston, Izboskan, Oltinko‘l tumanlarida uylar hech bir ochiq xaritada deyarli chizilmagan, yana bir necha tumanda ba’zi joylari yo‘q. U yerdagi 470 mingga yaqin uyning o‘rni 10 metrli yo‘ldosh suratidan model yordamida topilgan (`tools/uylar.py`). Sinov: modelga ko‘rsatilmagan Qo‘rg‘ontepada haqiqiy uylarning 72 foiziga 10 metr, 92 foiziga 25 metr ichida uy tushgan. Shakli, o‘lchami va burchagi taxminiy.
 - Yer tekis: tog‘ va adirlar balandligi yo‘q (Bobur shoh ko‘chasidagi yo‘l o‘tkazgichdan tashqari).
 - Institutning ikki kampusi qo‘lda yasalgan, ularning o‘rnidagi OSM binolari olib tashlangan; yangi kampus o‘rni o‘yin uchun tanlangan. Hudud institut ko‘chasiga moslab burilgan: o‘yin xaritasining tepasi haqiqiy shimolga to‘g‘ri kelmaydi.
 

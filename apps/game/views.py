@@ -5,10 +5,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import Gender, Player
-from apps.core.api import api
+from apps.core.api import ApiError, api
 from apps.live import bridge
+from apps.social.models import Friendship
 
 from . import scoring
+from .models import Home
 
 
 @api(role="any")
@@ -54,3 +56,35 @@ def rating(request):
 @api("GET", role="any")
 def awards(request):
     return scoring.awards(request.user.id)
+
+
+# --- "Mening uyim". Tashqi ko'rinish: har bir belgi uchun nechta tur bor (static/uy.js bilan bir xil)
+LOOK = {"wall": 7, "gate": 4, "tint": 4, "roof": 8, "floors": 3}
+
+
+@api("GET", role="any")
+def home(request):
+    mine = Home.objects.filter(player=request.user).first()
+    friends = Home.objects.filter(player__in=Friendship.ids(request.user.id), shared=True, player__is_active=True).select_related("player")[:60]
+    return {"mine": mine and {"x": mine.x, "z": mine.z, "look": mine.look, "start": mine.start, "shared": mine.shared},
+            "friends": [{"name": h.player.name, "x": h.x, "z": h.z, "look": h.look} for h in friends]}
+
+
+@api(role="player")
+def home_save(request):
+    bridge.limit(f"home|{request.user.id}", 120, 600)
+    b = request.data
+    place = [b.get("x"), b.get("z")]
+    if any(type(v) not in (int, float) or not -60000 <= v <= 60000 for v in place):
+        raise ApiError(400, "Uy joyi noto‘g‘ri.")
+    asked = b.get("look") if isinstance(b.get("look"), dict) else {}
+    look = {k: asked[k] for k, n in LOOK.items() if type(asked.get(k)) is int and 0 <= asked[k] < n}
+    Home.objects.update_or_create(player=request.user, defaults={
+        "x": round(place[0], 1), "z": round(place[1], 1), "look": look, "start": b.get("start") is True, "shared": b.get("shared") is True})
+    return {"ok": True}
+
+
+@api(role="player")
+def home_drop(request):
+    Home.objects.filter(player=request.user).delete()
+    return {"ok": True}

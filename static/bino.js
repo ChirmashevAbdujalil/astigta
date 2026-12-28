@@ -35,7 +35,7 @@ export const bays=(k,L)=>{const n=Math.max(1,Math.floor((L-.5)/BW[k]));return[n,
 // ko'p qavatli uy turi: 0–2 panel, 3–4 bo'yalgan panel, 5–7 oq g'isht, 8–9 pishiq g'isht, 10 yangi uy
 export const style=(s,f)=>f>6?10:s%10,balconies=s=>s%9!=4;
 export const WALL=material(`{
-float k=vI.x,sd=vI.y,fl=max(1.,vI.z),s0=sd/255.;vec3 c;bool top=vNm.y>.5;
+float k=vI.x,wq=floor(vI.y/256.),sd=vI.y-wq*256.,fl=max(1.,vI.z),s0=sd/255.;vec3 c;bool top=vNm.y>.5;
 if(k>8.5&&!(k>9.5&&top)){vec2 p=abs(vNm.x)>.5?vLc.zy:abs(vNm.y)>.5?vLc.xz:vLc.xy;c=(k>9.5?vec3(.74,.72,.68):vRc)*mix(.86,1.08,texture2D(uP,p*.4+s0).b);}
 else if(k>7.5&&k<8.5){c=vec3(.86,.86,.84);vec2 p=vLc.xy-vec2(-.12,vSz.y*.5);gW=vec2(max(fwidth(p.x),.001));if(abs(vNm.z)>.5){float r=length(p);c=mix(c,vec3(.16)*(1.+step(.5,fract(r*22.))*1.6),1.-smoothstep(.21,.21+gW.x,r));c*=1.-.4*rc(vLc.xy,vec2(vSz.x*.36,vSz.y*.5),vec2(.012,vSz.y*.4));}else if(abs(vNm.x)>.5)c*=.75+.25*step(.4,fract(vLc.y*24.));c*=mix(.8,1.05,texture2D(uP,vLc.xy+s0*7.).b);}
 else if(top){vec2 q=vLc.xz;float e=min(vSz.x*.5-abs(q.x),vSz.z*.5-abs(q.y)),n=texture2D(uP,q*.045+s0*7.).b,m=texture2D(uP,q*.4).b;c=k==7.?vec3(.55,.54,.52):vRc*mix(.72,1.2,n)*mix(.88,1.1,m);if(k!=7.){vec2 g=abs(fract(q/vec2(1.,9.)+vec2(0.,floor(q.x)*.37))-.5);c*=1.-.14*step(.485,g.x);c=mix(c,vec3(.68,.66,.62),1.-smoothstep(.26,.3,e));c*=mix(.72,1.,smoothstep(.3,.9,e));}}
@@ -63,6 +63,8 @@ else if(k==3.){brick=t10<4.;c=brick?vec3(.77,.65,.49):pal(r2,vec3(.70,.69,.66),v
 else if(k==4.){bump=.3;c=pal(r2,vec3(.90,.87,.80),vec3(.87,.81,.68),vec3(.86,.74,.58),vec3(.74,.62,.49));}
 else if(k==5.){brick=true;c=vec3(.85,.72,.54);}else if(k==6.)c=vec3(.74,.80,.82);
 else if(t10>7.){brick=true;c=vec3(.84,.75,.58);}else c=pal(r2,vec3(.91,.83,.65),vec3(.90,.88,.83),vec3(.89,.74,.58),vec3(.90,.79,.70));
+// o'yinchi o'z uyiga tanlagan devor rangi (uy.js)
+if(k==0.&&wq>.5&&!brick)c=wq<1.5?vec3(.95,.94,.92):wq<2.5?vec3(.92,.77,.72):wq<3.5?vec3(.77,.88,.80):wq<4.5?vec3(.95,.85,.62):wq<5.5?vec3(.74,.86,.92):vec3(.84,.74,.60);
 if(brick){bt=texture2D(uG,vec2(x/2.08,y/1.2)).rgb;c*=mix(vec3(.72),vec3(1.28),bt.b);bmp=(bt.rg-.5)*1.1+bmp*.3;}else{bmp*=bump;c*=mix(.93,1.05,pt.b);}
 if(k==1.&&t10<5.){float ln=max(1.-smoothstep(.012,.035,abs(q.y)),1.-smoothstep(.012,.035,b*.5-abs(q.x)))*mid;c*=mix(vec3(1.),vec3(.62,.60,.58),ln);if(t10>2.&&in0&&mod(i,4.)==2.&&!side)c=mix(c,vec3(.93,.92,.88),.75);}
 if(k==4.&&!brick){float ln=max(1.-smoothstep(.006,.016,abs(fract(x/b*2.)-.5)*b*.5),1.-smoothstep(.006,.016,abs(fract(y/1.1)-.5)*1.1))*fine;c*=1.-ln*.5;}
@@ -149,7 +151,7 @@ export function details(B,i,put,far){const k=B.k[i],s=B.s[i],H=B.h[i],W=B.w[i]*2
 if(H>2.3&&k<5)for(let e=0;e<4;e++){const G=face(B,i,e);if(G.L>2.4&&far(...G.at(G.L/2,.8))>4.1&&far(...G.at(1,.8))>4.1&&far(...G.at(G.L-1,.8))>4.1)G.box(put,G.L/2,-.05,0,G.L+(e<2?1.5:0),.105,.75,PLAIN,CON)}
 const tom=(n,u,v,y,ry,s)=>put.b.push([n,B.x[i]+B.c[i]*u-B.e[i]*v,y,B.z[i]+B.e[i]*u+B.c[i]*v,ry??Math.atan2(-B.e[i],B.c[i]),s]),jan=()=>{let a=Math.atan2(-B.e[i],B.c[i]);while(a>PI/4)a-=PI/2;while(a<-PI/4)a+=PI/2;return a};
 if(k>0&&k<5&&!pitched(B,i)&&B.d[i]>4&&B.w[i]>5){if(k==1){for(let a=0;a<B.w[i]/5;a++)if(R(71,a)<.5)tom('likop',(R(72,a)-.5)*W*.9,(B.d[i]-.5)*(R(73,a)<.5?1:-1),H+.1,jan(),1.15)}else{if(R(70)<.45){const n=1+(B.w[i]-3)/4|0;for(let a=0;a<Math.min(n,4);a++)tom('panel',(a-(Math.min(n,4)-1)/2)*3.7,0,H+.2,jan())}if(R(74)<.3)tom('bak',B.w[i]*.72,-B.d[i]*.5,H+.2)}}
-if(k==HOUSE&&H>2.4){const[n,b]=bays(0,L),g=s%n,x=(g+.5)*b+.25;if(b>2.7){const c=GATE[s%4],h=Math.min(2.6,.35+fh-.2);F.dar(put,s,x,2.68,h);for(const d of[-1.5,1.5])P(x+d,0,0,.34,h+.12,.2,c);P(x,h+.1,0,3.5,.24,.3,c);if(s%3)P(x,h+.34,0,3.9,.09,.62,hex([0x7d2a20,0x2f5a3c,0x35506e,0x8b8f92][s>>3&3]))}
+if(k==HOUSE&&H>2.4){const[n,b]=bays(0,L),g=s%n,x=(g+.5)*b+.25;if(b>2.7){const c=GATE[s%4],h=Math.min(2.6,.35+fh-.2);F.dar(put,B.dz?.get(i)??s,x,2.68,h);for(const d of[-1.5,1.5])P(x+d,0,0,.34,h+.12,.2,c);P(x,h+.1,0,3.5,.24,.3,c);if(s%3)P(x,h+.34,0,3.9,.09,.62,hex([0x7d2a20,0x2f5a3c,0x35506e,0x8b8f92][s>>3&3]))}
 if(s%5<3){const y=H-.42;P(L/2,y,.05,L-.3,.055,.055,YEL);P(.22,0,.05,.055,y,.055,YEL)}for(const e of[.09,L-.09]){P(e,.5,.03,.09,H-.75,.09,GRY);Q('tarnov',e,0);Q('voronka',e,H-.28)}
 const ax=x>L/2?.75:L-.75;if(R(1)<.42&&Math.abs(ax-x)>2.2)Q('kondi',ax,Math.min(2.15,H-1));
 const tb=.5+B.d[i]*(.4+(s&3)*.06),ty=u=>H-.12+tb*Math.min(1,(B.w[i]-Math.abs(u))/Math.max(1,B.d[i]));if(R(2)<.45)tom('mori',B.w[i]*.3,0,ty(B.w[i]*.3)-.45);if(R(3)<.3)tom('antenna',-B.w[i]*.35,0,ty(B.w[i]*.35),R(4)*6);
