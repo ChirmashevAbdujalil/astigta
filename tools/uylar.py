@@ -200,11 +200,22 @@ def place(field, roads, half, land, taken, closed):
     dense = lambda p: map_coordinates(smooth, pixel(p), order=1)
     roads = mahalla.promote(roads, dense)
     half = [city.HALF[mahalla.LANE] if r[0] == mahalla.LANE else h for r, h in zip(roads, half)]
-    added, cuts = mahalla.lanes(roads, half, dense, land, taken, closed)
-    whole, was = city.split_roads(roads + added, cuts)
-    half = [([*half, *[city.HALF[mahalla.LANE]] * len(added)])[i] for i in was]
-    roads = whole
-    print("tor ko'chalar", len(added), "km", round(sum(shapely.LineString(q[3]).length for q in added) / 1000), flush=True)
+
+    def game(q):
+        lon, lat = transform("EPSG:32643", "EPSG:4326", X0 + (q[:, 1] + .5) * 10, Y1 - (q[:, 0] + .5) * 10)
+        return city.to_game(np.stack([lon, lat], 1))
+
+    def grow(added, cuts):
+        nonlocal roads, half
+        roads, was = city.split_roads(roads + added, cuts)
+        half = [[*half, *(city.HALF[r[0]] for r in added)][i] for i in was]
+        return round(sum(shapely.LineString(q[3]).length for q in added) / 1000)
+    # avval oddiy tor ko'chalar, keyin ular yetmagan to'dalar, oxirida yakka uylarga yo'lak
+    for cap, least in ((0, 0), (300, 3), (900, 3), (2500, 3), (500, 1)):
+        far = mahalla.reach(roads, need, pixel, game, taken, closed, cap, least) if cap else ([], {})
+        km = grow(*far)
+        inner = mahalla.lanes(roads, half, dense, land, taken, closed, 1 if least == 1 else 3)
+        print("uzoq to'dalarga ko'cha", len(far[0]), "km", km, "tor ko'chalar", len(inner[0]), "km", grow(*inner), flush=True)
     rows = mahalla.yards(roads, half, dense, land, taken, closed, rng)
     # qator turgan joylar band: qolgan yakka uylar faqat ulardan va ko'chalardan uzoqda
     busy = np.ones(need.shape, bool)

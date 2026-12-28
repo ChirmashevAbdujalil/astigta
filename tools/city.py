@@ -294,10 +294,10 @@ def street_name(name):
     return n[:1].upper() + n[1:]
 
 
-def missing_streets(raw, roads, houses, land, drawn, works):
+def missing_streets(raw, roads, houses, land, drawn, works, canals):
     """OSM'ga chizilmagan ko'chalar: Microsoft suratdan aniqlagan yo'llar (ODbL), OSM ko'chalariga ulab qo'shiladi.
 
-    Faqat uylar orasidan o'tganlari olinadi: dala yo'llari va ariqlar adashib yo'l deb belgilangan bo'lishi mumkin.
+    Uylar orasidan o'tganlari va ularni katta yo'lga ulaydiganlari olinadi: dala yo'llari va ariqlar adashib yo'l deb belgilangan bo'lishi mumkin.
     Chizilgan binoni (drawn) kesgan, zavod va shunga o'xshash hududdagi (works) va hech qaysi ko'chaga ulanmagan bo'laklar ham olinmaydi."""
     import pyarrow.parquet as pq
     if not os.path.exists(f"{raw}/yollar_ms.parquet"):
@@ -323,43 +323,67 @@ def missing_streets(raw, roads, houses, land, drawn, works):
     count = shapely.points(houses[:, 0], houses[:, 1])
     spots = STRtree(count)
     a, _ = spots.query(np.array(parts), predicate="dwithin", distance=32)
-    many = np.bincount(a, minlength=len(parts)) / np.maximum(shapely.length(np.array(parts)), 60) * 100
-    parts = [w for w, m in zip(parts, many) if m > 2.2]
-    ends = {}
+    row = np.bincount(a, minlength=len(parts))
+    many = row / np.maximum(shapely.length(np.array(parts)), 60) * 100
+    # uyi ko'pi — mahalla ko'chasi, kami — qishloqqa olib boradigan tuproq yo'l. Uysizlari faqat shularni katta yo'lga ulash uchun olinadi
+    wet = np.array([shapely.LineString(q[3]) for q in canals]) if canals else np.empty(0, object)
+    if len(wet):  # suratda ariq bo'yi ham yo'lga o'xshaydi
+        t = STRtree(wet)
+        beside = [w.intersection(shapely.union_all(shapely.buffer(wet[t.query(w, predicate="dwithin", distance=7)], 7, quad_segs=2))).length for w in parts]
+        many = np.where(np.array(beside) > .6 * shapely.length(np.array(parts)), 0, many)
+    ids = {}
+    nodes = np.array([[ids.setdefault((round(p[0], 1), round(p[1], 1)), len(ids)) for p in (w.coords[0], w.coords[-1])] for w in parts])
+    n, spot = len(ids), shapely.points(np.array(list(ids)))
+    join, gap = tree.query_nearest(spot, return_distance=True, all_matches=False)
+    good, cost = (many > .35) | (many > 0) & (row > 3), shapely.length(np.array(parts))
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    near = join[0][gap <= 24]
+    u, v = np.concatenate([nodes[:, 0], near]), np.concatenate([nodes[:, 1], np.full(len(near), n)])
+    heavy = np.concatenate([np.where(good, cost * .1, cost) + 1, np.full(len(near), .5)])
+    o = np.lexsort((heavy, np.maximum(u, v), np.minimum(u, v)))  # ikki tugun orasida bir nechta yo'l bo'lsa, eng yengili
+    a, b = np.minimum(u, v)[o], np.maximum(u, v)[o]
+    one = np.concatenate([[True], (a[1:] != a[:-1]) | (b[1:] != b[:-1])])
+    edge = {(x, y): i for x, y, i in zip(a[one].tolist(), b[one].tolist(), o[one].tolist())}
+    far, back = dijkstra(coo_matrix((heavy[o][one], (a[one], b[one])), (n + 1, n + 1)).tocsr(), directed=False, indices=n, return_predecessors=True)
+    take = set()
+    for i in np.flatnonzero(good).tolist():
+        x = min(nodes[i].tolist(), key=lambda k: far[k])
+        if not np.isfinite(far[x]):
+            continue
+        take.add(i)
+        while x != n:
+            y = int(back[x])
+            e = edge[min(x, y), max(x, y)]
+            if e < len(parts):
+                take.add(e)
+            x = y
+    take = sorted(take)
+    parts, many, ends = [parts[i] for i in take], many[take], {}
     for w in parts:
         for p in (w.coords[0], w.coords[-1]):
             k = (round(p[0], 1), round(p[1], 1))
             ends[k] = ends.get(k, 0) + 1
-    cuts, added, up, live = {}, [], {}, set()
-
-    def top(k):
-        while up.setdefault(k, k) != k:
-            k = up[k]
-        return k
-    for w in parts:
-        a, b = ((round(p[0], 1), round(p[1], 1)) for p in (w.coords[0], w.coords[-1]))
-        up[top(a)] = top(b)
-        for k in (a, b):
-            if ends[k] == 1 and tree.query_nearest(shapely.Point(k), return_distance=True, all_matches=False)[1][0] <= 24:
-                live.add(k)
-    live = {top(k) for k in live}
-    parts = [w for w in parts if top((round(w.coords[0][0], 1), round(w.coords[0][1], 1))) in live]
-    for w in parts:
+    cuts, added, joined = {}, [], set()
+    for w, m in zip(parts, many):
         P = [tuple(p) for p in w.coords]
         for side in (0, -1):
             p = P[side]
-            if ends[(round(p[0], 1), round(p[1], 1))] > 1:
-                continue
+            k = (round(p[0], 1), round(p[1], 1))
             i, d = tree.query_nearest(shapely.Point(p), return_distance=True, all_matches=False)
-            if d[0] > 24:
+            if d[0] > 24 or k in joined:
                 continue  # boshi berk ko'cha
             t = old[i[0]].project(shapely.Point(p))
             t = 0 if t < 3 else old[i[0]].length if t > old[i[0]].length - 3 else t
             q = old[i[0]].interpolate(t)
-            P.insert(0, (q.x, q.y)) if side == 0 else P.append((q.x, q.y))
+            if ends[k] > 1:  # yangi yo'llar tutashgan nuqta: ulash yo'li alohida bo'lak
+                joined.add(k)
+                added.append((3, 0, 0, np.array([p, (q.x, q.y)])))
+            else:
+                P.insert(0, (q.x, q.y)) if side == 0 else P.append((q.x, q.y))
             if 0 < t < old[i[0]].length:
                 cuts.setdefault(int(i[0]), []).append((t, (q.x, q.y)))
-        added.append((3, 0, 0, np.array(P)))
+        added.append((3 if m > 2.2 else 1, 0, 0, np.array(P)))
     print("qo'shilgan ko'chalar", len(added), "km", round(sum(shapely.LineString(q[3]).length for q in added) / 1000), "ulanish", sum(map(len, cuts.values())))
     return split_roads(roads, {ways[i]: c for i, c in cuts.items()})[0] + added
 
@@ -433,16 +457,16 @@ def build(raw, out):
     _, drawn = load(raw, "building", ["class"], land, ("OpenStreetMap", "Microsoft ML Buildings"))
     use, zone = load(raw, "land_use", ["class"], land)
     works = np.array([g for r, g in zip(use, zone) if r["class"] in ("industrial", "works", "railway", "quarry", "landfill", "cemetery", "military", "plant", "stadium") and g.area > 500])
-    roads = missing_streets(raw, roads, np.concatenate([shapely.get_coordinates(shapely.centroid(drawn)), nuqtalar(np.load(f"{raw}/uylar.npy"))]), disc, drawn, works)
     rows, geo = load(raw, "water", ["class", "names"], land)
-    pools = []
+    pools, canals = [], []
     for r, g in zip(rows, geo):
         for q in getattr(g, "geoms", [g]):
             q = q.intersection(disc)
             pools += [shapely.make_valid(shapely.simplify(w, .6)) for w in getattr(q, "geoms", [q]) if w.geom_type == "Polygon" and w.area > 30]
             for part in lines(q):
                 kind = RIVER if r["class"] == "river" else CANAL
-                roads.append((kind, 0, 0, np.array(shapely.simplify(part, .6 if near_city(part) else 1.5).coords)))
+                canals.append((kind, 0, 0, np.array(shapely.simplify(part, .6 if near_city(part) else 1.5).coords)))
+    roads = missing_streets(raw, roads, np.concatenate([shapely.get_coordinates(shapely.centroid(drawn)), nuqtalar(np.load(f"{raw}/uylar.npy"))]), disc, drawn, works, canals) + canals
     # institut ko'chasi qo'lda yasalgan: yo'l topish uchun shu yerga tutashgan ko'chalarni ulaymiz
     x0, z0, x1, z1 = STRIP
     edge = shapely.box(*STRIP).exterior
@@ -516,6 +540,9 @@ def build(raw, out):
     over = STRtree(blocks).query([shapely.LineString(p) for k, _, _, p in roads if 3 <= k <= 8], predicate="dwithin", distance=1.35)[1]
     fine = np.ones(len(B), bool)
     fine[over] = False
+    lane = [i for i, r in enumerate(roads) if 1 <= r[0] <= 8]
+    _, i = (q := STRtree([shapely.LineString(roads[i][3]) for i in lane])).query_nearest(shapely.points(B[:, :2]), all_matches=False)
+    fine[shapely.distance(shapely.points(B[:, :2]), q.geometries[i]) < np.array([half[k] for k in lane])[i] + .1] = False
     B, blocks = B[fine], blocks[fine]
     print("ko'cha ustidagi bo'laklar", int((~fine).sum()))
     print("bino", len(geo), "qism", len(B), "turlar", np.bincount(B[:, 6].astype(int)))

@@ -121,6 +121,85 @@ def lanes(roads, half, need, land, taken, closed, rounds=3):
     return new, cuts
 
 
+def reach(roads, mass, pixel, game, taken, closed, cap, least=3.):
+    """Hech qaysi yo'l bormaydigan uylar to'dasiga ko'cha: to'daning uzunasi bo'ylab egilib o'tadi va cap metrgacha yaqin yo'lga ulanadi.
+
+    mass: tom ulushi panjarasi (10 m); pixel, game: o'yin nuqtasidan panjaraga va orqaga."""
+    from scipy.ndimage import distance_transform_edt, find_objects, gaussian_filter, gaussian_filter1d, label, maximum_filter
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    street = [i for i, r in enumerate(roads) if 1 <= r[0] <= 7]
+    lines = np.array([shapely.LineString(roads[i][3]) for i in street])
+    near = np.zeros(mass.shape, bool)
+    i, t = steps(lines, 6)
+    r, c = np.round(pixel(shapely.get_coordinates(shapely.line_interpolate_point(lines[i], t)))).astype(int)
+    k = (r >= 0) & (c >= 0) & (r < mass.shape[0]) & (c < mass.shape[1])
+    near[r[k], c[k]] = True
+    marks, _ = label((gaussian_filter(mass, 1.8) > .045) & ~maximum_filter(near, 9), np.ones((3, 3)))
+    tree, solid, wet = STRtree(lines), STRtree(taken), STRtree(closed)
+    new, cuts = [], {}
+    for n, s in enumerate(find_objects(marks), 1):
+        mine = marks[s] == n
+        if (mass[s] * mine).sum() < least:
+            continue
+        r, c = np.nonzero(mine)
+        deep = distance_transform_edt(np.pad(mine, 1))[1:-1, 1:-1][r, c]
+        ids = np.full((mine.shape[0] + 2, mine.shape[1] + 2), -1)
+        ids[r + 1, c + 1] = np.arange(len(r))
+        a, b, w = [], [], []
+        for u, v in ((0, 1), (1, 0), (1, 1), (1, -1)):
+            q = ids[r + 1 + u, c + 1 + v]
+            k = np.flatnonzero(q >= 0)
+            a.append(k), b.append(q[k]), w.append(math.hypot(u, v) * (1 + 4 / (deep[k] + deep[q[k]])))
+        graph = coo_matrix((np.concatenate(w), (np.concatenate(a), np.concatenate(b))), (len(r), len(r))).tocsr()
+        start = int(dijkstra(graph, directed=False, indices=0).argmax())
+        far, back = dijkstra(graph, directed=False, indices=start, return_predecessors=True)
+        path = [int(far.argmax())]
+        while path[-1] != start:
+            path.append(int(back[path[-1]]))
+        cells = np.stack([r[path] + s[0].start, c[path] + s[1].start], 1).astype(float)
+        if len(cells) < 6:  # bir-ikki uy: yo'lning o'zi yetib borsa bo'ldi
+            w = mass[s][r, c] + 1e-6
+            spine = shapely.Point(game(np.array([[(w * r).sum() / w.sum() + s[0].start, (w * c).sum() / w.sum() + s[1].start]]))[0])
+        else:
+            spine = shapely.simplify(shapely.LineString(game(gaussian_filter1d(cells, 2.5, axis=0, mode="nearest"))), 4)
+            for walls, room in ((solid, 4), (wet, 6)):
+                k = walls.query(spine, predicate="dwithin", distance=room)
+                if len(k):
+                    left = spine.difference(shapely.union_all(shapely.buffer(walls.geometries[k], room)))
+                    spine = max(getattr(left, "geoms", [left]), key=lambda g: g.length)
+            if spine.length < 20:
+                continue
+        gates = []
+        spots = np.arange(0, spine.length, 20) if spine.length else [0]
+        for at in spots:
+            p = spine.interpolate(at) if spine.length else spine
+            j, d = tree.query_nearest(p, return_distance=True, all_matches=False)
+            q = shapely.shortest_line(p, lines[j[0]])
+            beside = max(q.intersection(spine.buffer(38)).length - 45, 0)  # ko'cha yonidan yurib boradigan ulanish yomon
+            gates.append((float(d[0]) + 2 * beside, float(d[0]), float(at), p, int(j[0])))
+        for _, d, at, p, j in sorted(gates, key=lambda g: g[0])[:25]:
+            if d > cap:
+                continue
+            t = lines[j].project(p)
+            t = 0. if t < 3 else lines[j].length if t > lines[j].length - 3 else t
+            q = lines[j].interpolate(t)
+            w = shapely.LineString([q, p])
+            if len(solid.query(w, predicate="dwithin", distance=3.2)) or len(wet.query(w, predicate="dwithin", distance=2)):
+                continue
+            kind = 3 if spine.length > 150 else LANE
+            if 0 < t < lines[j].length:
+                cuts.setdefault(street[j], []).append((t, (q.x, q.y)))
+            new.append((kind, 0, 0, np.array(w.coords)))
+            for u, v in ((0, at), (at, spine.length)):
+                if v - u > 4:
+                    g = np.array(shapely.ops.substring(spine, u, v).coords)
+                    g[-1 if u == 0 else 0] = p.x, p.y
+                    new.append((kind, 0, 0, g))
+            break
+    return new, cuts
+
+
 def promote(roads, need):
     """Xaritada "xizmat yo'li" deb belgilangan, lekin ikki yonida uylar turgan yo'llar — aslida mahalla ko'chasi."""
     k = [i for i, r in enumerate(roads) if r[0] == 1]
@@ -153,7 +232,14 @@ def yards(roads, half, need, land, taken, closed, rng):
     for side in (-1, 1):
         n = np.stack([-d[:, 1], d[:, 0]], 1) * side
         mass = need(foot + n * (edge[i] + DEPTH * .45)[:, None])
-        k = np.flatnonzero(mass > LEAST)
+        # ikki uy orasidagi 27 metrgacha bo'sh joy ham hovli: haqiqiy mahallada qator uzilmaydi
+        full = mass > LEAST
+        gap = ~full & (mass > .02)
+        for a, b in runs(i, gap, 1):
+            if b - a <= 9 and a and b < len(i) and i[a - 1] == i[a] == i[b] and full[a - 1] and full[b]:
+                full[a:b] = True
+        mass = np.where(full, np.maximum(mass, LEAST), mass)
+        k = np.flatnonzero(full)
         for off in (3, 11):  # old chiziq va hovli o'rtasi bo'sh bo'lsin
             p = foot[k] + n[k] * (edge[i[k]] + off)[:, None]
             g = shapely.points(p)
@@ -210,33 +296,31 @@ def yards(roads, half, need, land, taken, closed, rng):
 
 
 def straighten(B, who, roads, half):
-    """Xaritada chizilgan birinchi qator uylarini ko'chaga parallel qilib, old devorini qo'shnilari chizig'iga keltiradi.
+    """Xaritada chizilgan uylarni ko'chaga parallel qilib, birinchi qatorning old devorini bitta chiziqqa keltiradi.
 
-    Suratdan avtomatik chizilgan uylar bir necha gradusga qiyshiq turadi. who: har bo'lak qaysi binoniki.
-    Faqat pastak uylarga tegiladi va qo'shnisi ustiga chiqib qoladigan bino joyida qoladi."""
+    who: har bo'lak qaysi binoniki. Uy va do'konlar har qancha qiyshiq bo'lsa ham buriladi; katta binolar (maktab, zavod,
+    ko'p qavatli uy) faqat biroz, masjid esa hech qachon: u qiblaga qaragan. Joyi torlik qilsa uy ozgina kichrayadi."""
     import city
-    street = [i for i, r in enumerate(roads) if 1 <= r[0] <= 7]
+    street = [i for i, r in enumerate(roads) if 1 <= r[0] <= 8]
     lines = np.array([shapely.LineString(roads[i][3]) for i in street])
     wide = np.array([half[i] for i in street])
     size = B[:, 2] * B[:, 3]
     order = np.lexsort((-size, who))
     main = order[np.concatenate([[True], who[order][1:] != who[order][:-1]])]
-    main = main[(B[main, 6] == 0) & (size[main] > 25)]
+    small = np.isin(B[:, 6], (city.HOUSE, city.SHOP, city.CANOPY))
+    main = main[(B[main, 6] != city.MOSQUE) & (size[main] > 12)]
     boxes = city.plates(*B[main, :5].T)
-    (k, i), gap = STRtree(lines).query_nearest(boxes, max_distance=16, return_distance=True, all_matches=False)
+    (k, i), gap = STRtree(lines).query_nearest(boxes, max_distance=150, return_distance=True, all_matches=False)
     main, boxes, front = main[k], boxes[k], gap - wide[i]
-    k = (front > -1) & (front < 7)
-    main, boxes, i, front = main[k], boxes[k], i[k], front[k]
     t = shapely.line_locate_point(lines[i], shapely.points(B[main, :2]))
-    foot, d = along(lines, i, t)
-    # ko'cha burilgan joydagi uyga tegmaymiz
-    e = np.minimum(8, B[main, 2:4].max(1) / 2)
-    _, d1 = along(lines, i, t - e)
-    _, d2 = along(lines, i, t + e)
-    bend = np.abs(np.arcsin(np.clip(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0], -1, 1)))
+    foot, _ = along(lines, i, t)
+    e = np.clip(B[main, 2:4].max(1) / 2, 4, 12)  # burilishda uy ko'cha yoyining vatariga qaraydi
+    (p, _), (q, _) = along(lines, i, t - e), along(lines, i, t + e)
+    d = q - p
+    d /= np.maximum(np.hypot(*d.T), 1e-6)[:, None]
     off = np.arctan2(d[:, 1], d[:, 0]) - B[main, 4]
     off = (off + math.pi / 4) % (math.pi / 2) - math.pi / 4
-    k = (np.abs(off) < math.radians(24)) & (bend < .12)
+    k = small[main] | (np.abs(off) < math.radians(12))
     main, i, front, foot, d, off, t = (a[k] for a in (main, i, front, foot, d, off, t))
     rel = B[main, :2] - foot
     side = np.where(rel[:, 0] * -d[:, 1] + rel[:, 1] * d[:, 0] >= 0, 1, -1)
@@ -244,41 +328,70 @@ def straighten(B, who, roads, half):
     a = B[main, 4] + off - np.arctan2(d[:, 1], d[:, 0])
     thick = np.abs(np.sin(a)) * B[main, 2] / 2 + np.abs(np.cos(a)) * B[main, 3] / 2  # burilgandan keyin ko'chaga tik yarim eni
     face = (rel * out).sum(1) - thick - wide[i]
+    first = (front < 8) & small[main]
     # ko'chaning shu tomonidagi qo'shnilar chizig'i: 60 metrlik bo'lakdagi o'rtacha
-    key = (i * 2 + (side > 0)) * 1000 + np.minimum((t / 60).astype(int), 999)
+    key = np.where(first, (i * 2 + (side > 0)) * 1000 + np.minimum((t / 60).astype(int), 999), -1 - np.arange(len(i)))
     o = np.lexsort((face, key))
     at = np.flatnonzero(np.concatenate([[True], key[o][1:] != key[o][:-1], [True]]))
     level = np.empty(len(o))
     for u, v in zip(at, at[1:]):
-        level[o[u:v]] = np.clip(np.median(face[o[u:v]]), .5, 6)
-    move = np.where(np.abs(level - face) < 2.6, level - face, 0)
-    turn, shift = np.zeros(who.max() + 1), np.zeros((who.max() + 1, 2))
-    pivot = np.zeros((who.max() + 1, 2))
+        level[o[u:v]] = np.clip(np.median(face[o[u:v]]), .6, 6)
+    move = np.where(first & (level - face < 7) & (level - face > -4.5), level - face, 0)
+    count = who.max() + 1
+    turn, shift, pivot = np.zeros(count), np.zeros((count, 2)), np.zeros((count, 2))
     g = who[main]
     turn[g], shift[g], pivot[g] = off, out * move[:, None], B[main, :2]
+    old, lanes = city.plates(*B[:, :5].T), shapely.buffer(lines, wide * .8, cap_style="flat")
+    flat = STRtree(lanes)
+
+    def put(rows, scale, moved):
+        w = who[rows]
+        c, s = np.cos(turn[w]) * scale, np.sin(turn[w]) * scale
+        q = B[rows, :2] - pivot[w]
+        n = B[rows].copy()
+        n[:, 0] = pivot[w, 0] + q[:, 0] * c - q[:, 1] * s + shift[w, 0] * moved
+        n[:, 1] = pivot[w, 1] + q[:, 0] * s + q[:, 1] * c + shift[w, 1] * moved
+        n[:, 2:4] *= scale
+        n[:, 4] = (n[:, 4] + turn[w]) % math.pi
+        return n
+    # avval hammasi buriladi, keyin sig'maganlari bosqichma-bosqich yumshatiladi; oxirgisi — asl holi
+    tries = [(1, 1), (1, 0), (.96, 1), (.96, 0), (.92, .5), (.88, 1), (.88, 0), (.82, .5), (.76, 1), (.76, 0), None]
+    level = np.full(count, -1)
+    level[g] = 0
     N = B.copy()
-    c, s = np.cos(turn[who]), np.sin(turn[who])
-    q = B[:, :2] - pivot[who]
-    hit = (turn[who] != 0) | (shift[who] != 0).any(1)
-    N[hit, 0] = (pivot[who, 0] + q[:, 0] * c - q[:, 1] * s + shift[who, 0])[hit]
-    N[hit, 1] = (pivot[who, 1] + q[:, 0] * s + q[:, 1] * c + shift[who, 1])[hit]
-    N[hit, 4] = ((B[:, 4] + turn[who]) % math.pi)[hit]
-    old = city.plates(*B[:, :5].T)
-    lanes = shapely.buffer(lines, wide * .8, cap_style="flat")
-    for _ in range(4):  # yangi joyi boshqa binoga yoki yo'lga kirsa, asl holiga qaytadi
+    fresh = level[who] >= 0
+    for turns in range(3 * len(tries)):
+        for n in np.unique(level[who[fresh]]).tolist():
+            rows = np.flatnonzero(fresh & (level[who] == n))
+            N[rows] = B[rows] if n < 0 or tries[n] is None else put(rows, *tries[n])
         new = city.plates(*N[:, :5].T)
-        u, v = STRtree(new).query(new, predicate="intersects")
-        k = (who[u] != who[v]) & hit[u]
+        live = level[who] >= 0
+        f = np.flatnonzero(fresh)  # faqat hozir qimirlaganlari va ularning qo'shnilari tekshiriladi
+        u, v = STRtree(new).query(new[f])
+        u = f[u]
+        k = who[u] != who[v]
         u, v = u[k], v[k]
+        k = shapely.intersects(new[u], new[v])
+        u, v = np.concatenate([u[k], v[k]]), np.concatenate([v[k], u[k]])
+        u, v = u[live[u]], v[live[u]]
         more = shapely.area(shapely.intersection(new[u], new[v])) - shapely.area(shapely.intersection(old[u], old[v]))
-        bad = set(who[u[more > 1.5]].tolist())
-        h = np.flatnonzero(hit)
-        u, v = STRtree(lanes).query(new[h], predicate="intersects")
+        k = more > 1.2
+        u, v = who[u[k]], who[v[k]]
+        # ikkalasi ham surilgan bo'lsa, kamroq yon bergani (teng bo'lsa kattaroq raqamlisi) yana yon beradi
+        k = (level[v] < 0) | (level[u] < level[v]) | (level[u] == level[v]) & (u > v)
+        bad = set(u[k].tolist())
+        h = np.flatnonzero(live & fresh)
+        u, v = flat.query(new[h], predicate="intersects")
         more = shapely.area(shapely.intersection(new[h[u]], lanes[v])) - shapely.area(shapely.intersection(old[h[u]], lanes[v]))
         bad |= set(who[h[u[more > .8]]].tolist())
         if not bad:
             break
-        no = np.isin(who, list(bad))
-        N[no], hit[no] = B[no], False
-    print("ko'chaga to'g'rilangan uylar", len(np.unique(who[hit])), "o'rtacha burilish %.1f" % np.degrees(np.abs(off)).mean(), flush=True)
+        if turns % 6 == 0:
+            print("  sig'maganlar", len(bad), flush=True)
+        bad = np.array(sorted(bad))
+        level[bad] += 1
+        level[bad[level[bad] >= len(tries) - 1]] = -2
+        fresh = np.isin(who, bad)
+    done = level[g] >= 0
+    print("ko'chaga to'g'rilangan uylar", int(done.sum()), "sig'magani", int((~done).sum()), "kichraygani", int((level[g] > 0).sum()), "bosqich", turns + 1, flush=True)
     return N
