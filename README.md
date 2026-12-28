@@ -85,7 +85,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/darvoza.js` | Uylar darvozasining turi va rangi (shakllari `tools/buyum.py` da) |
 | `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan va Sentinel-2 suratidan yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `tools/uylar.py` | Xaritada chizilmagan uylarning o‘rnini Sentinel-2 suratidan topadi, `tools/city.py` shundan foydalanadi |
-| `static/izla.js` | Uyni topish: xatoga chidamli qidiruv (lotin va kirill), Google, Yandex, OpenStreetMap, 2GIS havolasi yoki koordinata, telefon GPS’i. Koordinata brauzerdan tashqariga yuborilmaydi. GPS faqat `https` manzilda (yoki `localhost`da) ishlaydi |
+| `static/izla.js` | Uyni topish: xatoga chidamli qidiruv (lotin va kirill), Google, Yandex, OpenStreetMap, 2GIS havolasi yoki koordinata, telefon GPS’i. “Turgan joyim” o‘yinchini haqiqiy turgan joyida bepul paydo qiladi. GPS koordinatasi bazaga yozilmaydi, lekin onlayn o‘yinda qahramonning xaritadagi joyi boshqa o‘yinchilarga ko‘rinadi, shuning uchun avval rozilik so‘raladi. GPS faqat `https` manzilda (yoki `localhost`da) ishlaydi |
 | `static/uy.js` | “Mening uyim”: o‘yinchi o‘z uyini belgilaydi, devori, darvozasi, tomi va qavatini tanlaydi. Joyi haqiqiy manzil bo‘lishi mumkin, shuning uchun admin panelga chiqarilmagan, do‘stlarga faqat egasi ruxsat bersa ko‘rinadi |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/` | Baza (SQLite bo‘lsa), maxfiy kalit, xatolar jurnali. GitHub’ga yuklanmaydi |

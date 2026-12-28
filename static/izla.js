@@ -1,5 +1,5 @@
 // Uyni topish: joy nomini xatosi bilan ham qidirish, xarita havolasi yoki koordinatani o'yin nuqtasiga aylantirish, GPS.
-// Koordinata va GPS faqat shu brauzerda hisoblanadi, hech qayerga yuborilmaydi.
+// Hisob-kitob shu brauzerda. GPS koordinatasining o'zi yuborilmaydi, faqat qahramonning o'yindagi joyi (game.js joyim).
 const LAT=40.773954,LON=72.337124,KX=111320*Math.cos(LAT*Math.PI/180),KY=111050,A=47.2*Math.PI/180,C=Math.cos(A),S=Math.sin(A);
 // tools/city.py dagi to_game bilan bir xil
 export const oyinga=(lat,lon)=>{const x=(lon-LON)*KX,y=(lat-LAT)*KY;return[x*C-y*S,-(x*S+y*C)-8]};
@@ -19,4 +19,4 @@ const d=[...t.matchAll(/(\d{1,3})\s*°\s*(\d{1,2})\s*['′’]\s*([\d.,]+)\s*(?:
 // aniq belgi avval, xarita markazi keyin
 for(const r of[`!3d${F}!4d${F}`,`(?:pt|whatshere\\[point\\]|poi\\[point\\])=${F}\\s*,[\\s+]*${F}`,`mlat=${F}&mlon=${F}`,`(?:[?&](?:q|query|ll|destination|center|m)=(?:loc:)?)${F}\\s*,[\\s+]*${F}`,`@${F},${F}`,`/${F}[,/][\\s+]*${F}`,`^\\(?${F}°?\\s*[NnEe]?\\s*[,; ]\\s*${F}`,'^(\\d\\d\\.\\d+)\\s*[, ]\\s*(\\d\\d\\.\\d+)$']){const m=t.match(new RegExp(r));if(m){const p=joyla(m[1],m[2]);if(p)return p}}return null}
 // telefon turgan joy: {p:[kenglik,uzunlik], m: aniqlik} yoki xato matni
-export const gps=()=>new Promise(ok=>{if(!isSecureContext||!navigator.geolocation)return ok('Joylashuvni aniqlash faqat https manzilda ishlaydi. Xarita havolasini yoki koordinatani qidiruvga qo‘yib ko‘r.');navigator.geolocation.getCurrentPosition(r=>ok({p:[r.coords.latitude,r.coords.longitude],m:Math.round(r.coords.accuracy)}),e=>ok(e.code==1?'Joylashuvga ruxsat berilmadi. Brauzer sozlamasidan ruxsat ber yoki xarita havolasini qidiruvga qo‘y.':'Joylashuv aniqlanmadi. Ochiq joyda qayta urinib ko‘r.'),{enableHighAccuracy:true,timeout:15000,maximumAge:5000})});
+export const gps=()=>new Promise(ok=>{if(!isSecureContext||!navigator.geolocation)return ok('Joylashuvni aniqlash faqat https manzilda ishlaydi. Xarita havolasini yoki koordinatani qidiruvga qo‘yib ko‘r.');navigator.geolocation.getCurrentPosition(r=>ok({p:[r.coords.latitude,r.coords.longitude],m:Math.round(r.coords.accuracy)}),e=>ok(e.code==1?'Joylashuvga ruxsat berilmadi. Brauzer sozlamasidan ruxsat ber yoki xarita havolasini qidiruvga qo‘y.':'Joylashuv aniqlanmadi. Ochiq joyda qayta urinib ko‘r.'),{enableHighAccuracy:true,timeout:15000,maximumAge:0})});
