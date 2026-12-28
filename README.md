@@ -74,7 +74,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/hayot.js` | Ko‘cha hayoti: gaplashib turganlar, bekatda kutayotganlar, bozor rastalari, koptok o‘ynayotgan bolalar |
 | `static/mashina.js` | Mashinalar: Damas, Conecto avtobusi, Matiz, Nexia, Cobalt, Gentra, Camaro, Isuzu furgoni. Yangi model uchun `MODEL` ga o‘lchamlari va chizmasini qo‘sh |
 | `static/avto.js` | Yengil mashinalar: Onix, Tracker, Malibu, Captiva, Equinox, Traverse, Tahoe, Spark, Nexia 3, BYD va Kia rusumlari. Narxi `static/shop.js` da |
-| `static/ekomobil.js` | ASTI ekomobili: institut talabalari yasagan mashina, suratlari bo‘yicha. Kesimlar bo‘ylab cho‘zilgan alohida kuzov |
+| `static/ekomobil.js` | ASTI ekomobili: institut talabalari yasagan mashina, suratlari bo‘yicha. Kesimlar bo‘ylab cho‘zilgan alohida kuzov. Yonidagi institut logotipi `static/logo.webp` |
 | `static/ishmashina.js` | Ish mashinalari: tez yordam va o‘t o‘chirish, samosval, beton mikser, evakuator, traktor, paxta terish mashinasi, yuklagich va boshqalar |
 | `static/hokim.js` | Hokimlar ro‘yxati va faqat hokimlarga ochiladigan 11 ta missiya (nomlari `scoring.py` dagi `HOKIM` da ham bo‘lsin). Hokim admin panelda tayinlanadi, o‘yindagilar darrov ko‘radi |
 | `static/day.js` | Talaba hayoti: dars jadvali, savollar, voqealar |
