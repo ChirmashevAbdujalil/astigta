@@ -81,6 +81,8 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `tools/sirt.py` | Asfalt, bruschatka, suvoq, yer va barg teksturalarini haqiqiy suratlardan yasaydi (`static/sirt/`) |
 | `tools/daraxt.py` | Daraxt, buta va gullarni Blender ichida haqiqiy barg suratlaridan yasaydi (`static/daraxt/`) |
 | `tools/buyum.py` | Binolardagi konditsioner, antenna, hisoblagich, quyosh paneli kabi buyumlarni Blenderda yasaydi (`static/buyum/`), devor eskirishi teksturasini tayyorlaydi (`static/sirt/eski.webp`) |
+| `static/havo.js` | Ob-havo: yomg‘ir, bulut, ho‘l yo‘l. Avto rejimda vaqtga qarab hisoblanadi, hamma o‘yinchida bir xil. Menyudagi “Ob-havo” tugmasi bilan almashtiriladi |
+| `static/darvoza.js` | Uylar darvozasining turi va rangi (shakllari `tools/buyum.py` da) |
 | `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan va Sentinel-2 suratidan yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/` | Baza (SQLite bo‘lsa), maxfiy kalit, xatolar jurnali. GitHub’ga yuklanmaydi |
@@ -90,7 +92,7 @@ Viloyat xaritasi: © [OpenStreetMap contributors](https://www.openstreetmap.org/
 Nima haqiqiy, nima taxminiy:
 
 - Ko‘chalar, suv, chegaralar, joy nomlari haqiqiy (OpenStreetMap). OSM’da egasining ismi yozilgan xususiy uylar o‘yinga olinmagan.
-- 400 mingga yaqin binoning chizmasi haqiqiy. Tom rangi 10 metrlik yo‘ldosh suratidan olingan: katta binoda aniq, kichik uyda hovli bilan aralash. Balandligi (OSM’da 3 mingga yaqin binodagina bor), devori va bezagi taxminiy.
+- 400 mingga yaqin binoning chizmasi haqiqiy. Tom rangi 10 metrlik yo‘ldosh suratidan olingan: katta binoda aniq, kichik uyda hovli bilan aralash. Balandligi (OSM’da 3 mingga yaqin binodagina bor), devori va bezagi taxminiy. Mahalla uylarining ranglari, bo‘yalgan belbog‘i, darvoza turlari va gaz quvurlari Andijon mahallalarining suratlariga qarab tanlangan, lekin qaysi uyda qaysi biri turishi taxminiy.
 - Asaka, Shahrixon, Baliqchi, Marhamat, Ulug‘nor, Bo‘ston, Izboskan, Oltinko‘l tumanlarida uylar OSM’ga deyarli chizilmagan, Andijon, Jalaquduq tumanlari va Xonobodda esa ba’zi joylari yo‘q. Shunday joylarda ko‘chalar bo‘ylab 540 mingga yaqin hovli taxminan qo‘yilgan.
 - Yer tekis: tog‘ va adirlar balandligi yo‘q (Bobur shoh ko‘chasidagi yo‘l o‘tkazgichdan tashqari).
 - Institutning ikki kampusi qo‘lda yasalgan, ularning o‘rnidagi OSM binolari olib tashlangan; yangi kampus o‘rni o‘yin uchun tanlangan. Hudud institut ko‘chasiga moslab burilgan: o‘yin xaritasining tepasi haqiqiy shimolga to‘g‘ri kelmaydi.

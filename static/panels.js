@@ -1,6 +1,7 @@
 // Menyu, reyting, yutuqlar va grafika sozlamasi oynalari
 import {N,call} from './net.js';
 import {H} from './hokim.js';
+import {HV} from './havo.js';
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 export function makePanels(A){let kind='players',period='week',data=null;
 const menu=v=>{$('mn').hidden=!v;if(v)A.pause()};$('mnb').onclick=e=>{e.target.blur();menu(true)};$('mnx').onclick=()=>menu(false);$('mn').onclick=e=>{if(e.target==$('mn')||e.target.tagName=='BUTTON')menu(false)};
@@ -12,7 +13,7 @@ async function awards(){$('aw').hidden=false;$('al').textContent='';$('am').text
 for(const[i,f]of[['rtb',rating],['rtm',rating],['awb',awards],['awm',awards]])$(i).onclick=f;$('rx').onclick=()=>$('rt').hidden=true;$('ax').onclick=()=>$('aw').hidden=true;
 // hokimlar: kim qaysi hududda, hokimligiga yo'l
 const hokimlar=()=>{$('hkm').textContent=H.mine?`Sen ${H.mine} hokimisan. Ishlaring: Menyu → Missiyalar → Hokimiyat.`:'Hokimlarni o‘yin ma’muriyati tayinlaydi.';$('hkl').replaceChildren(...H.L.map(h=>{const d=el('li',null,h[1]&&h[1]==H.id?'me':''),s=el('span',h[0]),b=el('button','Yo‘l ko‘rsat');s.append(el('small',h[1]?`Hokim: ${h[2]}`:'Hokim hali tayinlanmagan'));b.onclick=()=>{$('hk').hidden=true;A.office(h[0])};d.append(el('b','🏛️'),s,b);return d}))};$('hkb').onclick=()=>{$('hk').hidden=false;hokimlar()};$('hkx').onclick=()=>$('hk').hidden=true;H.onchange(()=>$('hk').hidden||hokimlar());
-const Q=['past','o‘rta','yuqori'];$('gfx').onclick=()=>gfx();let busy=false;const gfx=async()=>{if(busy)return;busy=true;await A.quality((A.level()+1)%3);busy=false;label();A.say(`Grafika: ${Q[A.level()]}`)},label=()=>$('gfx').textContent=`Grafika: ${Q[A.level()]}`;label();
+const Q=['past','o‘rta','yuqori'];$('gfx').onclick=()=>gfx();let busy=false;const gfx=async()=>{if(busy)return;busy=true;await A.quality((A.level()+1)%3);busy=false;label();A.say(`Grafika: ${Q[A.level()]}`)},label=()=>$('gfx').textContent=`Grafika: ${Q[A.level()]}`;label();$('obh').onclick=()=>{HV.keyingi();havo();A.say(`Ob-havo: ${HV.nomi}`)};const havo=()=>$('obh').textContent=`Ob-havo: ${HV.nomi}`;havo();
 const D=document.documentElement;
 // Telefonda o'yin faqat yonbosh holatda: to'liq ekran va burilishni qulflash (Android). Qulflab bo'lmasa (iPhone), "yonboshla" oynasi chiqadi
 const tall=matchMedia('(orientation:portrait) and (pointer:coarse)'),phone=matchMedia('(pointer:coarse)');

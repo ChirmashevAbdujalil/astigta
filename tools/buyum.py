@@ -3,7 +3,7 @@
   pip install bpy numpy pillow scipy        (Blender kutubxona holida, python 3.13)
   python tools/buyum.py XOM static
 
-Buyumlar: konditsioner, sun'iy yo'ldosh antennasi, gaz va elektr hisoblagichi, chiroq, quyosh paneli, suv baki, antenna, mo'ri, soyabon, tarnov og'zi.
+Buyumlar: konditsioner, sun'iy yo'ldosh antennasi, gaz va elektr hisoblagichi, chiroq, quyosh paneli, suv baki, antenna, mo'ri, soyabon, tarnov og'zi, to'rt xil darvoza.
 Shakl Blenderda qirralari yumshatib yasaladi, burchaklardagi soya nur bilan hisoblanib rangga singdiriladi. O'qlar: x — devor bo'ylab, y — tepaga, z — devordan tashqariga.
 eski.webp: R — bo'yoq butunligi (0 — ko'chgan), G — ochilib qolgan sirt, B — tik oqqan dog'lar. Manba: Poly Haven, CC0.
 """
@@ -345,6 +345,140 @@ def voronka():
     return b.done()
 
 
+# ---------------------------------------------------------------- darvozalar: eni 2.66, bo'yi 2.5, rangi o'yinda beriladi (ZAR rangi o'zgarmaydi)
+ZAR, GUL = (.62, .42, .10), .85
+
+
+def ramka(b, x0, x1, y0, y1, w, d, rang, z=0.0, yalt=.2, bev=0):
+    b.box(w, y1 - y0, d, x0 + w / 2, y0, z, rang, yalt, bev)
+    b.box(w, y1 - y0, d, x1 - w / 2, y0, z, rang, yalt, bev)
+    b.box(x1 - x0 - 2 * w, w, d, (x0 + x1) / 2, y0, z, rang, yalt, bev)
+    b.box(x1 - x0 - 2 * w, w, d, (x0 + x1) / 2, y1 - w, z, rang, yalt, bev)
+
+
+def kopburchak(b, P, z0, z1, rang, yalt=.2, q=.02):
+    """Bo'rtma naqsh: P ko'pburchak, usti chetidan q ga toraygan."""
+    c = Vector((sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)))
+    bm = bmesh.new()
+    lo = [bm.verts.new((p[0], p[1], z0)) for p in P]
+    hi = [bm.verts.new((*(Vector(p) + (c - Vector(p)).normalized() * q), z1)) for p in P]
+    bm.faces.new(hi)
+    for i in range(len(P)):
+        j = (i + 1) % len(P)
+        bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    b.add(bm, rang, yalt)
+
+
+def yogoch():
+    """O'ymakor yog'och darvoza: uch tabaqa, tepasida panjara."""
+    b = Buyum()
+    A, Q, K = (.80, .74, .68), (.92, .88, .82), (.50, .44, .40)
+    b.box(2.66, 2.5, .03, 0, 0, 0, K, .15)
+    ramka(b, -1.33, 1.33, 0, 2.5, .15, .11, A)
+    ramka(b, -1.18, 1.18, .03, 2.35, .05, .075, Q)
+    b.box(2.26, .07, .09, 0, 1.92, .0, A, .2, .008)
+    for i in range(13):
+        x = -1.06 + i * .1767
+        b.lathe([(.012, 0), (.026, .05), (.012, .09), (.03, .14), (.012, .19), (.026, .23), (.012, .28)], Matrix.Translation((x, 2.0, .055)) @ Matrix.Rotation(-1.5708, 4, "X"), Q, .2, 6)
+    for i in range(3):
+        c = (i - 1) * .755
+        ramka(b, c - .365, c + .365, .06, 1.90, .06, .07, A)
+        for y, h in ((.42, .52), (1.0, .52), (1.55, .44)):
+            for k, (r, z) in enumerate(((1, .045), (.70, .062), (.38, .08))):
+                w, u = .27 * r, h / 2 * r
+                P = [(c - w, y - u * .5), (c, y - u), (c + w, y - u * .5), (c + w, y + u * .5), (c, y + u), (c - w, y + u * .5)]
+                kopburchak(b, P, .03, z, (A, Q, A)[k], .2, .022)
+        for y in (.71, 1.29):
+            for s in (-1, 1):
+                kopburchak(b, [(c + s * .29, y - .13), (c + s * .29, y + .13), (c + s * .07, y)], .03, .055, Q, .2, .018)
+    P = [(-.55, 0), (-.5, .1), (-.38, .12), (-.3, .2), (-.12, .22), (0, .28), (.12, .22), (.3, .2), (.38, .12), (.5, .1), (.55, 0)]
+    kopburchak(b, [(x, 2.48 + y) for x, y in P], .02, .10, A, .2, .02)
+    for x in (-.33, .33):
+        b.cyl(.02, .02, (x, 1.05, .07), (x, 1.05, .12), ZAR, GUL, 8)
+        b.box(.03, .16, .025, x, .98, .11, ZAR, GUL, .005)
+    return b.done()
+
+
+def halqa(b, x, y, r, t, z, rang, yalt, n=12):
+    b.tube([(x + r * math.cos(i / n * 6.2832), y + r * math.sin(i / n * 6.2832), z) for i in range(n + 1)], t, rang, yalt, 4)
+
+
+def temir():
+    """Tunuka darvoza: tepasida yulduzli panjara, tabaqada simdan gul."""
+    b = Buyum()
+    A, Q = (.86, .86, .86), (.66, .66, .66)
+    ramka(b, -1.33, 1.33, .04, 2.5, .07, .07, Q, 0, .35)
+    for s in (-1, 1):
+        x0, x1 = (-1.25, -.015) if s < 0 else (.015, 1.25)
+        c = (x0 + x1) / 2
+        b.box(x1 - x0, 1.93, .02, c, .07, .02, A, .4)
+        ramka(b, x0, x1, .07, 2.43, .05, .05, Q, .02, .35)
+        b.box(x1 - x0 - .1, .045, .05, c, 1.98, .02, Q, .35, .006)
+        b.box(x1 - x0 - .1, .035, .03, c, .62, .035, Q, .35, .005)
+        for i in range(9):
+            if abs(i - 4) > 1:
+                b.cyl(.009, .009, (x0 + .05 + (i + .5) * (x1 - x0 - .1) / 9, 2.02, .045), (x0 + .05 + (i + .5) * (x1 - x0 - .1) / 9, 2.39, .045), Q, .35, 5, False)
+        halqa(b, c, 2.205, .16, .011, .045, Q, .35)
+        S = [(c + (.145 if i % 2 == 0 else .058) * math.sin(i * .62832), 2.205 + (.145 if i % 2 == 0 else .058) * math.cos(i * .62832)) for i in range(10)]
+        kopburchak(b, S, .035, .055, ZAR, GUL, .012)
+        halqa(b, c, 1.32, .055, .010, .046, ZAR, GUL, 8)
+        for i in range(6):
+            a = i * 1.0472
+            halqa(b, c + .155 * math.cos(a), 1.32 + .155 * math.sin(a), .085, .009, .046, ZAR, GUL, 8)
+        for u in (-1, 1):
+            for v in (-1, 1):
+                b.tube([(c + u * (.50 - .30 * k / 6), 1.32 + v * (.56 - .30 * (k / 6) ** 2), .046) for k in range(7)], .009, Q, .35, 5)
+                halqa(b, c + u * .46, 1.32 + v * .44, .055, .008, .046, Q, .35, 9)
+    b.box(.05, .24, .03, .07, 1.02, .06, QORA, .5, .006)
+    b.tube([(.07, 1.20, .09), (.07, 1.20, .13), (.19, 1.20, .13)], .011, TEMIR, .6, 6)
+    return b.done()
+
+
+def panelli():
+    """Bo'yalgan yog'och darvoza: qiya bo'lingan panellar."""
+    b = Buyum()
+    A, Q = (.90, .90, .88), (.62, .60, .58)
+    b.box(2.66, 2.5, .025, 0, 0, 0, Q, .2)
+    ramka(b, -1.33, 1.33, 0, 2.5, .10, .10, A)
+    for s in (-1, 1):
+        X = lambda u: s * (.05 + u * 1.13)
+        ramka(b, min(X(0), X(1)), max(X(0), X(1)), .06, 2.40, .055, .065, Q)
+        for P in ([(.08, 2.06), (.08, 2.28), (.90, 2.28), (.90, 1.72)], [(.08, 1.88), (.40, 1.72), (.40, .66), (.08, .50)], [(.48, 1.68), (.90, 1.48), (.90, .92), (.48, .70)], [(.08, .16), (.08, .38), (.40, .54), (.40, .16)], [(.48, .16), (.48, .58), (.90, .78), (.90, .16)]):
+            R = [(X(u), y) for u, y in P]
+            kopburchak(b, R, .02, .055, A, .3, .035)
+            c = (sum(p[0] for p in R) / len(R), sum(p[1] for p in R) / len(R))
+            kopburchak(b, [(c[0] + (p[0] - c[0]) * .62, c[1] + (p[1] - c[1]) * .62) for p in R], .05, .068, (.98, .98, .96), .3, .02)
+    b.cyl(.022, .022, (.12, 1.15, .06), (.12, 1.15, .12), ZAR, GUL, 8)
+    b.cyl(.022, .022, (-.12, 1.15, .06), (-.12, 1.15, .12), ZAR, GUL, 8)
+    return b.done()
+
+
+def zamon():
+    """Zamonaviy darvoza: tik qovurg'ali tunuka, qora ramka, zarhal halqalar."""
+    b = Buyum()
+    A, Q = (.80, .80, .80), (.42, .42, .42)
+    ramka(b, -1.33, 1.33, .05, 2.5, .08, .08, Q, 0, .45)
+    for s in (-1, 1):
+        x0, x1 = (-1.24, -.015) if s < 0 else (.015, 1.24)
+        c = (x0 + x1) / 2
+        b.box(x1 - x0, 2.34, .015, c, .09, .02, A, .4)
+        ramka(b, x0, x1, .09, 2.43, .055, .055, Q, .02, .45)
+        n = 11
+        for i in range(n):
+            b.box(.036, 1.42, .022, x0 + .06 + (i + .5) * (x1 - x0 - .12) / n, .15, .03, A, .4)
+        b.box(x1 - x0 - .11, .05, .055, c, 1.58, .02, Q, .45, .006)
+        for i in range(3):
+            u = c + (i - 1) * .37
+            halqa(b, u, 1.98, .165, .013, .05, ZAR, GUL)
+            halqa(b, u, 1.98, .085, .010, .05, ZAR, GUL, 12)
+            for a in range(4):
+                b.cyl(.008, .008, (u + .085 * math.cos(a * 1.5708 + .785), 1.98 + .085 * math.sin(a * 1.5708 + .785), .05), (u + .165 * math.cos(a * 1.5708 + .785), 1.98 + .165 * math.sin(a * 1.5708 + .785), .05), ZAR, GUL, 5, False)
+        for i in range(2):
+            b.cyl(.010, .010, (c + (i - .5) * .37, 1.63, .05), (c + (i - .5) * .37, 2.38, .05), Q, .45, 6, False)
+    b.box(.05, .36, .04, .08, .95, .07, ZAR, GUL, .008)
+    return b.done()
+
+
 # ---------------------------------------------------------------- devor eskirishi
 def rasm(name):
     p = f"{RAW}/{name}_diff.jpg"
@@ -371,7 +505,7 @@ def eski():
 if __name__ == "__main__":
     eski()
     J, B = {}, bytearray()
-    for f in (kondi, likop, gaz, elektr, chiroq, panel, bak, antenna, mori, soyabon, tarnov, voronka):
+    for f in (kondi, likop, gaz, elektr, chiroq, panel, bak, antenna, mori, soyabon, tarnov, voronka, yogoch, temir, panelli, zamon):
         P, N, K, I = f()
         J[f.__name__] = [len(B), len(P), len(I)]
         for p in (np.c_[P * 1000, np.zeros(len(P))].round().astype("<i2"), np.c_[N * 127, np.zeros(len(N))].round().astype(np.int8), (np.clip(np.c_[np.sqrt(np.clip(K[:, :3], 0, 1)), K[:, 3]], 0, 1) * 255).round().astype(np.uint8), I.astype("<u2")):

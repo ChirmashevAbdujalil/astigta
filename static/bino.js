@@ -1,6 +1,7 @@
 // Binolar ko'rinishi: devor, deraza, balkon, darvoza, peshtaxta va tomlar. Bino — bitta quti: deraza chuqurligi, xona ichi va pardalar shader ichida
 // nur bo'ylab hisoblanadi. Balkon, karniz, konditsioner, gaz quvuri kabi bo'rtib turgan qismlar esa alohida qutichalar (qismlar, mayda).
 import * as T from 'three';
+import {darvoza} from './darvoza.js';
 import {U,NOISE} from './mat.js';
 export const HOUSE=0,FLATS=1,PUBLIC=2,FACTORY=3,SHOP=4,MOSQUE=5,CANOPY=6,BALCONY=7,COOLER=8,PLAIN=9,CORNICE=10;
 export const uNight={value:0};
@@ -56,7 +57,7 @@ float fh=(H-(k==0.?.35:k==1.?.7:.5)-(k==0.?.1:.5))/fl,base=k==0.?.35:k==1.?.7:.5
 vec2 q=vec2((cx-i-.5)*b,(fy0-j)*fh);bool in0=cx>0.&&cx<n&&j<fl;float r=h21(vec2(i+sf*3.1,j+sf*7.7)),rb=h21(vec2(i+sf,sf*2.3)),t10=mod(sd,10.),r2=h21(vec2(sd*.77,3.));if(k==1.&&fl>6.)t10=10.;
 // ---- devor ashyosi
 bool brick=false;float bump=1.;vec3 trim=vec3(.80,.78,.74);
-if(k==0.){if(t10<3.)c=t10<1.?vec3(.90,.81,.76):pal(r2,vec3(.91,.90,.86),vec3(.91,.83,.66),vec3(.83,.86,.76),vec3(.88,.75,.62));else if(t10<5.)c=r2<.5?vec3(.86,.78,.62):vec3(.84,.74,.58);else if(t10<6.){c=vec3(.66,.56,.44);bump=2.2;}else if(t10<8.){brick=true;c=r2<.6?vec3(.81,.73,.58):vec3(.78,.67,.52);}else if(t10<9.)c=r2<.5?vec3(.70,.79,.80):vec3(.76,.82,.72);else{c=vec3(.84,.79,.70);bump=.5;}}
+if(k==0.){if(t10<3.)c=t10<1.?vec3(.95,.94,.92):pal(r2,vec3(.95,.94,.91),vec3(.92,.79,.73),vec3(.82,.90,.85),vec3(.94,.87,.71));else if(t10<5.)c=pal(r2,vec3(.94,.92,.87),vec3(.88,.79,.63),vec3(.93,.82,.76),vec3(.96,.95,.93));else if(t10<6.){if(r2<.4){c=vec3(.66,.56,.44);bump=2.2;}else c=vec3(.93,.91,.87);}else if(t10<8.){brick=true;c=r2<.6?vec3(.81,.73,.58):vec3(.78,.67,.52);}else if(t10<9.)c=r2<.5?vec3(.70,.79,.80):vec3(.76,.82,.72);else{c=vec3(.84,.79,.70);bump=.5;}}
 else if(k==1.){if(t10<3.)c=t10<1.?vec3(.80,.77,.70):t10<2.?vec3(.84,.79,.68):vec3(.80,.73,.61);else if(t10<5.)c=t10<4.?vec3(.90,.84,.68):vec3(.86,.72,.58);else if(t10<8.){brick=true;c=vec3(.83,.80,.72);}else if(t10<10.){brick=true;c=t10<9.?vec3(.79,.68,.52):vec3(.82,.73,.56);}else{bump=.4;float v=step(2.,mod(i,4.));c=mix(vec3(.90,.87,.80),r2<.5?vec3(.62,.44,.32):vec3(.55,.56,.58),in0?v:0.);}}
 else if(k==3.){brick=t10<4.;c=brick?vec3(.77,.65,.49):pal(r2,vec3(.70,.69,.66),vec3(.76,.72,.64),vec3(.66,.70,.72),vec3(.80,.79,.76));if(t10>7.){c=vRc*.5+.42*vec3(.8,.84,.88);float w=x*21.;c*=.93+.07*cos(w)*fine;bmp.x+=sin(w)*.4*fine;bump=.2;}}
 else if(k==4.){bump=.3;c=pal(r2,vec3(.90,.87,.80),vec3(.87,.81,.68),vec3(.86,.74,.58),vec3(.74,.62,.49));}
@@ -69,9 +70,11 @@ if(k==2.&&t10<6.&&in0){float pl=1.-smoothstep(.16,.16+gW.x,b*.5-abs(q.x));c=mix(
 // oq ustunlar va karniz ostidagi tishchalar: markaziy ko'chalardagi uylarga xos
 if(k==4.&&!brick&&fl>1.5&&t10<7.&&j>0.&&in0)c=mix(c,vec3(.94,.92,.87),1.-smoothstep(.17,.17+gW.x,b*.5-abs(q.x)));
 if(k==2.||k==4.&&fl>1.5){float z=rc(vec2(fract(x/.42)*.42,y),vec2(.21,H-.56),vec2(.11,.11));c=mix(c,vec3(.94,.92,.87),z*mid);c*=1.-.3*rc(vec2(fract(x/.42)*.42,y),vec2(.24,H-.70),vec2(.11,.05))*mid;c=mix(c,vec3(.92,.90,.85),rc(vec2(x,y),vec2(L*.5,H-.82),vec2(L,.05))*mid);}
-c*=mix(.84,1.1,big)*mix(vec3(.90,.88,.85),vec3(1.05),run);
+// mahalla uylarida devor tagidagi bo'yalgan keng belbog'
+if(k==0.&&!brick&&t10<5.){float bh=.55+.5*h21(vec2(sd,21.)),e=smoothstep(bh+gW.y,bh-gW.y,y);vec3 b2=pal(h21(vec2(sd,23.)),vec3(.74,.53,.45),vec3(.64,.64,.62),vec3(.50,.64,.60),vec3(.70,.49,.41));c=mix(c,b2,e);c*=1.-.35*(1.-smoothstep(.0,.03,abs(y-bh)))*fine;}
+c*=k==0.&&!brick&&t10<5.?mix(.92,1.06,big)*mix(vec3(.95,.94,.92),vec3(1.04),run):mix(.84,1.1,big)*mix(vec3(.90,.88,.85),vec3(1.05),run);
 // eskirish: ko'chgan bo'yoq, yoriqlar, oqqan dog'lar (surat: eski.webp)
-float qar=h21(vec2(sd*1.7,k+4.)),es=(k==4.||k==5.||(k==1.&&t10>9.))?.10+.2*qar:.18+.82*qar*qar;if(k!=6.&&uQ>.5){vec2 eu=vec2(x,y)/3.3+vec2(s0*7.,s0*3.);vec3 e0=texture2D(uE,eu).rgb;float jo=vn(vec2(x,y)*.42+s0*40.)*.7+vn(vec2(x,y)*1.3+s0*9.)*.3+(1.-smoothstep(.2,1.7,y))*.26+smoothstep(H-1.3,H-.2,y)*.10,ko=smoothstep(.86-.46*es,.93-.44*es,jo);
+float qar=h21(vec2(sd*1.7,k+4.)),es=(k==4.||k==5.||(k==1.&&t10>9.))?.10+.2*qar:k==0.&&t10<5.?.08+.62*qar*qar*qar:.18+.82*qar*qar;if(k!=6.&&uQ>.5){vec2 eu=vec2(x,y)/3.3+vec2(s0*7.,s0*3.);vec3 e0=texture2D(uE,eu).rgb;float jo=vn(vec2(x,y)*.42+s0*40.)*.7+vn(vec2(x,y)*1.3+s0*9.)*.3+(1.-smoothstep(.2,1.7,y))*.26+smoothstep(H-1.3,H-.2,y)*.10,ko=smoothstep(.86-.46*es,.93-.44*es,jo);
 if(!brick){float e1=texture2D(uE,eu+vec2(.004,0.)).r,e2=texture2D(uE,eu+vec2(0.,.004)).r,pe=(1.-e0.r)*max(ko,.25*es*step(.5,qar));vec3 oc=(k==0.&&t10>4.?vec3(.62,.50,.37):k==3.||k==1.?vec3(.60,.58,.54):vec3(.70,.64,.54))*(.55+.8*e0.g);c=mix(c,oc,pe*.92);bmp+=vec2(e0.r-e1,e0.r-e2)*ko*1.5;}
 else c=mix(c,vec3(.88,.86,.81),ko*(1.-smoothstep(.4,1.6,y))*.42*pt.b);
 c*=1.-(.10+.34*es)*(brick?.45:.85)*smoothstep(.40,1.,texture2D(uE,vec2(x/2.6+s0*5.,y/11.+s0)).b)*(.35+.65*max(smoothstep(H-2.6,H-.3,y),1.-smoothstep(.0,1.3,y)));}
@@ -132,7 +135,7 @@ const PI=Math.PI,rnd=(...a)=>{let h=2166136261;for(const v of a)h=Math.imul(h^(v
 export const vivid=r=>{const a=(r&31)/31,b=(r>>5&31)/31,c=(r>>10&15)/15;return Math.max(a,b,c)-Math.min(a,b,c)>.17};
 export const pitched=(B,i)=>B.k[i]>0&&B.k[i]<5&&B.d[i]<14&&B.d[i]>2&&vivid(B.r[i]);
 function face(B,i,s){const C=B.c[i],E=B.e[i],q=s%2?-1:1,a=s<2,tx=(a?C:E)*q,tz=(a?E:-C)*q,nx=(a?-E:C)*q,nz=(a?C:E)*q,L=2*(a?B.w[i]:B.d[i]),o=a?B.d[i]:B.w[i];
-return{L,ob:(put,n,x,y,out=0,s=1)=>put.b.push([n,B.x[i]+tx*(x-L/2)+nx*(o+out),y,B.z[i]+tz*(x-L/2)+nz*(o+out),Math.atan2(-tz,tx),s]),at:(x,out)=>[B.x[i]+tx*(x-L/2)+nx*(o+out),B.z[i]+tz*(x-L/2)+nz*(o+out)],
+return{L,dar:(put,s,x,w,h)=>put.b.push(darvoza(s,B.x[i]+tx*(x-L/2)+nx*(o+.01),0,B.z[i]+tz*(x-L/2)+nz*(o+.01),Math.atan2(-tz,tx),w,h)),ob:(put,n,x,y,out=0,s=1)=>put.b.push([n,B.x[i]+tx*(x-L/2)+nx*(o+out),y,B.z[i]+tz*(x-L/2)+nz*(o+out),Math.atan2(-tz,tx),s]),at:(x,out)=>[B.x[i]+tx*(x-L/2)+nx*(o+out),B.z[i]+tz*(x-L/2)+nz*(o+out)],
 box(put,x,y,out,w,h,d,k,c,f=1,sd=0){const X=B.x[i]+tx*(x-L/2)+nx*(o+out+d/2),Z=B.z[i]+tz*(x-L/2)+nz*(o+out+d/2);a?put(X,y,Z,C,E,w,h,d,k,sd,f,c):put(X,y,Z,C,E,d,h,w,k,sd,f,c)}}}
 const doorSide=(B,i)=>{const s=B.r[i]>>14;return s>1?0:s};
 // doim ko'rinadigan yirik qismlar
@@ -146,7 +149,7 @@ export function details(B,i,put,far){const k=B.k[i],s=B.s[i],H=B.h[i],W=B.w[i]*2
 if(H>2.3&&k<5)for(let e=0;e<4;e++){const G=face(B,i,e);if(G.L>2.4&&far(...G.at(G.L/2,.8))>4.1&&far(...G.at(1,.8))>4.1&&far(...G.at(G.L-1,.8))>4.1)G.box(put,G.L/2,-.05,0,G.L+(e<2?1.5:0),.105,.75,PLAIN,CON)}
 const tom=(n,u,v,y,ry,s)=>put.b.push([n,B.x[i]+B.c[i]*u-B.e[i]*v,y,B.z[i]+B.e[i]*u+B.c[i]*v,ry??Math.atan2(-B.e[i],B.c[i]),s]),jan=()=>{let a=Math.atan2(-B.e[i],B.c[i]);while(a>PI/4)a-=PI/2;while(a<-PI/4)a+=PI/2;return a};
 if(k>0&&k<5&&!pitched(B,i)&&B.d[i]>4&&B.w[i]>5){if(k==1){for(let a=0;a<B.w[i]/5;a++)if(R(71,a)<.5)tom('likop',(R(72,a)-.5)*W*.9,(B.d[i]-.5)*(R(73,a)<.5?1:-1),H+.1,jan(),1.15)}else{if(R(70)<.45){const n=1+(B.w[i]-3)/4|0;for(let a=0;a<Math.min(n,4);a++)tom('panel',(a-(Math.min(n,4)-1)/2)*3.7,0,H+.2,jan())}if(R(74)<.3)tom('bak',B.w[i]*.72,-B.d[i]*.5,H+.2)}}
-if(k==HOUSE&&H>2.4){const[n,b]=bays(0,L),g=s%n,x=(g+.5)*b+.25;if(b>2.7){const c=GATE[s%4],h=Math.min(2.6,.35+fh-.2);for(const d of[-1.5,1.5])P(x+d,0,0,.34,h+.12,.2,c);P(x,h+.1,0,3.5,.24,.3,c);if(s%3)P(x,h+.34,0,3.9,.09,.62,hex([0x7d2a20,0x2f5a3c,0x35506e,0x8b8f92][s>>3&3]))}
+if(k==HOUSE&&H>2.4){const[n,b]=bays(0,L),g=s%n,x=(g+.5)*b+.25;if(b>2.7){const c=GATE[s%4],h=Math.min(2.6,.35+fh-.2);F.dar(put,s,x,2.68,h);for(const d of[-1.5,1.5])P(x+d,0,0,.34,h+.12,.2,c);P(x,h+.1,0,3.5,.24,.3,c);if(s%3)P(x,h+.34,0,3.9,.09,.62,hex([0x7d2a20,0x2f5a3c,0x35506e,0x8b8f92][s>>3&3]))}
 if(s%5<3){const y=H-.42;P(L/2,y,.05,L-.3,.055,.055,YEL);P(.22,0,.05,.055,y,.055,YEL)}for(const e of[.09,L-.09]){P(e,.5,.03,.09,H-.75,.09,GRY);Q('tarnov',e,0);Q('voronka',e,H-.28)}
 const ax=x>L/2?.75:L-.75;if(R(1)<.42&&Math.abs(ax-x)>2.2)Q('kondi',ax,Math.min(2.15,H-1));
 const tb=.5+B.d[i]*(.4+(s&3)*.06),ty=u=>H-.12+tb*Math.min(1,(B.w[i]-Math.abs(u))/Math.max(1,B.d[i]));if(R(2)<.45)tom('mori',B.w[i]*.3,0,ty(B.w[i]*.3)-.45);if(R(3)<.3)tom('antenna',-B.w[i]*.35,0,ty(B.w[i]*.35),R(4)*6);
