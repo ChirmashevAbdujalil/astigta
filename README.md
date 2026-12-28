@@ -80,6 +80,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `tools/devor.py` | G‘isht teksturasini yasaydi |
 | `tools/sirt.py` | Asfalt, bruschatka, suvoq, yer va barg teksturalarini haqiqiy suratlardan yasaydi (`static/sirt/`) |
 | `tools/daraxt.py` | Daraxt, buta va gullarni Blender ichida haqiqiy barg suratlaridan yasaydi (`static/daraxt/`) |
+| `tools/buyum.py` | Binolardagi konditsioner, antenna, hisoblagich, quyosh paneli kabi buyumlarni Blenderda yasaydi (`static/buyum/`), devor eskirishi teksturasini tayyorlaydi (`static/sirt/eski.webp`) |
 | `tools/city.py` | `static/city/` fayllarini OpenStreetMap ma’lumotidan va Sentinel-2 suratidan yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `static/world.js`, `campus.js`, `rooms.js`, `map.js` | Eski kampus, yangi kampus, xonalar, xarita |
 | `data/` | Baza (SQLite bo‘lsa), maxfiy kalit, xatolar jurnali. GitHub’ga yuklanmaydi |
