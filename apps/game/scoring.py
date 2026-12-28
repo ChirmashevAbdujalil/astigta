@@ -41,6 +41,18 @@ JOBS = {
     "Yo‘l ustasi", "Nasos stansiyasi operatori", "Bojxonachi", "Kanal qutqaruvchisi", "Shaharlararo kirakash",
     "Ovqat kuryeri", "Avtomoyka", "Sanatoriy hamshirasi", "Bog‘cha tarbiyachisi", "Notarius", "Bank maslahatchisi",
     "Arxeolog", "Stomatolog", "Tikuvchilik dizayneri", "Kurash polvoni",
+    # bino ichidagi iltimoslar (static/uyish.js)
+    "Oilaga osh damlash", "Uyni saranjomlash", "Qo‘shniga issiq non", "Yo‘qolgan kalit", "Uy vazifasiga yordam",
+    "Tomchilayotgan jo‘mrak", "Uchib qolgan chiroq", "Televizor sozlash", "Dasturxon tuzash",
+    "Buviga telefon o‘rgatish", "Bemorga dori", "Muzlatgich tekshiruvi", "Kir yuvish kuni", "Uyni qishga tayyorlash",
+    "Uyga bozorlik", "Uydagi tug‘ilgan kun", "Xona ta’miri", "Kommunal hisob", "Zilzila mashqi",
+    "Qo‘shnilarni yarashtirish", "Uy oldini obod qilish", "Mebel yig‘ish", "Podyezd oqsoqoli", "Buvining patiri",
+    "Buvining sandig‘i", "Do‘konda yuk qabuli", "Dorixona tartibi", "Sartarosh shogirdi", "Choyxonada askiya",
+    "Do‘kon ro‘yxati", "Vitrina bezash", "Texnika sinovi", "Tongi non navbati", "Kitob tavsiya qilish",
+    "Mebel saloni maslahatchisi", "Zargarlik nazorati", "Gilam naqshi", "Go‘sht do‘koni ko‘rigi",
+    "Gullarni qutqarish", "Idora yordamchisi", "Bankda navbatchi yordamchi", "Shifoxonada ko‘ngilli",
+    "Bir kunlik o‘qituvchi", "Kutubxona fondi", "Vokzal ko‘ngillisi", "Sexda bir smena", "Maktab formasi buyurtmasi",
+    "Masjid hashari", "Zalda bolalar mashg‘uloti",
 }
 # static/hokim.js: faqat hokim etib tayinlangan o'yinchiga ochko beradi
 HOKIM = {

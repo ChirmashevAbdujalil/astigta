@@ -66,7 +66,8 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `passenger_wsgi.py`, `run.py`, `deploy/` | cPanel, VDS va nginx uchun ishga tushirish fayllari |
 | `static/ishlar.js` | Oddiy aholi uchun ishlar: mahalla, shahar xizmati, haydovchi, hunar, qishloq, ziyoli, sport, hokimiyat (45 ta) va umumiy yordamchilar. Yangi ish qo‘shsang, nomini `apps/game/scoring.py` dagi `JOBS` ga ham yoz |
 | `static/kasblar.js` | Viloyat kasblari bo‘yicha yana 53 ta ish: Asakada avtozavod, Shahrixonda pichoqchilik, Baliqchida issiqxona, Xonobodda GES va hokazo. Ko‘pi bino ichida bajariladi |
-| `static/ichki.js` | Binolarning ichi: eshik oldida turib kirsa bo‘ladi, 26 xil xona (uy, kvartira, do‘kon, bank, shifoxona, sex…). Xona kirganda yasaladi, chiqqanda o‘chiriladi |
+| `static/uyish.js` | Bino ichidagi 49 ta iltimos: istalgan uy, kvartira, do‘kon yoki idoraga kirsang, egasi ish topshiradi. Nomlari `JOBS` da ham turadi |
+| `static/ichki.js` | Binolarning ichi: har bir binoga kirsa bo‘ladi (eshigi to‘silgan bo‘lsa, ko‘chadan yetib boriladigan yon kirish topiladi va «KIRISH» taxtachasi qo‘yiladi), 26 xil xona (uy, kvartira, do‘kon, bank, shifoxona, sex…). Xona kirganda yasaladi, chiqqanda o‘chiriladi |
 | `static/hayot.js` | Ko‘cha hayoti: gaplashib turganlar, bekatda kutayotganlar, bozor rastalari, koptok o‘ynayotgan bolalar |
 | `static/mashina.js` | Mashinalar: Damas, Conecto avtobusi, Matiz, Nexia, Cobalt, Gentra, Camaro, Isuzu furgoni. Yangi model uchun `MODEL` ga o‘lchamlari va chizmasini qo‘sh |
 | `static/hokim.js` | Hokimlar ro‘yxati va faqat hokimlarga ochiladigan 11 ta missiya (nomlari `scoring.py` dagi `HOKIM` da ham bo‘lsin). Hokim admin panelda tayinlanadi, o‘yindagilar darrov ko‘radi |

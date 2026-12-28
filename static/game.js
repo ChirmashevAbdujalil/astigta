@@ -4,7 +4,7 @@ import * as T from 'three';
 import {base,W,lights,scene,solids,nightOnly,nightHooks,tree,box,cyl,add,bake,glass,sign,dots,glow,rnd} from './world.js';
 import {N,ST} from './campus.js';
 import {makeStory} from './day.js';
-import {makeJobs,GURUH} from './ishlar.js';
+import {makeJobs,GURUH,UYI} from './ishlar.js';
 import {Z0} from './rooms.js';
 import {city,loadCity,traffic,PLACES} from './city.js';import {gps,oyinga} from './izla.js';
 import {makeMap,drawPins} from './map.js';
@@ -117,12 +117,12 @@ const amb=()=>{const i=!!RM;GX.inside(i);city.group.visible=!i;TR.list.forEach(c
 let JB=null,IC=null,ESH=null;const SA={clean:()=>JB?.clean(),man,beep:(...f)=>beep(...f.filter(x=>x>30)),toast:say,get money(){return money},set money(v){money=v},get mins(){return mins},set mins(v){mins=v},time:()=>t,pos:()=>pos(),night:n=>{if(n!==night){setNight(n);amb()}},indoor(r){HY.yangi();if(!r||r.tur==null)IC.yop();RM=r;amb();cars.forEach(c=>c.g.visible=!r);npc.forEach(m=>m.g.visible=!r&&!m.off);side=null},girl:()=>!!me.o.f,redress(m,o){redress(m,{...m.o,...o})},
 put(x,z,y){me.x=x;me.z=z;me.y=me.kp=me.ki=0;me.yaw=y;yaw=RM?PI:y;mePose=null;pose(me,0,0);me.g.rotation.x=0},pose(p){mePose=p;me.g.rotation.x=0;if(!p)pose(me,0,0)},
 bus(a,b,d,f,r){auto={a,b,d,f,r};Object.assign(bus,{k:'bus',x:a,z:d>0?65.6:58.5,yaw:d*PI/2,v:0});bus.g.visible=true;inCar=bus;me.g.visible=false;yaw=bus.yaw-.5*d;look=0},unbus(){if(auto){auto=null;inCar=null;bus.g.visible=false;me.g.visible=true}},riding:()=>!!auto,done:()=>quit(),kick(){goals=0;kickoff()},ball:()=>[ball.x,ball.z],goals:()=>goals,fire(){boom=9;bx=430;bz=-105}},S=makeStory(SA);
-const HY=makeHayot({man});IC=makeIchki({S,man,drop:dropMan,toast:say,pos:()=>pos(),put:(...a)=>SA.put(...a),pose:p=>SA.pose(p),get money(){return money},tola(n){money-=n;hud();beep(420,320)},savol:k=>S.Q[k],kiyim(){IC.chiq();setTimeout(()=>RM||SH.open(),700)},
+const HY=makeHayot({man});IC=makeIchki({S,ishlar:()=>UYI,ish:(id,e)=>JB.start(id,false,e),man,drop:dropMan,toast:say,pos:()=>pos(),put:(...a)=>SA.put(...a),pose:p=>SA.pose(p),get money(){return money},tola(n){money-=n;hud();beep(420,320)},savol:k=>S.Q[k],kiyim(){IC.chiq();setTimeout(()=>RM||SH.open(),700)},
 sochlar:()=>ITEMS.hair[1].filter(i=>i[4]==(me.o.f?'f':'m')),soch(id){PR.wear.hair=id;apply(PR.wear);NET.saveProfile({...PR})}});
 // do'stlar bilan o'yin
 const clock=m=>{mins=m;const n=m>1085||m<370;if(n!==night){setNight(n);if(RM)amb()}};
 JB=makeJobs({S,me,man,drop:dropMan,pose,lod,beep,push,toast:say,clock,pos:()=>pos(),car:()=>inCar===bus?null:inCar,home:()=>[damas.x,damas.z],
-kir:e=>IC.tayyor(e),vehicle(o,q){if(o===null)skin(PR.wear);else if(o)skin(null,o);if(q){if(inCar){inCar.v=0;if(inCar!==damas){me.x=q[0]+2;me.z=q[1]+2;inCar=null;me.g.visible=true}}const r=city.road(...q,r=>r.k>1&&r.k<9,3);Object.assign(damas,{x:q[0],z:q[1],v:0,yaw:r?Math.atan2(r.dx,r.dz):PI/2});for(let i=0;i<8&&push(damas,1.3);i++);if(!inCar&&Math.hypot(damas.x-me.x,damas.z-me.z)<2){me.x+=2.5;push(me,.35)}say('Mashinang yo‘l chetida')}},
+kir:e=>IC.tayyor(e),top:(...a)=>IC.top(...a),qildi:e=>IC.qildi(e),vehicle(o,q){if(o===null)skin(PR.wear);else if(o)skin(null,o);if(q){if(inCar){inCar.v=0;if(inCar!==damas){me.x=q[0]+2;me.z=q[1]+2;inCar=null;me.g.visible=true}}const r=city.road(...q,r=>r.k>1&&r.k<9,3);Object.assign(damas,{x:q[0],z:q[1],v:0,yaw:r?Math.atan2(r.dx,r.dz):PI/2});for(let i=0;i<8&&push(damas,1.3);i++);if(!inCar&&Math.hypot(damas.x-me.x,damas.z-me.z)<2){me.x+=2.5;push(me,.35)}say('Mashinang yo‘l chetida')}},
 place(q){place({sp:q});JB.X.mashina();$('msg').style.opacity=0},enter(){CO.leave();CO.unseat();clean();play();S.stop();start(FREE)},
 pay(n){pay(n);PR.money=money},log(j){NET.log('mission',{name:j.n,money});done('j_'+j.id)},fire(){const p=pos();boom=5;bx=p.x;bz=p.z-28},flash(){flash=1},list:t=>jobs(t),done(list){S.stop();start(FREE);if(list)jobs()}});
 let FREE_OK;const CO=makeCoop({qavat:m=>qavat(m,0),scene,cars,man,pose,beep,say,pos:()=>pos(),car:()=>inCar===bus?null:inCar,speed:()=>myV,exit(c){me.x=c.x-Math.cos(c.yaw)*1.9;me.z=c.z+Math.sin(c.yaw)*1.9;push(me,.35);me.g.visible=true},eject(){inCar.v=0;inCar=null},
