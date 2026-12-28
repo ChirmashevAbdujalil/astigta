@@ -72,6 +72,9 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/ishxona.js` | Ishxonalardagi 46 ta smena. Lavozimlar: Shogird, 3 smenadan keyin Usta, 8 smenadan keyin Brigadir. Nomlari `JOBS` da ham turadi |
 | `static/ypx.js` | YPX: 7 ta smena (patrul, radar, quvish, yo‘l hodisasi, kuzatib borish, maktab oldi, qidiruv), jonli mashinalar va unvonlar: Serjant, 3 smenadan Katta serjant, 6 — Leytenant, 10 — Katta leytenant, 15 — Kapitan. Nomlari `JOBS` da ham turadi |
 | `static/sirena.js` | Xizmat mashinalarining sirenasi va mayoqchasi (G tugmasi): atrofdagi mashinalar chetga oladi |
+| `static/shoxobcha.js` | 44 ta yoqilg‘i shaxobchasi (metan, propan, benzin; benzinda elektromobil quvvatlagichi ham): joylari, binosi, navbat yo‘lagi |
+| `static/navbat.js` | Shaxobchadagi jonli navbat: mashinalar keladi, kutadi, quydiradi, ketadi; haydovchilardan navbat so‘rash va tortishuv. Mashina baki ham shu yerda (`makeBak`): faqat erkin sayrda sarflanadi, yoqilg‘i turi kuchga ta’sir qiladi |
+| `static/quyish.js` | «Yoqilg‘i va navbat» bo‘limidagi 10 ta missiya. Nomlari `JOBS` da ham turadi |
 | `static/ichki.js` | Binolarning ichi: har bir binoga kirsa bo‘ladi (eshigi to‘silgan bo‘lsa, ko‘chadan yetib boriladigan yon kirish topiladi va «KIRISH» taxtachasi qo‘yiladi), 26 xil xona (uy, kvartira, do‘kon, bank, shifoxona, sex…). Xona kirganda yasaladi, chiqqanda o‘chiriladi |
 | `static/hayot.js` | Ko‘cha hayoti: gaplashib turganlar, bekatda kutayotganlar, bozor rastalari, koptok o‘ynayotgan bolalar |
 | `static/mashina.js` | Mashinalar: Damas, Conecto avtobusi, Matiz, Nexia, Cobalt, Gentra, Camaro, Isuzu furgoni. Yangi model uchun `MODEL` ga o‘lchamlari va chizmasini qo‘sh |

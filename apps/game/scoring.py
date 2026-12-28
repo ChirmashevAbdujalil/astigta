@@ -55,6 +55,9 @@ JOBS = {
     "Masjid hashari", "Zalda bolalar mashg‘uloti",
     # yo‘l patrul xizmati (static/ypx.js)
     "YPX patruli", "Tezlik nazorati", "Quvish", "Yo‘l hodisasi", "Kuzatib borish", "Maktab oldi", "Qidiruvdagi mashina",
+    # yoqilg‘i shaxobchalari va navbat (static/quyish.js)
+    "Metan navbati", "Navbat oqsoqoli", "Metan operatori", "Benzin quyuvchi", "Propan gaz ustasi", "«Metan keldi!»",
+    "Yo‘lda qolgan mashina", "Tez yordamga yo‘l bering", "Kuyov mashinasi navbatda", "Bosim tushib ketdi",
     # ishxonalar (static/ishxona.js)
     "Birinchi reys haydovchisi", "Avtobus chilangari", "Reanimobil haydovchisi", "Qon va dori yetkazuvchi",
     "Yong‘in-qutqaruvchi", "Suv bosgan ko‘cha qutqaruvi", "Tungi axlat marshruti", "Ko‘chalarga suv sepish",
@@ -244,5 +247,9 @@ def clean_profile(d: dict):
         ish = {k: number(v, 0, 9999) for k, v in list(ish.items())[:60]
                if ident.fullmatch(k) and type(v) in (int, float)}
         profile["ish"] = ish
+    bak = d.get("bak")  # mashina baki: {"k": yoqilg'i turi, "v": foiz}
+    if (isinstance(bak, dict) and bak.get("k") in ("metan", "gaz", "b92", "b95", "tok")
+            and type(bak.get("v")) in (int, float) and 0 <= bak["v"] <= 100):
+        profile["bak"] = {"k": bak["k"], "v": round(bak["v"], 1)}
     got = number(d.get("got"), 0, 10 ** 15)  # admin bergan puldan olgani, izohi Player.grant da
     return {**profile, "got": got} if got else profile

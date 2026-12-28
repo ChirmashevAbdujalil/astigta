@@ -524,8 +524,8 @@ def scores():
     game = (ROOT / "static/game.js").read_text(encoding="utf-8")
     ok("missiya nomlari o'yin va serverda bir xil", all(f"g:'{name}'" in game for name in SOLO) and len(SOLO) == 13)
     JOBS = ast.literal_eval(re.search(r"JOBS = (\{.*?\})", source, re.S)[1])
-    jobs = re.findall(r"^\{id:'\w+',[gw]:'\w+',n:'([^']+)'", "\n".join(
-        (ROOT / f"static/{name}.js").read_text(encoding="utf-8") for name in ("ishlar", "kasblar", "uyish", "ishxona", "ypx")), re.M)
+    jobs = re.findall(r"^\{id:'\w+',(?:[gw]|sh):'\w+',n:'([^']+)'", "\n".join(
+        (ROOT / f"static/{name}.js").read_text(encoding="utf-8") for name in ("ishlar", "kasblar", "uyish", "ishxona", "ypx", "quyish")), re.M)
     ok("kasb nomlari o'yin va serverda bir xil", set(jobs) == JOBS and len(jobs) == len(JOBS) >= 40)
     HOKIM = ast.literal_eval(re.search(r"HOKIM = (\{.*?\})", source, re.S)[1])
     jobs = re.findall(r"^\{id:'\w+',g:'\w+',n:'([^']+)'", (ROOT / "static/hokim.js").read_text(encoding="utf-8"), re.M)
@@ -569,9 +569,9 @@ def scores():
     ok("uy o'chiriladi", call("/api/home/drop", {}, c)[0] == 200 and call("/api/home", cookie=c)[1]["mine"] is None and call("/api/home", cookie=d)[1]["friends"] == [])
     ok("reyting faqat kirganlarga", call("/api/rating")[0] == 401 and call("/api/awards")[0] == 401)
     sync(c, ("profile", {"money": 5000, "own": ["atlas", "<b>", 5], "wear": {"shirt": "atlas", "hat": ["x"], "A B": "x"},
-                         "done": ["j_novvoy", "j_novvoy", "<b>", 7]}))
+                         "done": ["j_novvoy", "j_novvoy", "<b>", 7], "bak": {"k": "metan", "v": 41.26, "x": 1}}))
     ok("profil tozalanadi", call("/api/me", cookie=c)[1]["profile"] == {"money": 5000, "own": ["atlas"], "wear": {"shirt": "atlas"},
-                                                                               "done": ["j_novvoy"]})
+                                                                               "done": ["j_novvoy"], "bak": {"k": "metan", "v": 41.3}})
     for bad in ({}, {"money": "5", "own": [], "wear": {}}, {"money": True, "own": [], "wear": {}}, {"money": 1, "own": {}, "wear": []}):
         sync(c, ("profile", bad))
     ok("buzuq profil saqlanmaydi", call("/api/me", cookie=c)[1]["profile"]["money"] == 5000)
