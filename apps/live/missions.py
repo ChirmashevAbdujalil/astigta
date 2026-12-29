@@ -125,4 +125,11 @@ MISSIONS = {
         "cars": [[11, *n(20, 30.8), 1.5708], [0, *n(-21, 30.8), 1.5708], [8, *n(-28, 30.8), 1.5708], [12, *n(-35, 30.8), 1.5708]],
         "steps": [{"k": "quvla", "t": ""}],
     },
+    "qochoq": {
+        "name": "YPX va qochoq", "info": "Bittangiz qochasiz, qolganlar YPX ekipaji. Uch daqiqa ichida ushlanglar",
+        "time": 180, "pay": 130000, "consolation": 45000, "start": (-262, 58), "ypx": True,
+        # YPX bo'limi oldidagi ko'cha: qochoq oldinda, uchta patrul orqada (game.js dagi 7, 15, 16-mashinalar)
+        "cars": [[11, -306, 58.1, -1.56], [7, -262, 57.7, -1.56], [15, -254, 57.6, -1.56], [16, -246, 57.5, -1.56]],
+        "steps": [{"k": "quvla", "t": ""}],
+    },
 }

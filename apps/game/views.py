@@ -58,6 +58,11 @@ def awards(request):
     return scoring.awards(request.user.id)
 
 
+@api("GET", role="any")
+def records(request):
+    return scoring.records()
+
+
 # --- "Mening uyim". Tashqi ko'rinish: har bir belgi uchun nechta tur bor (static/uy.js bilan bir xil)
 LOOK = {"wall": 7, "gate": 4, "tint": 4, "roof": 8, "floors": 3}
 

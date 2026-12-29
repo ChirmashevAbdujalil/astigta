@@ -12,8 +12,8 @@ const TUR=['damas','cobalt','matiz','onix','bus','tracker','nexia','gentra','son
 const eng=c=>{let b=0,d=1e9;RANG.forEach((q,i)=>{const e=Math.hypot((q>>16)-(c>>16),(q>>8&255)-(c>>8&255),(q&255)-(c&255));if(e<d){d=e;b=i}});return b};
 export const kod=c=>100+Math.max(0,TUR.indexOf(c.k))*8+eng(c.c),koddan=n=>({k:TUR[n-100>>3]??'cobalt',c:RANG[n-100&7]});
 const HAYDOVCHI=['Hoy! Mashinam!','To‘xta! Kredit hali yopilmagan-ku!','Voy-dod, mashinamni olib ketdi!','Uka, hazillashma, bolani bog‘chadan olishim kerak!','YPXga qo‘ng‘iroq qilaman hozir!','Ehtiyot bo‘l, tormozi yaxshi ushlamaydi!'];
-export function makeQuvgin({body,scrap,tun,man,drop,pose,lod,push,say,beep,S,me,cars,TR,NV,car,minish,tushish,damas,sayr,level,pul,tola,esda,tezlik,uzoq,joyla,ovoz,yol,som,el}){
-const N0=cars.length,list=[],odam=[];let yul=0,iz=0,vaqt=0,eng5=0,ush=0,band=false,oxir=null,kut=0,xabar=null,to=0,rt=0,sov=0,ur=0,avval=null,ket=0,ogoh=0,sir=null,yoldan=0;/* yoldan — ekipaj hali yetib kelmagan soniyalar */
+export function makeQuvgin({body,scrap,tun,man,drop,pose,lod,push,say,beep,S,me,cars,TR,NV,car,minish,tushish,damas,sayr,level,pul,tola,esda,tezlik,uzoq,joyla,ovoz,yol,som,el,vq,usta}){
+const N0=cars.length,list=[],odam=[];let yul=0,iz=0,vaqt=0,eng5=0,ush=0,band=false,oxir=null,kut=0,xabar=null,to=0,rt=0,sov=0,ur=0,avval=null,ket=0,ogoh=0,ton=8,sir=null,yoldan=0;/* yoldan — ekipaj hali yetib kelmagan soniyalar */
 const kerak=()=>8+yul*4,kordi=()=>yul>0&&iz<.6;
 // ---- olsa bo'ladigan mashinalar: qatnovda, kampus ko'chasida, hovlida turgan, shaxobcha navbatidagi
 const near=()=>{if(car()||!sayr()||S.dlg||me.kp)return null;let b=null,d=4.4;const q=(t,c,k)=>{if(Math.abs(c.x-me.x)>12||Math.abs(c.z-me.z)>12)return;const e=uzoq({...c,k,skin:null},me)-(t=='yur'&&Math.abs(c.v)>1?1:0);if(e<d){d=e;b={t,c,k,x:c.x,z:c.z,g:c.g,olish:1}}};
@@ -28,10 +28,10 @@ let q;const guvoh=TR.list.some(a=>a.ypx&&a!==c&&a.g.visible&&D(a,me)<60);
 if(o.t=='yur'){TR.ol(c);q=oz(c,c.k,c.c)}else if(o.t=='lane'){q=c;c.lane0=c.lane;c.lane=undefined;c.max0=c.max;c.max=tezlik(c.k)}else if(o.t=='navbat'){q=oz(c,c.k,c.c);NV.ol(c)}
 else{c.g.visible=false;c.dev.x=1e9;const[g,h]=body(c.k,c.c);tun(g);q=oz({g,h,x:c.x,z:c.z,yaw:c.yaw},c.k,c.c)}
 if(o.t!='hovli'){chiqdi(q,q.k=='matiz'||q.k=='spark');say(`— ${pick(HAYDOVCHI)}`)}
-almashdi(q);minish(q);beep(180,240);esda('qm',(esda('qm')||0)+1);
+almashdi(q);minish(q);beep(180,240);esda('qm',(esda('qm')||0)+1);const ob=vq().ob();if(o.t!='hovli')vq().oz(-7);
 if(c.ypx)yulduz(2,'Patrul mashinasini olib qochding! ★★');else if(guvoh)yulduz(1,'Patrulning ko‘z oldida-ya! YPX quvyapti ★');
-else if(o.t=='hovli'){if(R()<.5){xabar={t:3,n:1,s:'Signalizatsiya YPXga xabar berdi ★'};say('Signalizatsiya ishlab ketdi!');beep(1100,0.01,1100,0.01,1100,0.01,1100)}else say('Jimgina olib chiqding. Hech kim sezmadi')}
-else xabar={t:yul?1.5:4.5,n:1,s:yul?null:'Haydovchi YPXga xabar berdi ★'}}
+else if(o.t=='hovli'){if(R()<(ob>=125?.3:.5)){vq().oz(-3);xabar={t:3,n:1,s:'Signalizatsiya YPXga xabar berdi ★'};say('Signalizatsiya ishlab ketdi!');beep(1100,0.01,1100,0.01,1100,0.01,1100)}else say('Jimgina olib chiqding. Hech kim sezmadi')}
+else xabar={t:yul?1.5:4.5*(ob>=125?1.8:ob<60?.5:1),n:ob<40?2:1,s:yul?null:'Haydovchi YPXga xabar berdi ★'}}
 // ko'rinmay turib boshqa mashinaga o'tilsa, izlash ikki baravar tezlashadi
 const almashdi=q=>{if(yul&&avval&&avval!==q&&!kordi()){iz+=kerak()*.5;say('Mashinani almashtirding: YPX chalg‘idi')}avval=q};
 // ---- ekipaj
@@ -57,19 +57,19 @@ const piyoda=(u,p,dt)=>{if(!u.od){const f=[Math.sin(u.yaw),Math.cos(u.yaw)];u.od
 const ovozi=d=>{const v=d<150&&yul?.03*(1-d/150):0;try{if(!sir&&v>0){const a=ovoz(),o=a.createOscillator(),g=a.createGain();o.type='triangle';g.gain.value=0;o.connect(g).connect(a.destination);o.start();sir={o,g,a}}if(sir){sir.o.frequency.value=820+320*Math.sin(to*3.4);sir.g.gain.value=document.hidden?0:v;if(!yul){sir.o.stop();sir=null}}}catch{sir=null}};
 document.addEventListener('visibilitychange',()=>{if(sir)sir.g.gain.value=0});
 // ---- qo'lga tushish
-async function qol(){if(band)return;band=true;ush=0;const n=yul,c=car(),ogr=!!(c?.ogr||c?.lane0);if(c)c.v=0;for(const u of list)u.v=0;beep(330,260,200);
-try{await S.erkin(async()=>{const K=S.kit,narx=Math.min(pul(),25000*n+(ogr?15000:0)),yarmi=Math.round(narx/2000)*1000,L=[`Jarimani to‘layman · ${som(narx)}`];if(ogr)L.push(`Uzr so‘rab, egasiga qaytaraman · ${som(yarmi)}`);L.push('Yulqinib qochaman!');
+let yarmi0=1;async function qol(){if(band)return;band=true;ush=0;const n=yul,c=car(),ogr=!!(c?.ogr||c?.lane0);if(c)c.v=0;for(const u of list)u.v=0;beep(330,260,200);
+try{await S.erkin(async()=>{const K=S.kit,narx=Math.round(Math.min(pul(),25000*n+(ogr?15000:0))*yarmi0/1000)*1000,yarmi=Math.round(narx/2000)*1000,L=[`Jarimani to‘layman · ${som(narx)}`];if(ogr)L.push(`Uzr so‘rab, egasiga qaytaraman · ${som(yarmi)}`);L.push('Yulqinib qochaman!');
 let i=await K.say('YPX inspektori',pick([`To‘xta! Quvlashib charchatding-ku, birodar. ${'★'.repeat(n)} uchun javob beradigan payt keldi.`,'Hujjatlarni ko‘raylik. Yo‘qmi? O‘zim ham shunday deb o‘ylovdim.','Yaxshi haydar ekansan. Shu mahoratni qidiruvga emas, bizga ishga kelib ko‘rsatsang bo‘lardi.']),L);
 if(i==L.length-1){const k=await K.timing('Yulqinib chiqish','Inspektor chalg‘igan zahoti bos!','Qoch',3,1.3);if(k>1){qutul=true;return}await K.say('YPX inspektori','Qayoqqa? Endi jarimaga qo‘shimcha ham yozamiz.',['Uzr…']);i=0;tola(-Math.min(pul(),10000))}
-const b=i==1&&ogr;tola(-(b?yarmi:narx));await K.fade('YPX bo‘limi',()=>{const c=car();if(c)tushish();if(c?.ogr)olib(c);else if(c?.lane0)qayt(c);const w=joyi('ypx');joyla(w.w(-4,24),w.w(3,24),w.yaw)});say(b?'Egasi mashinasini qaytib oldi. Rahmat ham dedi':'Bo‘shading. Mashinang YPX bo‘limi oldida')})}
-finally{band=false;if(qutul){qutul=false;for(const u of list){u.rev=2.6;if(u.od){drop(u.od);u.od=null}}ush=-4;yulduz(1,'Yulqinib chiqding! Yugur!')}else tozala()}}let qutul=false;
+const b=i==1&&ogr;if(b)vq().oz(4);tola(-(b?yarmi:narx));await K.fade('YPX bo‘limi',()=>{const c=car();if(c)tushish();if(c?.ogr)olib(c);else if(c?.lane0)qayt(c);const w=joyi('ypx');joyla(w.w(-4,24),w.w(3,24),w.yaw)});say(b?'Egasi mashinasini qaytib oldi. Rahmat ham dedi':'Bo‘shading. Mashinang YPX bo‘limi oldida')})}
+finally{band=false;yarmi0=1;if(qutul){qutul=false;for(const u of list){u.rev=2.6;if(u.od){drop(u.od);u.od=null}}ush=-4;yulduz(1,'Yulqinib chiqding! Yugur!')}else tozala()}}let qutul=false;
 const olib=c=>{const i=cars.indexOf(c);if(i>=N0)cars.splice(i,1);if(avval===c)avval=null;scrap(c.g)},qayt=c=>{c.lane=c.lane0;c.lane0=0;c.max=c.max0;[c.x,c.z,c.yaw]=c.home;c.v=0};
 // yulduzlar o'chadi. hammasi — olib ketilgan mashinalar ham yo'qoladi (missiya yoki yangi o'yin boshlanganda)
 const tozala=hammasi=>{yul=iz=ush=vaqt=eng5=0;xabar=null;oxir=null;for(const u of [...list])yop(u);if(hammasi){for(const o of odam.splice(0))drop(o.m);for(const c of [...cars])if(c!==car()){if(c.ogr)olib(c);else if(c.lane0)qayt(c)}}ovozi(1e9);korsat()};
 const korsat=()=>{el.hidden=!yul;if(!yul)return;const k=kordi(),s='★'.repeat(yul)+'☆'.repeat(5-yul);if(el.firstElementChild.textContent!=s)el.firstElementChild.textContent=s;const g=k?ush>.3?'Qo‘lga tushyapsan!':yoldan>0?'YPX yo‘lda':'YPX quvyapti':`Berkinib tur: ${Math.max(0,Math.ceil(kerak()-iz))} s`;if(el.lastElementChild.textContent!=g)el.lastElementChild.textContent=g;el.classList.toggle('k',k)};
-const Q={list,near,ol,tozala,yulduz,almashdi,get yul(){return yul},get iz(){return iz},kordi,odam,
+const Q={taslim(){if(yul){yarmi0=.5;qol()}},yoq(c){if(car()===c)tushish();if(c.ogr)olib(c);else if(c.lane0)qayt(c)},list,near,ol,tozala,yulduz,almashdi,get yul(){return yul},get iz(){return iz},kordi,odam,
 // odam urish va patrulga urilish
-urdi(v){if(!sayr())return;if(Math.abs(v)>7&&to-ur>6){ur=to;yulduz(1,`Odamga urilding! YPX quvyapti ${'★'.repeat(Math.min(5,yul+1))}`)}},
+urdi(v){if(!sayr())return;if(Math.abs(v)>7&&to-ur>6){ur=to;vq().oz(-6);yulduz(1,`Odamga urilding! YPX quvyapti ${'★'.repeat(Math.min(5,yul+1))}`)}},
 urildi(v){if(yul&&Math.abs(v)>12&&to-ur>14){ur=to;yulduz(1,`Patrulga urilding: ${'★'.repeat(Math.min(5,yul+1))}`)}},
 // binoga kirildi
 bino(){if(!yul)return;if(!kordi()||yoldan>0){qutuldi('Binoda berkinding, YPX o‘tib ketdi');return}say('Eshik oldida YPX turibdi: ko‘rib qolishdi')},
@@ -81,6 +81,8 @@ for(let i=cars.length;i-->0;){const c=cars[i];if(c===car()||!c.ogr&&!c.lane0)con
 if(!sayr()){if(!band&&(yul||list.length||xabar))tozala();return}
 if(band||S.dlg){for(const u of list)u.v=0;ovozi(1e9);return}
 const c=car(),pv=c?.v??0;if(xabar&&(xabar.t-=dt)<0){const x=xabar;xabar=null;yulduz(x.n,x.s??undefined)}
+// ruxsatsiz tonirovka
+if(!yul&&c?.skin?.tn?.t&&!esda('tnr')&&(ton-=dt)<0){ton=2;if(TR.list.some(a=>a.ypx&&a.g.visible&&D(a,c)<22)){ton=180;tola(-30000);say('YPX: tonirovkaga ruxsatnoma yo‘q! Jarima 30 000');beep(900,600,900,600)}}
 // patrul yonida tez haydash
 if(!yul&&c&&Math.abs(pv)>21&&!c.skin?.slot){if((ogoh-=dt)<0){const a=TR.list.find(a=>a.ypx&&a.g.visible&&D(a,c)<38);if(a){ogoh=20;yulduz(1,`Patrul radari: ${Math.round(Math.abs(pv)*3.6)} km/soat! To‘xta yoki qoch ★`)}}}
 if(!yul){for(const u of [...list]){u.chaqna=false;if(D(u,p)>110||(u.ke=(u.ke??0)+dt)>25)yop(u);else haydov(u,p,0,dt)}ovozi(1e9);joylar();return korsat()}

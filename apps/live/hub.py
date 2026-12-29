@@ -450,9 +450,12 @@ class Hub:
         run, t = game.runner, time.monotonic() - game.start
         near = [math.hypot(x.pos[0] - run.pos[0], x.pos[1] - run.pos[1]) for x in team if x is not run and x.pos and run.pos]
         if m is run:
-            return None, (f"Qoch! Sen qochuvchisan. Eng yaqin quvlovchi: {round(min(near))} m" if near else "Qoch!")
+            who = "ekipaj" if game.mission.get("ypx") else "quvlovchi"
+            return None, (f"Qoch! Sen qochuvchisan. Eng yaqin {who}: {round(min(near))} m" if near else "Qoch!")
         if t < HEAD_START:
             return None, f"{run.name} qochyapti. {math.ceil(HEAD_START - t)} soniyadan keyin quvasizlar!"
+        if game.mission.get("ypx"):
+            return game.seen, f"102: {run.name} shu atrofda ko‘rindi! Ekipajlar, yoniga borib, qochirmay turinglar."
         return game.seen, f"{run.name}ni tut! Belgi — oxirgi ko‘ringan joyi. Yaqin borib, ushlab tur."
 
     def chase(self, room: Room, dt: float) -> None:

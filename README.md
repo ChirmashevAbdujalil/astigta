@@ -78,6 +78,12 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/yangi.js` | Yangi missiyalar uchun umumiy yordamchilar: hududlar ro‘yxati, poyga trassasi va raqiblar, quvish, pistirma, saqlanadigan holat (`x.esda`, profilda `esda`) |
 | `static/hikoya.js` | «Andijonlik» bosh hikoyasi: 12 qism, tanlovlar va turli yakunlar |
 | `static/liga.js` | Tungi poyga ligasi: 16 hududda bittadan raqib va viloyat chempionati. Sovrin mashinalari `static/shop.js` da narxi −1 |
+| `static/shikast.js` | Mashina shikasti: ezilish, tutun, motor kuchi. Faqat erkin sayrda |
+| `static/ustaxona.js` | Ishxona hovlilaridagi ustaxona: tuzatish, tyuning (rang, motor, disk, neon, tonirovka, raqam) va mashina buyurtmalari |
+| `static/telefon.js` | Telefon (T): qo‘ng‘iroq, SMS, buyurtma, radio, taksi, selfi, obro‘, rekordlar |
+| `static/radio.js` | Mashina radiosi (R): musiqa WebAudio bilan shu yerda yoziladi, tayyor fayl yo‘q |
+| `static/voqea.js` | Tasodifiy voqealar (o‘g‘ri, buzilgan mashina, kelin karvoni, yo‘lovchi, hamyon) va mahalla obro‘si |
+| `static/tryuk.js` | Drift (Space) va 20 ta tramplin, rekordlari `/api/rekord` da |
 | `static/quvgin.js` | Ko‘chadagi istalgan mashinani minish, YPX quvg‘ini: 1–5 yulduz, to‘siq, berkinish, rang almashtirish |
 | `static/izquvar.js` | Izquvar: 6 ta ish, dalil va guvohlar, aybdor har safar boshqa |
 | `static/biznes.js` | O‘z biznesing: choyxona, avtomoyka, novvoyxona. Ishchi, narx, kunlik daromad |

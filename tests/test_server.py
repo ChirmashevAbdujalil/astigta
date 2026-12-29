@@ -226,6 +226,17 @@ async def team():
        and await T[run - 1].wait("mis", where=lambda m: "keyin quvasizlar" in m["txt"]))
     ends = [await p.wait("end", 16) for p in T]
     ok("quvla-top: ushlagan jamoa yutadi", all(ends) and [e["win"] for e in ends] == [i != run for i in range(4)])
+    # YPX va qochoq: qochuvchi Gentrada, qolganlar patrul mashinasida; hech kim tutmasa 3 daqiqa davom etadi
+    for p in T:
+        p.seen.clear()
+    await host.send(t="start", k="qochoq")
+    begin = [await p.wait("begin") for p in T]
+    run = next(i for i, b in enumerate(begin) if b["drive"] == 11)
+    ok("YPX va qochoq: ekipajlar patrul mashinasida", sorted(b["drive"] for b in begin) == [7, 11, 15, 16])
+    for i, p in enumerate(T):
+        await p.send(t="p", p=[-300 + (0 if i in (run, (run + 1) % 4) else 300), 58, 0, 9, begin[i]["drive"], -1])
+    ends = [await p.wait("end", 16) for p in T]
+    ok("YPX va qochoq: ushlagan ekipaj yutadi", all(ends) and [e["win"] for e in ends] == [i != run for i in range(4)])
     # uzilib qayta ulanish
     for p in T:
         p.seen.clear()
@@ -611,6 +622,10 @@ def scores():
     ok("profil tozalanadi", call("/api/me", cookie=c)[1]["profile"] == {"money": 5000, "own": ["atlas"], "wear": {"shirt": "atlas"},
                                                                                "done": ["j_novvoy"], "bak": {"k": "metan", "v": 41.3},
                                                                                "esda": {"hk": 5, "lg": 65535, "b0k": 0}})
+    sync(c, ("profile", {"money": 5000, "own": ["atlas"], "wear": {}, "esda": {"dr": 740, "tr": 31, "qv": 999999}}))
+    table = call("/api/rekord", cookie=c)[1]
+    ok("rekordlar jadvali", table["dr"][0]["v"] == 740 and set(table["dr"][0]) == {"name", "v"} and table["tr"][0]["v"] == 31)
+    ok("aqlga sig'mas rekord jadvalga kirmaydi", all(r["v"] <= 3600 for r in table["qv"]) and call("/api/rekord")[0] == 401)
     for bad in ({}, {"money": "5", "own": [], "wear": {}}, {"money": True, "own": [], "wear": {}}, {"money": 1, "own": {}, "wear": []}):
         sync(c, ("profile", bad))
     ok("buzuq profil saqlanmaydi", call("/api/me", cookie=c)[1]["profile"]["money"] == 5000)

@@ -177,6 +177,26 @@ def rating(uid: int, period: str) -> dict:
             "teams": data["teams"], "regions": data["regions"]}
 
 
+RECORDS = {"dr": 100_000, "tr": 200, "qv": 3600}  # drift ochkosi, sakrash (metr), YPXdan qochish (soniya); ko'pi bilan
+
+
+def records() -> dict:
+    """Erkin sayr rekordlari: har biridan eng yaxshi 10 o'yinchi. Qiymat profildagi `esda` dan olinadi."""
+    cached = _cache.get("records")
+    if cached and time.monotonic() - cached[0] < 60:
+        return cached[1]
+    table = {k: [] for k in RECORDS}
+    for name, profile in (Player.objects.filter(is_staff=False, is_active=True, profile__has_key="esda")
+                          .values_list("name", "profile").iterator()):
+        for key, limit in RECORDS.items():
+            value = profile["esda"].get(key, 0)
+            if 0 < value <= limit:
+                table[key].append({"name": name, "v": value})
+    data = {k: sorted(v, key=lambda r: (-r["v"], r["name"]))[:10] for k, v in table.items()}
+    _cache["records"] = (time.monotonic(), data)
+    return data
+
+
 # ---------------------------------------------------------------- yutuqlar: id, belgi, nom, izoh, o'lchov, maqsad
 AWARDS = [
     ("m1", "🎒", "Birinchi qadam", "Birinchi missiyani bajar", "missions", 1),
