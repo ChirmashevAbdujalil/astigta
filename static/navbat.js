@@ -80,7 +80,7 @@ if(men&&!men.st&&car()!==men.men){const j=q.indexOf(men);if(ochiq&&joy(j)-men.s>
 for(const c of [...list])yur(c,dt,p);
 // haydovchilar mashinasi yonida turadi
 ros-=dt;const max=[3,5,7][level()],me2=[p.x,p.z];for(const c of [...list])if(c.od&&(c.jim<=0||D([c.x,c.z],me2)>34))odamOch(c);if(ros<0&&odam.length<max&&d<60){const c=list.filter(c=>!c.men&&!c.od&&c.jim>1.2&&(c.st!='ket')&&D([c.x,c.z],me2)<26&&D([c.x,c.z],me2)>(car()?0:1)).sort((a,b)=>D([a.x,a.z],me2)-D([b.x,b.z],me2))[0];if(c){ros=.25;const f=[Math.sin(c.yaw),Math.cos(c.yaw)],h=.7,x=c.x+f[1]*1.55+f[0]*h,z=c.z-f[0]*1.55+f[1]*h;c.od=man(x,z,c.k=='matiz'||c.k=='spark'?{f:1}:{f:0,hat:R()<.35?'doppi':''});c.od.yaw=c.yaw+PI*(R()<.5?.5:.8);c.od.yaw0=c.od.yaw;odam.push(c.od)}}
-for(const m of odam){const e=Math.hypot(m.x-p.x,m.z-p.z);m.yaw=e<3.2?Math.atan2(p.x-m.x,p.z-m.z):m.yaw0;pose(m,0,dt);lod(m,e<9?0:1)}
+for(const m of odam){const e=Math.hypot(m.x-p.x,m.z-p.z);m.yaw=e<3.2?Math.atan2(p.x-m.x,p.z-m.z):m.yaw0;m.odat??=pick(['telefon','qol','gap','tur','yoq']);m.act=S.dlg&&e<3?'gap':null;pose(m,0,dt);lod(m,e<9?0:1)}
 for(const c of list)if(!c.men)c.g.visible=Math.abs(c.x-p.x)+Math.abs(c.z-p.z)<340;
 if(!S.job&&!S.dlg&&on&&gapT<0&&W&&!ochiq&&d<26&&!N.suhbat()){gapT=24;say('— '+pick(LUQMA))}},
 // ---- erkin sayrdagi tugma va suhbatlar

@@ -1,5 +1,6 @@
 // Odamlar: haqiqiy gavda nisbatlari, suyakli (skelet) harakat, kiyim, soch va bosh kiyimlar.
 // Modellar MakeHuman (CC0) ma'lumotlaridan tools/people.py bilan tayyorlangan: people/m.bin (erkak), f.bin (ayol), *.webp (tekstura).
+// Harakatlar Quaternius to'plamidan (CC0), tools/harakat.py bilan ko'chirilgan: people/h.bin. Yuklanmasa, pastdagi hisoblangan yurish ishlaydi.
 import * as T from 'three';
 import {add,box,cyl,bake,canvas} from './world.js';
 import {NOISE} from './mat.js';
@@ -15,8 +16,24 @@ const I=h.i.map(c=>{const a=new T.BufferAttribute(new Uint16Array(buf.slice(o,o+
 return P.map(p=>I.map(i=>{const g=new T.BufferGeometry;g.setAttribute('position',p);g.setAttribute('normal',new T.InterleavedBufferAttribute(N,3,0,true));g.setAttribute('aS',new T.InterleavedBufferAttribute(N,1,3,false));g.setAttribute('uv',uv);g.setAttribute('skinIndex',J);g.setAttribute('skinWeight',W);g.setIndex(i);g.boundingSphere=new T.Sphere(V3(0,.9,0),1.5);return g}))}
 export async function loadPeople(small){const u=new URL('./people/',import.meta.url),j=await(await fetch(new URL('p.json',u))).json();
 const[mb,fb,mt,ft,ht]=await Promise.all([...['m','f'].map(async g=>{const r=await fetch(new URL(g+'.bin',u));if(!r.ok)throw Error('people');return r.arrayBuffer()}),tex(new URL('m.webp',u),small),tex(new URL('f.webp',u),small),tex(new URL('soch.webp',u),small)]);
-D.parent=j.parent;D.hair=ht;for(const[g,b,t]of[['m',mb,mt],['f',fb,ft]]){const q=j[g];D[g]={...q,map:t,j:q.j.map(a=>V3(...a)),geo:Object.fromEntries(Object.entries(q.g).map(([k,h])=>[k,geo(b,h)]))};const J=D[g].j,d=J[B.forL].clone().sub(J[B.armL]);D[g].hang=.075-Math.atan2(d.x,-d.y);D[g].L1=J[B.thL].distanceTo(J[B.shL]);D[g].L2=J[B.shL].distanceTo(J[B.ftL])}
+D.parent=j.parent;D.hair=ht;harakat(u);for(const[g,b,t]of[['m',mb,mt],['f',fb,ft]]){const q=j[g];D[g]={...q,map:t,j:q.j.map(a=>V3(...a)),geo:Object.fromEntries(Object.entries(q.g).map(([k,h])=>[k,geo(b,h)]))};const J=D[g].j,d=J[B.forL].clone().sub(J[B.armL]);D[g].hang=.075-Math.atan2(d.x,-d.y);D[g].L1=J[B.thL].distanceTo(J[B.shL]);D[g].L2=J[B.shL].distanceTo(J[B.ftL])}
 ready=true;for(const m of wait.splice(0))fill(m)}
+// ---- tayyor harakatlar: har kadrda 20 suyak burilishi va chanoq siljishi
+let H=null;const KD=83;
+async function harakat(u){try{const[j,b]=await Promise.all([fetch(new URL('h.json',u)).then(r=>r.json()),fetch(new URL('h.bin',u)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})]);let o=0;for(const k in j){const c=j[k];c.d=new Int16Array(b,o,c.n*KD);o+=c.n*KD*2}H=j}catch{H=null}}
+// c harakatining p (0..1) lahzasini w ulush bilan m.tq ga qo'shadi; HP: chanoq siljishi
+const HP=[0,0,0];
+function ol(m,c,p,w){p=c.l?(p%1+1)%1:T.MathUtils.clamp(p,0,1);const x=p*(c.n-1),i=Math.min(x|0,c.n-2),f=x-i,d=c.d,a=i*KD,b=a+KD;for(let k=0;k<20;k++){const A=a+k*4,B=b+k*4,s=d[A]*d[B]+d[A+1]*d[B+1]+d[A+2]*d[B+2]+d[A+3]*d[B+3]<0?-f:f;q3.set(d[A]*(1-f)+d[B]*s,d[A+1]*(1-f)+d[B+1]*s,d[A+2]*(1-f)+d[B+2]*s,d[A+3]*(1-f)+d[B+3]*s).normalize();if(w>=1)m.tq[k].copy(q3);else m.tq[k].slerp(q3,w)}for(let k=0;k<3;k++){const v=(d[a+80+k]*(1-f)+d[b+80+k]*f)/16000;HP[k]=w>=1?v:HP[k]+(v-HP[k])*w}}
+// yubkada tiz cho'kilmaydi
+const KIY={tuzat:'teg',ek:'ol'};let TG,TM;const telefon=(m,on)=>{if(on&&!m.tel?.parent){m.tel=new T.Mesh(TG??=new T.BoxGeometry(.072,.15,.011),TM??=new T.MeshStandardMaterial({color:0x101216,roughness:.25,envMapIntensity:.6}));{const d=V3(-.13,-.123,.183).normalize(),n=V3(1,-.3,0).addScaledVector(d,-(V3(1,-.3,0).dot(d))).normalize();m.tel.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V3().crossVectors(d,n),d,n));m.tel.position.copy(d).multiplyScalar(.1).addScaledVector(n,.032)}m.b[B.hanR].add(m.tel)}if(m.tel)m.tel.visible=on};
+const bur=(m,b,x,y=0,z=0)=>m.tq[b].multiply(Q(x,y,z));
+// m.act: turganda bajariladigan ish (h.json dagi nom), m.odat: bo'sh turgandagi odati
+function yurit(m,v,dt){const t=m.tt+=dt,z=m.o.z??1,w=Math.min(1,v/.55),r=T.MathUtils.smoothstep(v,2.1,3)*(.62+.38*T.MathUtils.smoothstep(v,3,5.4)),s=T.MathUtils.smoothstep(v,5.4,7.2),st=(v<1.4?1.36:r<.5?1.36+(v-1.4)*.42:1.5+v*.32)*z*(G2(m)?.93:1);m.ph+=v/st*dt*2*PI;const p=m.ph/(2*PI);
+if(w<1){const a=v<.3&&H[G2(m)&&KIY[m.act]||m.act]||null;if(a!==m.ac){m.ac=a;m.at=0}m.at+=dt;telefon(m,a===H.telefon||!a&&m.odat=='telefon');if(a)ol(m,a,(a.l?m.at:m.at%(a.t+.5))/a.t,1);else{const o=H[m.odat]??H.tur;ol(m,o,t/o.t+m.ph0,1);if(!m.odat){const e=Math.sin(t*.11+m.ph0*6);if(Math.abs(e)>.25)bur(m,B.head,0,e*.35)}}}
+if(w>=1)telefon(m,false);
+if(w>0){const y=H[m.o.of=='kostyum'?'yurish2':'yur'];if(r<1)ol(m,y,p,w);if(r>0){ol(m,H.yugur,p,r<1||w<1?r:1);if(s>0)ol(m,H.chop,p,s)}}
+if(m.nod||m.lookY)bur(m,B.head,m.nod??0,m.lookY??0);const h=D[m.G].j[0].y;m.fast=0;aralash(m,dt,v>.3?26:9,HP[1]*h,HP[0]*h,v>.3?0:HP[2]*h)}
+const aralash=(m,dt,tez,y,x,z)=>{const k=dt?1-Math.exp(-dt*tez):1;for(let i=0;i<20;i++)m.b[i].quaternion.slerp(m.tq[i],k);const h=m.b[0].position,q=D[m.G].j[0],k2=dt?1-Math.exp(-dt*Math.max(tez,18)):1;h.x+=(x-h.x)*k2;h.y+=(q.y+y-h.y)*k2;h.z+=(q.z+z-h.z)*k2};
 // ---- material: bitta atlas, ranglar bo'lak raqami (aS) bo'yicha: 0 teri, 1 ko'ylak, 2 shim, 3 poyabzal, 4 o'z rangi, 5 qosh-kiprik, 6 soch, 7 ro'mol
 const IK=`vec3 ikat(vec3 p){float a=atan(p.x,p.z-.02)*2.6,y=p.y*7.,s=fract(a),w=abs(s-.5)*2.,f=vn(vec2(a*22.,p.y*26.))*.2;float d=abs(fract(y+floor(a)*.5)-.5)*2.+f;float aa=.05;vec3 c=vec3(.62,.03,.13);c=mix(c,vec3(.95,.72,.13),(1.-smoothstep(.98-aa,.98+aa,w*.8+d)));c=mix(c,vec3(.02,.2,.42),(1.-smoothstep(.74-aa,.74+aa,w*.9+d)));c=mix(c,vec3(.92,.9,.84),(1.-smoothstep(.46-aa,.46+aa,w+d)));return mix(c,vec3(.03,.33,.2),step(.93,w+f*.6));}`;
 function material(map,hair){const m=new T.MeshStandardMaterial({map,roughness:.86,metalness:0,alphaTest:hair?.4:.4,alphaToCoverage:true,side:hair?T.DoubleSide:T.FrontSide,envMapIntensity:.5}),u={uC:{value:Array.from({length:8},()=>C(0xffffff))},uK:{value:0},uT:{value:0},uH:{value:V3(0,0,0)},uE:{value:new T.Vector4}};m.userData.u=u;
@@ -46,7 +63,7 @@ for(const s of[-1,1]){const w=G=='f'?.078:.094,f=G=='f'?.118:.128,cv=new T.Catmu
 bake(hd);bake(bk);for(const[g,b]of[[hd,B.head],[bk,B.sp3]])if(g.children.length){g.position.copy(J[b]).negate();m.b[b].add(g)}return{hide:hat=='romol',line,cz}}
 // ---- odam yaratish
 const SK=[0xffffff,0xf3dccb,0xe2bfa4,0xfff2ea],HC=[0x17110e,0x241812,0x35231a,0x1b1614],SHOE=[0xffffff];
-export function person(p,o,m={ph:Math.random()*6,tt:Math.random()*9}){Object.assign(m,{g:p,o,G:o.f?'f':'m',b:null,me:null,li:null});if(o.lazy)return m;if(ready)fill(m);else if(!wait.includes(m))wait.push(m);return m}
+export function person(p,o,m={ph:Math.random()*6,ph0:Math.random(),tt:Math.random()*9}){Object.assign(m,{g:p,o,G:o.f?'f':'m',b:null,me:null,li:null});if(o.lazy)return m;if(ready)fill(m);else if(!wait.includes(m))wait.push(m);return m}
 // kiyimni almashtirish: eski qismlar o'chadi, joyi va holati qoladi
 export const redress=(m,o)=>{strip(m);const l=m.last;person(m.g,o,m);m.last=l;if(m.b)l?.(0)};
 export const isReady=()=>ready;
@@ -57,7 +74,7 @@ u.uC.value[0].set(SK[(o.k??0)%4]);u.uC.value[1].copy(s).multiplyScalar(1.5);u.uC
 m.me=[];const mesh=(G,mm)=>{const x=new T.SkinnedMesh(G[v][1],mm);x.bind(sk,new T.Matrix4);x.boundingSphere=new T.Sphere(V3(0,.9,0),1.6);x.castShadow=true;x.receiveShadow=true;x.lod=G[v];r.add(x);m.me.push(x)};mesh(q.geo[of],mt);if(e.hide)mesh(q.geo.romol,mt);else mesh(q.geo['soch_'+h],ht);
 const z=o.z??1;r.scale.setScalar(z);m.leg=q.L1+q.L2;m.L1=q.L1;m.L2=q.L2;m.hang=q.hang;lod(m,m.want??1);(m.last??(()=>move(m,0,0)))(0)}
 export const lod=(m,i)=>{m.want=i;if(m.li===i||!m.me)return;m.li=i;for(const x of m.me)x.geometry=x.lod[Math.min(i,x.lod.length-1)]};
-const strip=m=>{const i=wait.indexOf(m);if(i>=0)wait.splice(i,1);if(!m.b)return;m.sk.dispose();for(const x of m.me)x.material.dispose();m.g.traverse(x=>{if(x.isMesh&&!x.isSkinnedMesh&&x.material!=doppiM)x.geometry.dispose()});m.r.removeFromParent();m.b=m.me=null};
+const strip=m=>{const i=wait.indexOf(m);if(i>=0)wait.splice(i,1);if(!m.b)return;m.sk.dispose();for(const x of m.me)x.material.dispose();m.g.traverse(x=>{if(x.isMesh&&!x.isSkinnedMesh&&x.material!=doppiM&&x.geometry!=TG)x.geometry.dispose()});m.r.removeFromParent();m.b=m.me=null};
 export const drop=m=>{strip(m);m.g.removeFromParent()};
 // ---- harakat. Burchaklar yurish tahlilidagi o'rtacha egri chiziqlar bo'yicha (gradus): son, tizza, to'piq
 const curve=a=>{const n=a.length;return t=>{t=(t%1+1)%1*n;const i=t|0,f=t-i,p=a[(i+n-1)%n],q=a[i],r=a[(i+1)%n],s=a[(i+2)%n];return(q+.5*f*(r-p+f*(2*p-5*q+4*r-s+f*(3*(q-r)+s-p))))*PI/180}};
@@ -67,10 +84,12 @@ const set=(m,b,x,y=0,z=0,o)=>m.tq[b].copy(Q(x,y,z,o));
 // qo'l: tinch holatda yonga tushirilgan; sw oldinga, ou yonga, el tirsak bukilishi
 const arm=(m,s,sw,ou,el,tw=0)=>{const l=s>0,h=q2.setFromEuler(e.set(0,0,s*m.hang)),A=l?B.armL:B.armR;m.tq[A].copy(Q(-sw,tw*s,s*ou,'XZY')).multiply(h);q3.copy(h).invert();m.tq[l?B.forL:B.forR].copy(q3).multiply(Q(.84-el,0,-s*.08)).multiply(h)};
 const apply=(m,dt,hy,hx=0,hz=0)=>{const k=dt?1-Math.exp(-dt*(m.fast?30:13)):1;m.fast=0;for(let i=0;i<20;i++)m.b[i].quaternion.slerp(m.tq[i],k);const h=m.b[0].position,q=D[m.G].j[0];h.x+=(hx-h.x)*k;h.y+=(q.y+hy-h.y)*k;h.z+=(q.z+hz-h.z)*k};
-export function move(m,v,dt){m.last=d=>move(m,0,d);m.tt+=dt;if(!m.b)return;const w=Math.min(1,v/.9),r=T.MathUtils.smoothstep(v,2.4,5),st=r<.01?1.05+v*.36:1.5+v*.3;m.ph+=v/(st)*dt*2*PI;const p=m.ph/(2*PI),amp=w*(1-r)*Math.min(1.18,.72+v*.13)+r*(.85+Math.min(.25,(v-4)*.06)),t=m.tt,br=Math.sin(t*1.7),sh=Math.sin(t*.43);let top=-9;
+export function move(m,v,dt){m.last=d=>move(m,0,d);if(H&&m.b)return yurit(m,v,dt);m.tt+=dt;if(!m.b)return;const w=Math.min(1,v/.9),r=T.MathUtils.smoothstep(v,2.4,5),st=r<.01?1.05+v*.36:1.5+v*.3;m.ph+=v/(st)*dt*2*PI;const p=m.ph/(2*PI),amp=w*(1-r)*Math.min(1.18,.72+v*.13)+r*(.85+Math.min(.25,(v-4)*.06)),t=m.tt,br=Math.sin(t*1.7),sh=Math.sin(t*.43);let top=-9;
 for(const[s,o,a,b,c]of[[1,0,B.thL,B.shL,B.ftL],[-1,.5,B.thR,B.shR,B.ftR]]){const x=p+o,h=(WH(x)*(1-r)+RH(x)*r)*amp,k=(WK(x)*(1-r)+RK(x)*r)*amp+(1-w)*.05*(1+(s*sh>0?Math.abs(sh)*1.6:0)),f=(WA(x)*(1-r)+RA(x)*r)*amp;set(m,a,-h-(1-w)*.02,s*(1-w)*.1,-s*.105);set(m,b,k);set(m,c,h-k-f+(1-w)*.02,0,s*.095);top=Math.max(top,m.L1*Math.cos(h)+m.L2*Math.cos(h-k)-Math.max(0,k-h+f>.35?0:0))}
 const c=Math.cos(2*PI*p),s=Math.sin(2*PI*p),hy=top-m.leg-.004+r*w*(.035+.03*Math.cos(4*PI*p+2.4)),tw=c*w*(.09+r*.08);set(m,B.hip,r*.07,tw,s*w*.028+(1-w)*sh*.012);set(m,B.sp1,r*.07+.01,-tw*.7,-s*w*.02-(1-w)*sh*.012);set(m,B.sp2,.02+br*.006,-tw*.8,0);set(m,B.sp3,-.02+r*.04-br*.008,-tw*.6,0);set(m,B.neck,.02-r*.08,tw*.45,0);set(m,B.head,-.02-r*.05+(m.nod??0),tw*.45+(1-w)*Math.sin(t*.31+m.ph)*.16+(m.lookY??0),0);
 for(const[a,g]of[[B.claL,1],[B.claR,-1]])set(m,a,0,-c*g*w*(.04+r*.05),br*.01*g);for(const g of[1,-1]){const sw=-c*g*w*(.42+r*.3);arm(m,g,(sw>0?sw*(1-r*.4):sw)-.02+r*.06,.02+r*.06,.26+w*.1+Math.max(0,sw)*.4+r*(1.1-Math.min(0,sw)*.2),r*.25)}for(const h of[B.hanL,B.hanR])set(m,h,0);m.fast=v>.3;apply(m,dt,hy,s*w*.018*(1-r)+(1-w)*sh*.012)}
-export function sit(m,y,dt=0){m.last=d=>sit(m,y,d);m.tt+=dt;if(!m.b)return;const t=m.tt,br=Math.sin(t*1.6),q=D[m.G].j,k=(y??.5)>.36;for(const[s,a,b,c]of[[1,B.thL,B.shL,B.ftL],[-1,B.thR,B.shR,B.ftR]]){set(m,a,-1.5,s*.02,-s*.03);set(m,b,k?1.46:.12);set(m,c,k?.03:.3)}set(m,B.hip,-.05);set(m,B.sp1,.08);set(m,B.sp2,.06+br*.006);set(m,B.sp3,.05-br*.006);set(m,B.neck,.04);set(m,B.head,.05+(m.nod??0),Math.sin(t*.37+m.ph)*.22+(m.lookY??0));set(m,B.claL,0);set(m,B.claR,0);arm(m,1,.3,.06,1.2,.2);arm(m,-1,.3,.06,1.2,.2);set(m,B.hanL,0);set(m,B.hanR,0);apply(m,dt,(y??.5)+.09-q[0].y,0,-.04)}
+export function sit(m,y,dt=0){m.last=d=>sit(m,y,d);m.tt+=dt;if(!m.b)return;const t=m.tt,br=Math.sin(t*1.6),q=D[m.G].j,k=(y??.5)>.36;if(H){const c=H[m.act=='gap'?'otirgap':'otir'];ol(m,c,t/c.t+m.ph0,1)}for(const[s,a,b,c]of[[1,B.thL,B.shL,B.ftL],[-1,B.thR,B.shR,B.ftR]]){set(m,a,-1.5,s*.02,-s*.03);set(m,b,k?1.46:.12);set(m,c,k?.03:.3)}if(H){const h=q2.copy(m.tq[0]).invert();for(const a of[B.thL,B.thR])m.tq[a].premultiply(h);if(!m.act)bur(m,B.head,0,Math.sin(t*.37+m.ph)*.2);if(m.nod||m.lookY)bur(m,B.head,m.nod??0,m.lookY??0);return apply(m,dt,(y??.5)+.09-q[0].y,0,-.04)}
+set(m,B.hip,-.05);set(m,B.sp1,.08);set(m,B.sp2,.06+br*.006);set(m,B.sp3,.05-br*.006);set(m,B.neck,.04);set(m,B.head,.05+(m.nod??0),Math.sin(t*.37+m.ph)*.22+(m.lookY??0));set(m,B.claL,0);set(m,B.claR,0);arm(m,1,.3,.06,1.2,.2);arm(m,-1,.3,.06,1.2,.2);set(m,B.hanL,0);set(m,B.hanR,0);apply(m,dt,(y??.5)+.09-q[0].y,0,-.04)}
 export function lie(m,dt=0){m.last=d=>lie(m,d);m.tt+=dt;if(!m.b)return;for(let i=0;i<20;i++)set(m,i,0);set(m,B.thL,-.05,0,-.05);set(m,B.thR,-.02,0,.05);set(m,B.shL,.08);set(m,B.sp3,Math.sin(m.tt*1.3)*.01);set(m,B.head,.12,.2);arm(m,1,.1,.1,.3);arm(m,-1,.35,.05,1.5,.5);apply(m,dt,0)}
 export const tick=(m,dt)=>{if(ready&&!m.b)fill(m);m.last?.(dt)};
+export const harakatlar=()=>H;

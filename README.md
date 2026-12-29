@@ -85,9 +85,14 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/day.js` | Talaba hayoti: dars jadvali, savollar, voqealar |
 | `static/friends.js` | Do‘stlar, boshqa o‘yinchilar, taklif va jamoa |
 | `static/people.js`, `static/people/` | Odamlar: tana, kiyim, soch, yurish, yugurish, o‘tirish |
+| `static/people/h.bin`, `h.json` | Odamlarning jonli harakatlari: yurish, yugurish, suhbat, telefonda gaplashish, ta’mirlash, sug‘orish va boshqalar |
+| `static/predmet.js`, `static/predmet/` | Suratga olingandek 100 dan ortiq buyum modeli (g‘ildirak, bochka, mebel, asbob, meva va h.k.) va ularni yuklash |
+| `static/buyumjoy.js` | Shu buyumlar ko‘chada qayerda turishi: shaxobcha, garaj, bozor, do‘kon va uylar oldi |
 | `static/obraz.js` | Jins va obraz tanlash (ro‘yxatdan o‘tishda) |
 | `static/mat.js`, `static/gfx.js` | Sirtlar ko‘rinishi, yorug‘lik va grafika darajalari |
 | `tools/people.py` | `static/people/` fayllarini yasaydi. O‘yinni ishga tushirishga kerak emas |
+| `tools/harakat.py` | Quaternius harakatlarini o‘yindagi odamlar skeletiga o‘tkazadi (`static/people/h.bin`) |
+| `tools/predmet.py` | Poly Haven modellarini yengillashtirib, `static/predmet/` ga yozadi |
 | `static/shop.js` | Do‘kon: kiyim, sumka, mashina va narxlar |
 | `static/panels.js` | Menyu, reyting, yutuqlar, grafika, telefonda yonbosh ekran |
 | `static/city.js`, `static/city/` | Haqiqiy Andijon viloyati: 16 tuman va shahar, ko‘chalar, uylar, daraxtlar, qatnov, yo‘l topish. O‘yinchi atrofi 2,5 km li bo‘laklarda yuklanadi |
@@ -135,5 +140,7 @@ Tuman markazlari (`static/tumanlar.js`, `static/hokimiyat.js`): 15 ta markazning
 Asfalt, bruschatka, suvoq, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Daraxt va gullar shu suratlar asosida [Blender](https://www.blender.org) da yasalgan. Hovli devorlari, darvozalar, tapchan, o‘yingoh, buta va gulzorlar joyi taxminiy (`static/hovli.js`). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
 
 Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.
+
+Odamlarning harakatlari: [Quaternius](https://quaternius.com) Universal Animation Library 1 va 2, CC0. Mebel, asbob, idish va boshqa buyum modellari (`static/predmet/`): [Poly Haven](https://polyhaven.com), CC0.
 
 Tekshiruv (alohida vaqtinchalik baza bilan): `venv/bin/python tests/test_server.py vds` va `venv/bin/python tests/test_server.py hosting` (Linux yoki macOS).
