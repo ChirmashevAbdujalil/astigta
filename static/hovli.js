@@ -22,8 +22,8 @@ if(level)for(const i of t.b){const k=B.k[i];if(k>5||k==3||k==0||B.w[i]<4.5)conti
 return L}
 // ---- devorlar, darvozalar, tapchan va mashinalar (faqat yaqin katakda)
 const RANG=[0xefece4,0xe6cdbf,0xf1efe9,0xd5e3da,0xeadfc4],BEL=[0xb07c68,0x969896,0x7d9d95,0xa8705d,0x858e96],GAZ=0xd9ab25;
-function devor(b,n,uz,r,uslub,rang,ob){// n — bo'lak soni, uz — bo'lak uzunligi; x o'qi bo'ylab, +z — ko'cha tomon
-const H=2.05+uslub%3*.12,g=n>2?n>>1:0,uzun=n*uz,E=g*uz,tur=r()*997|0,W=3.3,x0=E+.35,ko=(a,z)=>{if(z-a<.3)return;const w=z-a,x=(a+z)/2;if(uslub%2){b.box(w,H,.24,GISHT,[0xb39a7c,0xa68a70,0xbfa88a][uslub%3],x,0,0);b.box(w,.12,.36,TOSH,0xa79f92,x,H,0);for(let q=a+.18;q<z;q+=3)b.box(.38,H+.02,.36,GISHT,0x957c62,q,0,0)}
+function devor(b,n,uz,r,uslub,rang,ob,uyli){// n — bo'lak soni, uz — bo'lak uzunligi; x o'qi bo'ylab, +z — ko'cha tomon
+const H=2.05+uslub%3*.12,g=n>2&&uyli?n>>1:0,uzun=n*uz,E=g*uz,tur=r()*997|0,W=3.3,x0=E+.35,ko=(a,z)=>{if(z-a<.3)return;const w=z-a,x=(a+z)/2;if(uslub%2){b.box(w,H,.24,GISHT,[0xb39a7c,0xa68a70,0xbfa88a][uslub%3],x,0,0);b.box(w,.12,.36,TOSH,0xa79f92,x,H,0);for(let q=a+.18;q<z;q+=3)b.box(.38,H+.02,.36,GISHT,0x957c62,q,0,0)}
 else{b.box(w,H,.24,SUVOQ,rang,x,0,0);b.box(w,.45+uslub%4*.12,.27,SUVOQ,BEL[uslub%5],x,0,0);b.box(w,.1,.38,SUVOQ,0xb9b2a4,x,H,0)}};
 if(!g){ko(0,uzun-1.15);b.box(.16,H,.3,TOSH,0xa79f92,uzun-1.07,0,0);return[[0,uzun-1.15]]}
 // darvoza: ikki ustun, ikki tabaqa, ustida soyabon; yonida ochiq eshik
@@ -40,11 +40,13 @@ const MOSH=['nexia','cobalt','damas','matiz','gentra','onix','tracker'],MR=[0xf2
 export function*hovli(t,rs,c,G,atrof,level){const b=new Usta;b.d=1;const D=[],O=[],r=tas(t.i*104729+t.j*7919+3),m=niqob(t,atrof,c.bino,c.ex).slice(),bosh=(x,z,q)=>{for(let a=0;a<8;a++){const i=x+1+Math.cos(a*.785)*q|0,j=z+1+Math.sin(a*.785)*q|0;if(i<0||j<0||i>251||j>251||m[j*252+i])return false}return true};
 yield;/* mahallada devor uylar orasida ham uzilmaydi: yonma-yon hovlilar ko'chadan to'silgan */const toq=(x,z,w,d,a)=>D.push({x:x+t.x,z:z+t.z,w,d,c:Math.cos(a),e:-Math.sin(a),h:2.2});
 for(const[q,a,z]of rs){if(c.oz(q)||q.k<2||q.k>5||q.L<16)continue;const bor=(x,z)=>{const i=x-t.x+1|0,j=z-t.z+1|0;return i>0&&j>0&&i<251&&j<251&&!m[j*252+i]};const UZ=3,o=q.w+(q.k>4?3.5:q.k==2?1.15:2.15);for(const s of[1,-1]){let ket=[];const yasa=()=>{const n=ket.length;if(n>1){let i=0;while(i<n){const k=n-i>9?7:n-i,P=ket[i],Q=ket[i+k-1],dx=Q[2]-P[0],dz=Q[3]-P[1],l=Math.hypot(dx,dz),ry=Math.atan2(-dz,dx),h=(q.i*31+i*7+(s>0?3:0)+(P[4]/20|0)*13)%60;
+// orqasida uyi yo'q joyga darvoza qo'yilmaydi: qisqasi oddiy devor bilan yopiladi, uzuni ochiq qoladi
+const o=i+(k>>1),uyli=ket.slice(Math.max(i,o-1),o+3).some(p=>p[5]);if(n>7&&!ket.slice(i,i+k).some(p=>p[5])){i+=k;continue}
 // x o'qi yo'l bo'ylab; +z ko'chaga qarasin
-const fl=s>0?1:0,X=fl?Q[2]:P[0],Z=fl?Q[3]:P[1],R=fl?ry+PI:ry;let W;b.at(X,0,Z,R,()=>{W=devor(b,k,l/k,r,h,RANG[h%RANG.length],(s,x,w,q)=>O.push(darvoza(s,X+Math.cos(R)*x+Math.sin(R)*-.02,.04,Z-Math.sin(R)*x-Math.cos(R)*.02,R,w,q)))});for(const[u,v]of W){if(v-u<.4)continue;const e=(u+v)/2;toq(X+Math.cos(R)*e,Z-Math.sin(R)*e,(v-u)/2,.16,R)}i+=k}}ket=[]};
+const fl=s>0?1:0,X=fl?Q[2]:P[0],Z=fl?Q[3]:P[1],R=fl?ry+PI:ry;let W;b.at(X,0,Z,R,()=>{W=devor(b,k,l/k,r,h,RANG[h%RANG.length],(s,x,w,q)=>O.push(darvoza(s,X+Math.cos(R)*x+Math.sin(R)*-.02,.04,Z-Math.sin(R)*x-Math.cos(R)*.02,R,w,q)),uyli)});for(const[u,v]of W){if(v-u<.4)continue;const e=(u+v)/2;toq(X+Math.cos(R)*e,Z-Math.sin(R)*e,(v-u)/2,.16,R)}i+=k}}ket=[]};
 for(let e=Math.max(q.s[a],3);e+UZ<=Math.min(q.s[z],q.L-3);e+=UZ){const p=c.point(q,e),n=c.point(q,e+UZ),P=[p[0]-p[3]*s*o,p[1]+p[2]*s*o],Q=[n[0]-n[3]*s*o,n[1]+n[2]*s*o],mx=(P[0]+Q[0])/2,mz=(P[1]+Q[1])/2,nx=-p[3]*s,nz=p[2]*s;
 const ok=Math.hypot(Q[0]-P[0],Q[1]-P[1])>1.6&&bor(mx,mz)&&bor(P[0],P[1])&&bor(Q[0],Q[1])&&!c.band(mx,mz)&&!c.joy(mx,mz)&&c.yol(mx,mz)&&![2,3.6,5.2].some(v=>c.uy(mx+nx*v,mz+nz*v))&&([8,12,16].some(v=>c.uy(mx+nx*v,mz+nz*v))||q.k<5&&[-6,6,-12,12].some(w=>[5,10,15,21].some(v=>c.uy(mx+nx*v+p[2]*w,mz+nz*v+p[3]*w))));
-if(ok)ket.push([P[0]-t.x,P[1]-t.z,Q[0]-t.x,Q[1]-t.z,e]);else if(ket.length){yasa();yield}}yasa();yield}}
+if(ok)ket.push([P[0]-t.x,P[1]-t.z,Q[0]-t.x,Q[1]-t.z,e,[8,12,16].some(v=>c.uy(mx+nx*v,mz+nz*v))]);else if(ket.length){yasa();yield}}yasa();yield}}
 // hovlilar: ko'p qavatli uy yonida o'yingoh, tapchan va mashinalar
 const B=t.c.B;let n=0,o=0;for(const i of t.b){const k=B.k[i];if(k!=1&&!(k==0&&B.s[i]%7==0))continue;const X=B.x[i]+t.c.x-t.x,Z=B.z[i]+t.c.z-t.z,C=B.c[i],S=B.e[i],an=Math.atan2(-S,C),s=B.s[i]%2?1:-1,joy=(u,v)=>[X+u*C-v*S*s,Z+u*S+v*C*s];
 if(k==1&&B.w[i]>8){const[x,z]=joy((B.s[i]%5-2)*2,B.d[i]+10);if(o<2&&bosh(x,z,5)&&bosh(x,z,2.5)&&!c.band(x+t.x,z+t.z)){o++;b.at(x,0,z,an,()=>OYIN(b));yield}
