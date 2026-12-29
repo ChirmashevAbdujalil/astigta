@@ -43,7 +43,7 @@ if(tox!=null){const e=tox-c.s;max=e>=0?Math.min(max,Math.sqrt(2*3*e)):e<-.4?-Mat
 // oldida odam yoki o'yinchining mashinasi tursa to'xtaydi
 if(!c.men&&max>0)for(const b of[men&&car()===men.men?null:p,men||car()===own()?null:own()]){if(!b||max==0)continue;const f=[Math.sin(c.yaw),Math.cos(c.yaw)],X=b.x-c.x,Z=b.z-c.z,o=X*f[0]+Z*f[1];if(o>0&&o<(b!==p||car()?6:4.2)+c.v*.6&&Math.abs(X*f[1]-Z*f[0])<1.4){max=0;c.tosq=(c.tosq??0)+dt;if(c.tosq>5){c.tosq=-6;beep(320,320);say('— Yo‘lni bo‘shating!')}}}
 c.v+=cl(max-c.v,-9*dt,3.2*dt);c.s+=c.v*dt;c.jim=Math.abs(c.v)<.05?(c.jim??0)+dt:0;qoy(c,dt)}
-const N={list,get W(){return W},get men(){return men},get pompada(){return yetdi},get orni(){return men&&!men.st?q.indexOf(men)+1:0},get ochiq(){return ochiq},get q(){return q},get nasos(){return nasos},odam,
+const N={list,ol(c){c.g={removeFromParent(){},traverse(){}};och(c)},get W(){return W},get men(){return men},get pompada(){return yetdi},get orni(){return men&&!men.st?q.indexOf(men)+1:0},get ochiq(){return ochiq},get q(){return q},get nasos(){return nasos},odam,
 get me(){return !!men&&car()===men.men},
 och(v=true){ochiq=v;soat=v?90:30},
 // smena uchun: navbat shu joyda qo'l bilan boshqariladi. o: n — mashina, ochiq, qol — NPC ga operator (o'yinchi) quyadi, qotgan — ochilib-yopilmaydi

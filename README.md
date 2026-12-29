@@ -78,6 +78,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/yangi.js` | Yangi missiyalar uchun umumiy yordamchilar: hududlar ro‘yxati, poyga trassasi va raqiblar, quvish, pistirma, saqlanadigan holat (`x.esda`, profilda `esda`) |
 | `static/hikoya.js` | «Andijonlik» bosh hikoyasi: 12 qism, tanlovlar va turli yakunlar |
 | `static/liga.js` | Tungi poyga ligasi: 16 hududda bittadan raqib va viloyat chempionati. Sovrin mashinalari `static/shop.js` da narxi −1 |
+| `static/quvgin.js` | Ko‘chadagi istalgan mashinani minish, YPX quvg‘ini: 1–5 yulduz, to‘siq, berkinish, rang almashtirish |
 | `static/izquvar.js` | Izquvar: 6 ta ish, dalil va guvohlar, aybdor har safar boshqa |
 | `static/biznes.js` | O‘z biznesing: choyxona, avtomoyka, novvoyxona. Ishchi, narx, kunlik daromad |
 | `static/xazina.js` | Bobur xazinasi: viloyat bo‘ylab 40 ta yashirin tanga va oxirgi sir |
