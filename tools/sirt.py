@@ -3,7 +3,7 @@
   python tools/sirt.py XOM static/sirt        kerakli paketlar: numpy, scipy, pillow
 
 Manba: Poly Haven (https://polyhaven.com) va ambientCG (https://ambientcg.com). XOM papkasida yetishmagan fayllar o'zi yuklab olinadi.
-Ikki xil fayl bor: "qiyalik" — R,G sirt qiyaligi, B och-to'qligi (gisht.webp kabi); "rang" — oddiy rangli surat.
+Ikki xil fayl bor: "qiyalik" — R,G sirt qiyaligi, B och-to'qligi (devor.webp kabi); "rang" — oddiy rangli surat.
 """
 import io
 import os

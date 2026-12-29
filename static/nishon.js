@@ -4,22 +4,21 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {U,NOISE,YV} from './mat.js';
-import {uNight} from './bino.js';
+import {uNight,uDc,uDn} from './bino.js';
 import {sirt,ek,guruhBuz} from './daraxt.js';
 import {dots,nightOnly} from './world.js';
 import {xiyobon} from './xiyobon.js';import {kopr} from './kopr.js';import {bobur} from './bobur.js';import {amir} from './amir.js';import {hokimiyat} from './hokimiyat.js';import {tumanjoy} from './tumanjoy.js';import {garajlar} from './garaj.js';import {shoxobchalar} from './shoxobcha.js';
 const PI=Math.PI,SUVOQ=0,GISHT=1,SHISHA=2,KOSHIN=3,METAL=4,GUMBAZ=5,OYNA=6,PANJARA=7,TOR=8,ORIN=9,YOL=10,PAT=11,YOGOCH=12,RAVOQ=13,TOSH=14,CHIM=15,NUR=16,MAYSA=17,SIGNAL=18,ASFALT=19;
-const gishtT=new T.TextureLoader().load('city/gisht.webp');gishtT.wrapS=gishtT.wrapT=T.RepeatWrapping;gishtT.anisotropy=8;
 export const MAT=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,side:T.DoubleSide});
-MAT.onBeforeCompile=s=>{Object.assign(s.uniforms,{uNight,uD:{value:sirt('devor')},uG:{value:gishtT},uY:{value:sirt('yolka')},uMs:{value:sirt('maysa',1)},uT:U.uT});
+MAT.onBeforeCompile=s=>{Object.assign(s.uniforms,{uNight,uD:{value:sirt('devor')},uDc,uDn,uY:{value:sirt('yolka')},uMs:{value:sirt('maysa',1)},uT:U.uT});
 s.vertexShader='attribute float aK;varying float vK;varying vec2 vU;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=aK;vU=uv;vP=position;');
-s.fragmentShader='uniform float uNight;uniform float uT;uniform sampler2D uD,uG,uY,uMs;varying float vK;varying vec2 vU;varying vec3 vP;'+NOISE+`float gR=.85,gM=0.;vec3 gE=vec3(0.);vec2 gB=vec2(0.);
+s.fragmentShader='uniform float uNight;uniform float uT;uniform sampler2D uD,uY,uMs;uniform highp sampler2DArray uDc,uDn;varying float vK;varying vec2 vU;varying vec3 vP;'+NOISE+`float gR=.85,gM=0.;vec3 gE=vec3(0.);vec2 gB=vec2(0.);
 float ln(float x,float w){float f=fwidth(x),d=abs(fract(x-.5)-.5);return 1.-smoothstep(w,w+f*1.2,d);}
 float yul(vec2 p){p=abs(fract(p)-.5);return min(max(p.x,p.y),(p.x+p.y)*.7071);}
 `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 c=diffuseColor.rgb;vec2 u=vU;int k=int(vK+.5);float fw=max(fwidth(u.x),fwidth(u.y));
-if(k==0||k==14){vec3 t=texture2D(uD,u*.31).rgb;gB=(t.rg-.5)*.7;c*=mix(.86,1.1,t.b)*mix(.93,1.05,vn(u*.35));if(k==14){vec2 q=u/vec2(1.1,.55);q.x+=.5*mod(floor(q.y),2.);float j=max(ln(q.x,.012),ln(q.y,.022))*(1.-smoothstep(.1,.5,fw));c*=mix(1.,.66,j)*mix(.94,1.05,h21(floor(q)));}}
-else if(k==1){vec3 t=texture2D(uG,u/vec2(2.08,1.2)).rgb;gB=(t.rg-.5)*.9;c*=mix(.78,1.18,t.b)*mix(.92,1.06,vn(u*.5));}
+if(k==0||k==14){vec3 t=texture2D(uD,u*.31).rgb;gB=(t.rg-.5)*.7;c*=mix(.86,1.1,t.b)*mix(.93,1.05,vn(u*.35));if(k==0){vec3 p=vec3(u/2.4,0.),n=texture(uDn,p).rgb,t2=texture(uDc,p).rgb*2.;gB=(n.rg-.5)*1.1;c*=t2*t2*mix(.75,1.,n.b);}if(k==14){vec2 q=u/vec2(1.1,.55);q.x+=.5*mod(floor(q.y),2.);float j=max(ln(q.x,.012),ln(q.y,.022))*(1.-smoothstep(.1,.5,fw));c*=mix(1.,.66,j)*mix(.94,1.05,h21(floor(q)));}}
+else if(k==1){bool q=c.r>c.g*1.9;vec3 p=q?vec3(u/1.2,5.):vec3(u/2.,3.),n=texture(uDn,p).rgb,t=texture(uDc,p).rgb*2.;gB=(n.rg-.5)*1.5;c*=t*t*mix(.7,1.,n.b)*mix(.92,1.06,vn(u*.5));}
 else if(k==2){vec2 q=u/vec2(1.45,1.6),i=floor(q);float f=max(ln(q.x,.028),ln(q.y,.022)),r=h21(i+7.);c*=mix(.75,1.2,r);gR=.07;gM=.92;gB=(vec2(h21(i),h21(i+3.))-.5)*.05;gE=vec3(1.,.78,.48)*step(.74,h21(floor(i/vec2(3.,2.))+floor(vP.z*.2)))*(.25+.5*h21(i+11.))*.8*uNight*(1.-f);c=mix(c,vec3(.20,.24,.28),f);gM=mix(gM,.2,f);gR=mix(gR,.5,f);}
 else if(k==3){vec2 q=u/.9;float s=yul(q),e=fw/.9,far=smoothstep(.15,.7,e);vec3 a=c;a=mix(a,vec3(.03,.36,.42),smoothstep(.31+e,.31-e,s));a=mix(a,vec3(.78,.76,.68),smoothstep(.035+e,.035,abs(s-.33)));a=mix(a,vec3(.72,.50,.16),smoothstep(.10+e,.10-e,s));vec2 z=abs(fract(q+.5)-.5);a=mix(a,vec3(.55,.62,.62),smoothstep(.12+e,.12-e,max(z.x,z.y)));c=mix(a,mix(c,vec3(.16,.36,.42),.5),far);gR=.32;}
 else if(k==4){gR=.34;gM=.75;c*=mix(.85,1.08,vn(u*3.));}

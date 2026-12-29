@@ -97,7 +97,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/panels.js` | Menyu, reyting, yutuqlar, grafika, telefonda yonbosh ekran |
 | `static/city.js`, `static/city/` | Haqiqiy Andijon viloyati: 16 tuman va shahar, ko‘chalar, uylar, daraxtlar, qatnov, yo‘l topish. O‘yinchi atrofi 2,5 km li bo‘laklarda yuklanadi |
 | `static/bino.js` | Binolar ko‘rinishi: devor, deraza va xona ichi, balkon, darvoza, peshtaxta, tomlar |
-| `tools/devor.py` | G‘isht teksturasini yasaydi |
+| `tools/devorlar.py` | Devor va tomlarning 14 xil haqiqiy suratini (suvoq, g‘isht, panel, travertin, profnastil, shifer, cherepitsa va boshqalar) bitta to‘plamga yig‘adi (`static/sirt/devorlar*.webp`) |
 | `tools/sirt.py` | Asfalt, bruschatka, suvoq, yer va barg teksturalarini haqiqiy suratlardan yasaydi (`static/sirt/`) |
 | `tools/daraxt.py` | Daraxt, buta va gullarni Blender ichida haqiqiy barg suratlaridan yasaydi (`static/daraxt/`) |
 | `tools/buyum.py` | Binolardagi konditsioner, antenna, hisoblagich, quyosh paneli kabi buyumlarni Blenderda yasaydi (`static/buyum/`), devor eskirishi teksturasini tayyorlaydi (`static/sirt/eski.webp`) |
@@ -137,7 +137,7 @@ Milliy Tiklanish ko‘chasi (`KOCHA`): Amir Temur chorrahasidan Pushkin bog‘i 
 
 Tuman markazlari (`static/tumanlar.js`, `static/hokimiyat.js`): 15 ta markazning bosh ko‘chasi va hokimiyat binosi. Ko‘cha o‘qi, eni, chorrahalari, bino o‘rni va tomoni OpenStreetMap’dan. Ko‘chaning ko‘kati, chiroq, svetofor va bekatlari, hokimiyatlarning ko‘rinishi va oldidagi maydon taxminiy. Istisnosi: Andijon shahri, Andijon, Asaka, Jalaquduq, Paxtaobod, Qo‘rg‘ontepa, Xo‘jaobod tumanlari va Xonobod hokimliklari Kun.uz va Daryo’dagi suratlarga qarab yasalgan (`static/hokimbino.js`; Xo‘jaobodning faqat kirish qismi suratda bor, qolgani taxminiy), Shahrixon hokimligi, Marhamat tumani belgisi va tank yodgorligi, Xonobod vokzali va stelasi Wikimedia Commons’dagi ochiq suratlarga qarab yasalgan (`static/tumanjoy.js`), lekin belgi, tank va stelaning aniq o‘rni taxminiy.
 
-Asfalt, bruschatka, suvoq, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Daraxt va gullar shu suratlar asosida [Blender](https://www.blender.org) da yasalgan. Hovli devorlari, darvozalar, tapchan, o‘yingoh, buta va gulzorlar joyi taxminiy (`static/hovli.js`). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
+Asfalt, bruschatka, suvoq, g‘isht, shifer, tuproq, maysa, po‘stloq va barg suratlari: [Poly Haven](https://polyhaven.com) va [ambientCG](https://ambientcg.com), CC0 (erkin foydalaniladi). Daraxt va gullar shu suratlar asosida [Blender](https://www.blender.org) da yasalgan. Hovli devorlari, darvozalar, tapchan, o‘yingoh, buta va gulzorlar joyi taxminiy (`static/hovli.js`). Ko‘chadagi ariq, simyog‘och, bekat, o‘rindiq va belgilar joyi taxminiy.
 
 Odam modellari, kiyim va sochlar MakeHuman va uning hamjamiyati e’lon qilgan CC0 (erkin foydalaniladigan) ma’lumotlardan yasalgan. Manbalar `tools/people.py` boshida yozilgan.
 
