@@ -101,7 +101,7 @@ async function quvvatla(){const k=S.kit,b=bak.v(),n=Math.round(YOQ.tok.narx*(100
 return N}
 // ---- yoqilg'i baki: faqat erkin sayrda, o'z mashinangda sarflanadi. Ish va missiyalarda yoqilg'i hisoblanmaydi
 export function makeBak({PR,own,car,erkin,say,beep,el,saqla,yol}){let px,pz,sak=0,ogoh=0;const B={
-get b(){return PR.bak??={k:'b92',v:70}},v:()=>B.b.v,tokli:()=>TOKLI.has(own().skin?.k),on:()=>car()===own()&&!own().skin?.slot&&erkin(),
+get b(){return PR.bak??={k:'b92',v:70}},v:()=>B.b.v,tokli:()=>TOKLI.has(own().skin?.k),on:()=>car()===own()&&!own().skin?.slot&&own().skin?.k!='ot'&&erkin(),
 tur(){const k=B.b.k;return B.tokli()?'tok':k=='tok'?'b92':k},kuch(c){if(c!==own()||!B.on())return 1;return B.b.v<=0?0:YOQ[B.tur()].kuch},
 quy(k,n){PR.bak={k,v:Math.round(cl(B.b.v+n,0,100)*10)/10};ogoh=0;saqla()},yol,
 tick(dt){const c=car(),on=B.on();el.hidden=!on;if(!on){px=undefined;return}if(px!==undefined){const d=Math.hypot(c.x-px,c.z-pz);if(d<4&&B.b.v>0&&Math.abs(c.v)>.3){PR.bak={k:B.b.k,v:Math.max(0,B.b.v-d/YOQ[B.tur()].m)};sak+=d;if(sak>400){sak=0;saqla()}}}px=c.x;pz=c.z;const v=B.b.v;if(v<=15&&ogoh<1){ogoh=1;say('Yoqilg‘i oz qoldi: shaxobchaga bor');beep(330,260)}if(v<=0&&ogoh<2){ogoh=2;say('Yoqilg‘i tugadi! Mashina zo‘rg‘a sudralyapti');beep(260,200,150)}

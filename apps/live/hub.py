@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import queue
+import random
 import secrets
 import threading
 import time
@@ -31,6 +32,8 @@ INVITE_SECONDS = 120
 RECONNECT_SECONDS = 20
 POLL_SECONDS = 15  # HTTP bilan ulangan o'yinchi shuncha jim tursa, chiqib ketgan hisoblanadi
 TICK = 0.05
+CONVOY, BREAKS = 70, 3  # karvonda mashinalar orasi (metr) va necha marta uzilsa tugashi
+HEAD_START = 10  # quvla-topda qochuvchiga beriladigan soniya
 FIELD = (430.0, -186.0)  # stadion markazi
 
 
@@ -89,6 +92,8 @@ class Game:
         self.end = time.monotonic() + self.mission["time"] + 3
         self.got, self.sent = set(), 0.0
         self.ball, self.score, self.finished = [*FIELD, 0.0, 0.0], [0, 0], []
+        self.start, self.gap, self.breaks = time.monotonic(), 0.0, 0  # karvon: qancha vaqtdan beri uzilgan, necha marta
+        self.runner, self.hold, self.seen = None, 0.0, None  # quvla-top: qochuvchi, tutib turilgan vaqt, oxirgi ko'ringan joyi
 
     @property
     def current(self) -> dict:
@@ -355,7 +360,11 @@ class Hub:
     def begin(self, room: Room, key: str) -> None:
         room.game = Game(key)
         mission = room.game.mission
-        for i, m in enumerate(room.members.values()):
+        team = list(room.members.values())
+        if mission["steps"][0]["k"] == "quvla":  # qochuvchi tasodifiy, u birinchi (oldindagi) mashinani oladi
+            room.game.runner = random.choice(team)
+            team.sort(key=lambda m: m is not room.game.runner)
+        for i, m in enumerate(team):
             m.pos, m.lap = None, 0
             x, z = mission["start"]
             cars = mission.get("cars")
@@ -392,6 +401,12 @@ class Hub:
                 text = (f"{'G‘arbdagi' if side else 'Sharqdagi'} darvozaga ur! "
                         f"Sizlar {game.score[side]}, raqib {game.score[1 - side]}")
                 target = game.ball[:2]
+            elif step["k"] == "karvon":
+                late = self.straggler(team)
+                text += (f" Karvon uzildi: {late.name} orqada qoldi, kutinglar! ({game.breaks}/{BREAKS})" if late
+                         else f" Karvon butun. Yetib keldi: {sum(x.near(step['q'], 30) for x in team)}/{size}")
+            elif step["k"] == "quvla":
+                target, text = self.chase_view(game, m, team)
             elif step["k"] == "race":
                 place = 1 + sum(self.race_key(x, step) > self.race_key(m, step) for x in team if x is not m)
                 if m in game.finished:
@@ -400,6 +415,58 @@ class Hub:
                     text, target = f"Nuqta {m.lap + 1}/{len(step['R'])}, {place}-o‘rindasan", step["R"][m.lap]
             self.send(m.uid, {"t": "mis", "name": game.mission["name"], "i": game.step + 1,
                               "n": len(game.mission["steps"]), "txt": text, "q": target, "left": left, "items": items})
+
+    # --- kelin karvoni: mashinalar bir-biridan uzoqlashib ketmasligi kerak
+    @staticmethod
+    def straggler(team: list):
+        """Eng yaqin sherigidan ham CONVOY metrdan uzoqda qolgan (yoki mashinadan tushgan) odam."""
+        for m in reversed(team):
+            others = [x.pos for x in team if x is not m and x.pos]
+            if m.pos and others and (max(m.pos[4], m.pos[5]) < 0
+                                     or min(math.hypot(m.pos[0] - p[0], m.pos[1] - p[1]) for p in others) > CONVOY):
+                return m
+        return None
+
+    def convoy(self, room: Room, dt: float) -> None:
+        game, team = room.game, list(room.members.values())
+        if time.monotonic() - game.start < 15:  # avval hamma mashinaga o'tirib olsin
+            return
+        if not self.straggler(team):
+            game.gap = 0.0
+            return
+        before, game.gap = game.gap, game.gap + dt
+        if before < 6 <= game.gap:
+            game.breaks += 1
+            if game.breaks >= BREAKS:
+                room.game = None
+                self.say(room, {"t": "end", "ok": False, "why": "Karvon uch marta uzildi: kelin yarim yo‘lda qoldi."})
+                self.info(room)
+            else:
+                self.push(room)
+
+    # --- quvla-top
+    @staticmethod
+    def chase_view(game: Game, m: Member, team: list) -> tuple:
+        run, t = game.runner, time.monotonic() - game.start
+        near = [math.hypot(x.pos[0] - run.pos[0], x.pos[1] - run.pos[1]) for x in team if x is not run and x.pos and run.pos]
+        if m is run:
+            return None, (f"Qoch! Sen qochuvchisan. Eng yaqin quvlovchi: {round(min(near))} m" if near else "Qoch!")
+        if t < HEAD_START:
+            return None, f"{run.name} qochyapti. {math.ceil(HEAD_START - t)} soniyadan keyin quvasizlar!"
+        return game.seen, f"{run.name}ni tut! Belgi — oxirgi ko‘ringan joyi. Yaqin borib, ushlab tur."
+
+    def chase(self, room: Room, dt: float) -> None:
+        game, run, t = room.game, room.game.runner, time.monotonic() - room.game.start
+        hunters = [m for m in room.members.values() if m is not run]
+        if not run.pos or t < HEAD_START:
+            return
+        distance = min((math.hypot(m.pos[0] - run.pos[0], m.pos[1] - run.pos[1]) for m in hunters if m.pos), default=1e9)
+        # joyi har 10 soniyada bir ko'rinadi; yaqin borilsa yoki juda uzoqqa qochsa — doim
+        if game.seen is None or distance < 60 or distance > 900 or int(t / 10) != int((t - dt) / 10):
+            game.seen = run.pos[:2]
+        game.hold = game.hold + dt if distance < 8 else 0.0
+        if game.hold > 1.5:
+            self.win(room, hunters)
 
     @staticmethod
     def race_key(m: Member, step: dict) -> tuple:
@@ -459,6 +526,8 @@ class Hub:
             return self.win(room, game.finished[:1])
         if game.current["k"] == "goal" and game.score[0] != game.score[1]:
             return self.win(room, team[0 if game.score[0] > game.score[1] else 1::2])
+        if game.current["k"] == "quvla" and game.runner in team:  # tutolmadilar
+            return self.win(room, [game.runner])
         draw = game.current["k"] == "goal"
         room.game = None
         self.say(room, {"t": "end", "ok": False,
@@ -470,6 +539,8 @@ class Hub:
         step = game.current
         if any(m.pos is None for m in team):
             return False
+        if step["k"] == "karvon":
+            return self.straggler(team) is None and all(m.near(step["q"], 30) for m in team)
         if step["k"] == "all":
             return all(m.near(step["q"], 4.5) for m in team)
         if step["k"] == "split":
@@ -516,6 +587,12 @@ class Hub:
                     self.push(room)
                 self.football(room, dt) if game.current["k"] == "goal" else slow and self.race(room)
             elif not slow:
+                continue
+            elif game.current["k"] == "quvla":
+                if t - game.sent > 0.9:
+                    self.push(room)
+                self.chase(room, dt * 3)
+            elif game.current["k"] == "karvon" and self.convoy(room, dt * 3) or room.game is None:
                 continue
             elif self.step_done(room):
                 game.step += 1

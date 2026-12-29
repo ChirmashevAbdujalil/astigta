@@ -104,4 +104,25 @@ MISSIONS = {
             {"k": "ride", "q": n(0, -58), "t": "Yangi kampus bosh binosiga birga yetib boringlar!"},
         ],
     },
+    "karvon": {
+        "name": "Kelin karvoni", "info": "Hamma o‘z mashinasida, kelinni to‘yxonagacha karvonni uzmay olib borish",
+        "time": 420, "pay": 180000, "start": [351, 65.5],
+        "cars": [[0, 351, 65.5, 1.5708], [7, 342, 65.5, 1.5708], [8, 333, 65.5, 1.5708], [11, 324, 65.5, 1.5708]],
+        "steps": [{"k": "karvon", "q": q, "t": t} for q, t in (
+            ([741, 61.6], "Bobur shoh ko‘chasidan sharqqa yuringlar."),
+            ([1188.8, 54.6], "Signal chalib, sekin yuringlar."),
+            ([1591.8, 54.2], "To‘g‘riga, vokzal tomonga."),
+            ([2073.4, 123], "Shahar markazidan o‘tyapsizlar: bir-biringizni ko‘zdan qochirmang!"),
+            ([2336.8, -140], "Chapga burilinglar."),
+            ([2586, -529.8], "Oz qoldi!"),
+            ([2469, -1076], "To‘yxona oldiga birga kiringlar!"),
+        )],
+    },
+    "quvla": {
+        "name": "Quvla-top", "info": "Bittasi qochadi, qolganlar mashinada qidiradi. Qochuvchi tasodifiy",
+        "time": 150, "pay": 110000, "consolation": 40000, "start": n(-14, 30),
+        # birinchi mashina — qochuvchiniki
+        "cars": [[11, *n(20, 30.8), 1.5708], [0, *n(-21, 30.8), 1.5708], [8, *n(-28, 30.8), 1.5708], [12, *n(-35, 30.8), 1.5708]],
+        "steps": [{"k": "quvla", "t": ""}],
+    },
 }

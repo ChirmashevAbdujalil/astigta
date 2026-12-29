@@ -72,6 +72,20 @@ JOBS = {
     "Marmar tosh ustasi", "Beton mikser haydovchisi", "Qurilish prorabi yordamchisi", "Fabrika ta’minotchisi",
     "Xodimlar avtobusi haydovchisi", "Mebel yetkazib yig‘uvchi", "Hunarmandlar ko‘rgazmasi",
     "Dashtga suv tashuvchi", "Pichan g‘amlovchi", "Dam oluvchilar transferi", "Sayohat gidi",
+    # bosh hikoya (static/hikoya.js)
+    "1-qism. Shaharga birinchi qadam", "2-qism. Bozordagi birinchi pul", "3-qism. Ijara xona", "4-qism. Do‘stning siri",
+    "5-qism. Yaltiroq taklif", "6-qism. Izidan", "7-qism. Ehtiyot qismlar rastasi", "8-qism. Tungi ombor",
+    "9-qism. Katta yo‘lda quvish", "10-qism. Yuzma-yuz", "11-qism. Rost gap", "12-qism. Andijonlik",
+    # tungi poyga ligasi (static/liga.js, hududlar static/yangi.js da)
+    "Tungi poyga: Andijon shahri", "Tungi poyga: Andijon tumani", "Tungi poyga: Asaka", "Tungi poyga: Baliqchi",
+    "Tungi poyga: Bo‘ston", "Tungi poyga: Buloqboshi", "Tungi poyga: Izboskan", "Tungi poyga: Jalaquduq",
+    "Tungi poyga: Xo‘jaobod", "Tungi poyga: Qo‘rg‘ontepa", "Tungi poyga: Marhamat", "Tungi poyga: Oltinko‘l",
+    "Tungi poyga: Paxtaobod", "Tungi poyga: Shahrixon", "Tungi poyga: Ulug‘nor", "Tungi poyga: Xonobod",
+    "Viloyat chempionati",
+    # izquvar, biznes, xazina, ot (static/izquvar.js, biznes.js, xazina.js, otbozi.js)
+    "Yo‘qolgan Cobalt", "Qalbaki pullar", "Yo‘qolgan zebigardon", "Ko‘rgazmadagi qo‘lyozma", "To‘yona konverti",
+    "Yo‘qolgan arg‘umoq", "O‘z choyxonang", "O‘z avtomoykang", "O‘z novvoyxonang", "Bobur xazinasi",
+    "Xazinaning oxirgi siri", "Ot minish darsi", "Otda chopar", "Ot poygasi", "Ko‘pkari",
 }
 # static/hokim.js: faqat hokim etib tayinlangan o'yinchiga ochko beradi
 HOKIM = {
@@ -79,6 +93,10 @@ HOKIM = {
     "Hudud byudjeti", "Tadbirkorlar uchrashuvi", "Sayyor qabul", "Navro‘z sayli", "Hokimlar kengashi",
 }
 MISSIONS = SOLO | JOBS
+STORY = {name for name in JOBS if re.match(r"\d+-qism\.", name)}
+LEAGUE = {name for name in JOBS if name.startswith("Tungi poyga: ")}
+CASES = {"Yo‘qolgan Cobalt", "Qalbaki pullar", "Yo‘qolgan zebigardon", "Ko‘rgazmadagi qo‘lyozma", "To‘yona konverti",
+         "Yo‘qolgan arg‘umoq"}
 DAILY = {"day": 10, "week": 2, "exam": 2, "coop": 10}  # 24 soatda ko'pi bilan nechta natija ochko beradi
 
 
@@ -178,13 +196,18 @@ AWARDS = [
     ("c1", "👥", "Jamoa ruhi", "Do‘sting bilan birga missiya bajar", "coop", 1),
     ("c20", "🚀", "Ajralmas jamoa", "20 marta birga o‘yna", "coop", 20),
     ("hk", "🏛️", "El ishonchi", "Hokim sifatida 5 ta ishni bajar", "hokim", 5),
+    ("hik", "📖", "Andijonlik", "Bosh hikoyaning 12 qismini tugat", "story", 12),
+    ("lig", "🏁", "Viloyat aylanasi", "16 hududning hammasida tungi poygaga chiq", "league", 16),
+    ("izq", "🔎", "O‘tkir ko‘z", "Izquvarning 6 ta ishini yop", "cases", 6),
+    ("xaz", "💰", "Bobur merosxo‘ri", "Bobur xazinasining oxirgi sirini top", "treasure", 1),
+    ("ot", "🐎", "Chavandoz", "Ot poygasi va ko‘pkarida qatnash", "horse", 2),
     ("shop", "🧢", "Didli odam", "Do‘kondan 5 ta narsa ol", "items", 5),
 ]
 
 
 def metrics(uid: int) -> dict:
     m = dict.fromkeys(("missions", "days", "weeks", "best", "attendance", "types", "exams", "exam", "friends", "coop",
-                       "items", "jobs", "hokim"), 0)
+                       "items", "jobs", "hokim", "story", "league", "cases", "treasure", "horse"), 0)
     types, solo, ruled = set(), set(), set()
     for kind, coop, d, pts in Result.objects.filter(player=uid).order_by().values_list("kind", "coop", "data", "pts"):
         if kind == "day":
@@ -205,6 +228,8 @@ def metrics(uid: int) -> dict:
         elif isinstance(d.get("name"), str) and d["name"] in HOKIM and pts:
             ruled.add(d["name"])
     m["types"], m["missions"], m["jobs"], m["hokim"] = len(types), len(solo), len(solo & JOBS), len(ruled)
+    m["story"], m["league"], m["cases"] = len(solo & STORY), len(solo & LEAGUE), len(solo & CASES)
+    m["treasure"], m["horse"] = len(solo & {"Xazinaning oxirgi siri"}), len(solo & {"Ot poygasi", "Ko‘pkari"})
     m["friends"] = len(Friendship.ids(uid))
     m["items"] = len((Player.objects.values_list("profile", flat=True).get(id=uid) or {}).get("own", []))
     return m
@@ -247,6 +272,10 @@ def clean_profile(d: dict):
         ish = {k: number(v, 0, 9999) for k, v in list(ish.items())[:60]
                if ident.fullmatch(k) and type(v) in (int, float)}
         profile["ish"] = ish
+    esda = d.get("esda")  # hikoya, liga, biznes va xazinaning holati: {"hk": 5, "lg": 7}
+    if isinstance(esda, dict) and esda:
+        profile["esda"] = {k: number(v, 0, 10 ** 9) for k, v in list(esda.items())[:150]
+                           if ident.fullmatch(k) and type(v) in (int, float)}
     bak = d.get("bak")  # mashina baki: {"k": yoqilg'i turi, "v": foiz}
     if (isinstance(bak, dict) and bak.get("k") in ("metan", "gaz", "b92", "b95", "tok")
             and type(bak.get("v")) in (int, float) and 0 <= bak["v"] <= 100):

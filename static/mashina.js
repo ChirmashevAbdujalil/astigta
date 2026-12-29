@@ -183,9 +183,10 @@ const r=d.wh,t=d.tw/2,rr=r*(k=='sport'?.74:d.kata?.62:.66),tyre=new T.LatheGeome
 for(const[q,f]of[[tyre.toNonIndexed(),()=>tu],[disc.toNonIndexed(),(u,v)=>[(pad+u*rs)/CW,1-(ry+(1-v)*rs)/CH]]]){WP.push(...q.attributes.position.array);WN.push(...q.attributes.normal.array);const a=q.attributes.uv;for(let i=0;i<a.count;i++)WU.push(...f(a.getX(i),a.getY(i)))}wg.setAttribute('position',new T.Float32BufferAttribute(WP,3));wg.setAttribute('normal',new T.Float32BufferAttribute(WN,3));wg.setAttribute('uv',new T.Float32BufferAttribute(WU,2));
 const wz0=at(wd,.42)-t-.015,wheels=[];d.ax.forEach((x,i)=>{const wz=d.wzs?.[i]??wz0,e=(d.whs?.[i]??d.wh)/d.wh,f=(d.tws?.[i]??d.tw)/d.tw;for(const s of[1,-1]){wheels.push([x,s*wz,s,i,e,f]);if(d.dual&&i)wheels.push([x,s*(wz-d.tw-.02),s,i,e,f])}});return{d,geo,wg,tx,wheels,half:y=>at(wd,y)}}
 // kuzov uzunligining yarmi: to'qnashuv va masofa uchun
-export const yarim=k=>(MODEL[k]??MODEL.nexia).L/2;
+const OT={d:{L:2.2,W:.7,H:1.65}}; // ot (ot.js) ham «mashina» sifatida yuradi
+export const yarim=k=>k=='ot'?1.1:(MODEL[k]??MODEL.nexia).L/2;
 export const kata=k=>!!MODEL[k]?.kata;
-export const get=k=>kesh[k]??=MODEL[k]?.qur?MODEL[k].qur(small):build(MODEL[k]?k:'nexia');
+export const get=k=>k=='ot'?OT:kesh[k]??=MODEL[k]?.qur?MODEL[k].qur(small):build(MODEL[k]?k:'nexia');
 // pushti joy bo'yaladi, ko'kish qora — oyna (yaltiroq), qolgani plastik va rezina
 const mat=(k,c)=>mats[k+c]??=(()=>{const lak=MODEL[k].lak??0,m=new T.MeshStandardMaterial({map:get(k).tx,color:c,alphaTest:.5,roughness:.3,metalness:.05,envMapIntensity:1.05});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);float pk=max(0.,min(tx.r,tx.b)-tx.g);tx.rgb-=vec3(pk,0.,pk);float gl=smoothstep(.0018,.0045,tx.b-tx.r)*(1.-step(.25,tx.b))*step(tx.r,.12)*(1.-smoothstep(0.,.05,pk))${lak?'*step(.309,vMapUv.y)':''};diffuseColor=vec4(tx.rgb*(1.+gl*2.)+pk*diffuse,tx.a);`)
 .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.55,.2,smoothstep(.1,.6,pk)),.06,gl);').replace('#include <metalnessmap_fragment>',`float metalnessFactor=mix(${lak?`${lak}*smoothstep(.1,.6,pk)+.05`:'.08'},.7,gl);`)};m.customProgramCacheKey=()=>'mashina'+lak;return m})();

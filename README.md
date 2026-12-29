@@ -42,7 +42,7 @@ Xaritada (M) joy yoki ko‘cha nomini qidiring yoki xaritaning o‘zini bosing. 
 | O‘quv kuni | 10 | 10 ta |
 | O‘quv haftasi | hafta bali (0–100) | 2 ta |
 | Sessiya | balning yarmi (0–50) | 2 ta |
-| Do‘stlar bilan missiya | 15, futbol yoki poygada yutsa 20 | 10 ta |
+| Do‘stlar bilan missiya | 15, futbol, poyga yoki quvla-topda yutsa 20 | 10 ta |
 
 Jamoa va hudud ochkosi eng yaxshi 10 a’zosining yig‘indisi. Yakka natijalar brauzerdan keladi: chegaralar soxtalashtirishni cheklaydi, lekin butunlay yo‘qotmaydi. Sovrinli tanlov o‘tkazsangiz, g‘oliblarni admin panelda tekshiring; soxta natijaning ochkosini u yerda 0 qilsa bo‘ladi.
 
@@ -75,6 +75,14 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/shoxobcha.js` | 44 ta yoqilg‘i shaxobchasi (metan, propan, benzin; benzinda elektromobil quvvatlagichi ham): joylari, binosi, navbat yo‘lagi |
 | `static/navbat.js` | Shaxobchadagi jonli navbat: mashinalar keladi, kutadi, quydiradi, ketadi; haydovchilardan navbat so‘rash va tortishuv. Mashina baki ham shu yerda (`makeBak`): faqat erkin sayrda sarflanadi, yoqilg‘i turi kuchga ta’sir qiladi |
 | `static/quyish.js` | «Yoqilg‘i va navbat» bo‘limidagi 10 ta missiya. Nomlari `JOBS` da ham turadi |
+| `static/yangi.js` | Yangi missiyalar uchun umumiy yordamchilar: hududlar ro‘yxati, poyga trassasi va raqiblar, quvish, pistirma, saqlanadigan holat (`x.esda`, profilda `esda`) |
+| `static/hikoya.js` | «Andijonlik» bosh hikoyasi: 12 qism, tanlovlar va turli yakunlar |
+| `static/liga.js` | Tungi poyga ligasi: 16 hududda bittadan raqib va viloyat chempionati. Sovrin mashinalari `static/shop.js` da narxi −1 |
+| `static/izquvar.js` | Izquvar: 6 ta ish, dalil va guvohlar, aybdor har safar boshqa |
+| `static/biznes.js` | O‘z biznesing: choyxona, avtomoyka, novvoyxona. Ishchi, narx, kunlik daromad |
+| `static/xazina.js` | Bobur xazinasi: viloyat bo‘ylab 40 ta yashirin tanga va oxirgi sir |
+| `static/otbozi.js` | Ot minish darsi, choparlik, ot poygasi, ko‘pkari |
+| `static/ot.js`, `static/ot/` | Ot: 6 xil tus, qadam, yo‘rtish, chopish va chavandoz. Modelini `tools/ot.py` yasaydi |
 | `static/ichki.js` | Binolarning ichi: har bir binoga kirsa bo‘ladi (eshigi to‘silgan bo‘lsa, ko‘chadan yetib boriladigan yon kirish topiladi va «KIRISH» taxtachasi qo‘yiladi), 26 xil xona (uy, kvartira, do‘kon, bank, shifoxona, sex…). Xona kirganda yasaladi, chiqqanda o‘chiriladi |
 | `static/hayot.js` | Ko‘cha hayoti: gaplashib turganlar, bekatda kutayotganlar, bozor rastalari, koptok o‘ynayotgan bolalar |
 | `static/mashina.js` | Mashinalar: Damas, Conecto avtobusi, Matiz, Nexia, Cobalt, Gentra, Camaro, Isuzu furgoni. Yangi model uchun `MODEL` ga o‘lchamlari va chizmasini qo‘sh |

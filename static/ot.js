@@ -1,0 +1,38 @@
+// Ot: model tools/ot.py dan (static/ot/), harakati shu yerda hisoblanadi — qadam, yo'rtish, chopish. Oyoqlar yerni sirg'antirmay bosadi (IK).
+// O'yin uchun ot — «mashina»ning bir turi (k:'ot'): body() shu yerdagi otBody ni chaqiradi, shuning uchun raqiblar ham ypx.js dagi x.avto bilan yuradi.
+import * as T from 'three';
+import {scene} from './world.js';
+import {person,drop,minib,lod} from './people.js';
+const PI=Math.PI,{smoothstep:SS,clamp:CL,lerp:LE}=T.MathUtils;
+// tuslari: [nomi, tana, yol va dum, paypoq (oq oyoq) 0..1, qashqa (peshonadagi oq chiziq)]
+export const TUS=[['To‘riq',0x7a3a1c,0x120c0a,0,0],['Qora',0x1c1614,0x0c0a0a,0,1],['Jiyron',0x9a4a1e,0xa05a2a,1,1],['Oq bo‘z',0xc9c6c0,0xb4b0a8,0,0],['Saman',0xc09050,0x1a120c,0,0],['Kulrang',0x77777a,0x2c2c30,0,1]];
+export const MODELOT={L:2.2,W:.7,H:1.65};
+let G=null,B=null,kut=null;const mats={},TIRIK=new Set;
+export const otYukla=()=>kut??=(async()=>{const u=new URL('./ot/',import.meta.url),j=await(await fetch(new URL('ot.json',u))).json(),r=await fetch(new URL('ot.bin',u));if(!r.ok)throw Error('ot.bin '+r.status);const D=await r.arrayBuffer();B=j.b;
+G=j.l.map(([o,n,m])=>{const g=new T.BufferGeometry,q=new Int16Array(D,o,n*4),P=new Float32Array(n*3);for(let i=0;i<n;i++)for(let k=0;k<3;k++)P[i*3+k]=q[i*4+k]/5000;const at=(i,s,A,z,w)=>g.setAttribute(s,new T.BufferAttribute(new A(D,o+n*i,n*z),z,w));
+g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Int8Array(D,o+n*8,n*4),4),3,0,true));at(12,'aC',Uint8Array,4,true);at(16,'skinIndex',Uint8Array,4,false);at(20,'skinWeight',Uint8Array,4,true);
+g.setIndex(new T.BufferAttribute(new(n>65535?Uint32Array:Uint16Array)(D,o+n*24,m),1));g.boundingSphere=new T.Sphere(new T.Vector3(.2,1.1,0),1.8);return g});for(const h of TIRIK)h.tik();return G})().catch(e=>{kut=null;throw e});
+const mat=i=>mats[i]??=(()=>{const[,a,b,p,q]=TUS[i]??TUS[0],m=new T.MeshStandardMaterial({roughness:.62,metalness:0,side:T.DoubleSide,envMapIntensity:.8});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uA:{value:new T.Color(a)},uB:{value:new T.Color(b)},uP:{value:new T.Vector2(p,q)}});
+s.vertexShader='attribute vec4 aC;varying vec4 vC;varying vec3 vR;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvC=vec4(aC.rgb*aC.rgb*1.44,aC.a);vR=position;');
+s.fragmentShader='uniform vec3 uA,uB;uniform vec2 uP;varying vec4 vC;varying vec3 vR;\n'+s.fragmentShader.replace('#include <color_fragment>',`{float ter=smoothstep(.2,.3,vC.a)*(1.-smoothstep(.7,.8,vC.a)),yol=smoothstep(.7,.8,vC.a);vec3 c=uA*vC.rgb*(.94+.06*sin(vR.y*210.+sin(vR.x*160.)*2.));
+float oq=max(uP.x*(1.-smoothstep(.34,.4,vR.y+sin(vR.x*60.)*.012)),uP.y*step(.95,vR.x)*step(1.5,vR.y)*(1.-smoothstep(.016,.026,abs(vR.z)))*step(.02,vR.y+vR.x*.895-2.655));c=mix(c,vec3(.72,.69,.64),oq);diffuseColor.rgb=mix(mix(vC.rgb,c,ter),uB*vC.rgb,yol);}`)};m.customProgramCacheKey=()=>'ot';return m})();
+// yurish turlari: o — [o'ng old, chap old, o'ng orqa, chap orqa] fazasi, b — yerda turish ulushi, h — ko'tarish
+const YUR=[{o:[.25,.75,0,.5],b:.62,h:.10},{o:[.5,1,0,.5],b:.46,h:.17},{o:[1.06,.92,.62,.5],b:.27,h:.26}],OYOQ=[[5,1],[11,1],[8,-1],[14,-1]],fr=x=>x-Math.floor(x),bur=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
+class Ot{constructor(p,tus,rider){Object.assign(this,{p,tus,v:0,ph:Math.random(),t:Math.random()*9,far:0,men:true});TIRIK.add(this);if(rider){this.rg=new T.Group;this.rg.rotation.y=PI/2;p.add(this.rg);this.r=person(this.rg,rider)}if(G)this.tik();else otYukla().catch(e=>console.warn('ot',e))}
+tik(){const L=B.map(([n,o,x,y,z])=>{const b=new T.Bone;b.q=[x,y,z];return b});B.forEach(([,o],i)=>{const b=L[i],f=o<0?[0,0,0]:L[o].q;b.position.set(b.q[0]-f[0],b.q[1]-f[1],b.q[2]-f[2]);b.p0=b.position.clone();if(o>=0)L[o].add(b)});
+this.g=new T.Group;this.m=new T.SkinnedMesh(G[0],mat(this.tus));this.g.add(L[0],this.m);this.m.castShadow=this.m.receiveShadow=true;this.m.boundingSphere=G[0].boundingSphere;this.g.updateMatrixWorld(true);this.m.bind(new T.Skeleton(L));this.b=L;this.p.add(this.g);
+this.oy=OYOQ.map(([i,s])=>{const[a,b,c]=[L[i].q,L[i+1].q,L[i+2].q];return{i,s,a,c,l1:Math.hypot(b[0]-a[0],b[1]-a[1]),l2:Math.hypot(c[0]-b[0],c[1]-b[1]),r1:bur(a,b),r2:bur(b,c)}});this.yur(0,0)}
+tick(dt,kam){const e=this.p.matrixWorld.elements,x=this.p.position.x,z=this.p.position.z;if(this.x!==undefined&&dt>0){const d=(x-this.x)*Math.cos(this.p.rotation.y)-(z-this.z)*Math.sin(this.p.rotation.y),v=Math.abs(d)>5?this.v:CL(d/dt,-3,20);this.v+=(v-this.v)*(1-Math.exp(-dt*7))}this.x=x;this.z=z;if(!this.m||!this.p.visible)return;
+const d=Math.hypot(x-kam.x,z-kam.z);if(d>260){this.g.visible=false;if(this.rg)this.rg.visible=false;return}this.g.visible=true;const f=d>(this.far?20:24)?1:0;if(f!==this.far){this.far=f;this.m.geometry=G[f]}this.yur(this.v,dt);if(this.rg){this.rg.visible=this.men;if(this.men){lod(this.r,d<10?0:d<30?1:2);const k=SS(this.v,1.5,3),c=SS(this.v,5.2,7.5),q=this.b[0];minib(this.r,dt,k*(1-c)*.5+c);const s=(k-c)*Math.max(0,Math.sin(this.ph*4*PI))*.09;this.rg.position.set(-.13-c*.02,q.position.y-q.p0.y+.60+s+c*.05+Math.sin(q.rotation.z)*.25,0)}}}
+yur(v,dt){this.t+=dt;const t=this.t,w=SS(Math.abs(v),.15,.9),y=SS(v,2,3),c=SS(v,5.2,7.2),a=Math.abs(v),st=LE(LE(1.75,1+a*.48,y),2.1+a*.27,c);this.ph=fr(this.ph+v*dt/st+1);const ph=this.ph,q=(f)=>LE(LE(YUR[0][f],YUR[1][f],y),YUR[2][f],c),be=q('b'),h=q('h')*w,A=Math.min(.5,st*be/2)*w,L=this.b,T2=2*PI;
+// gavda: yo'rtganda bir qadamda ikki marta, chopganda bir marta ko'tariladi va tebranadi
+const by=w*((1-y)*.012*Math.cos(ph*2*T2)+(y-c)*.035*Math.cos(ph*2*T2+1)+c*.075*Math.sin(T2*(ph-.52))-.02-c*.03),bp=w*((1-y)*.012*Math.sin(ph*2*T2)+c*.075*Math.sin(T2*(ph-.30))),tn=L[0];tn.position.y=tn.p0.y+by;tn.rotation.set(w*(1-c)*.02*Math.sin(ph*T2),0,bp);const cb=Math.cos(bp),sb=Math.sin(bp);
+this.oy.forEach((o,n)=>{const of=LE(LE(YUR[0].o[n],YUR[1].o[n],y),YUR[2].o[n],c),f=fr(ph-of+2),B0=L[o.i],B1=L[o.i+1],B2=L[o.i+2];let x,up=0,pa=0;if(f<be){const k=f/be;x=A*(1-2*k);const e=SS(k,.72,1)*w;up=e*.05;pa=-e*.55-w*c*.18*Math.sin(k*PI)}else{const s=(f-be)/(1-be),k=s*s*(3-2*s);x=A*(2*k-1);up=h*Math.sin(PI*Math.min(1,s*1.08))**1.1*(o.s<0?.85:1)+.05*w*(1-SS(s,0,.3));pa=-w*(.55*(1-SS(s,0,.15))+(1.1+.3*c)*Math.sin(PI*Math.min(1,s*1.15)))}
+// nishonni gavda sanog'iga o'tkazish
+const X0=o.c[0]+x-tn.q[0]+(o.s>0?.04:-.04)*w*(y),Y0=o.c[1]+up-tn.position.y,X=X0*cb+Y0*sb+tn.q[0],Y=-X0*sb+Y0*cb+tn.p0.y;let ax=o.a[0],ay=o.a[1],dx=X-ax,dy=Y-ay,d=Math.hypot(dx,dy);const M=(o.l1+o.l2)*.998;if(d>M){ax+=dx/d*(d-M);ay+=dy/d*(d-M);d=M}
+const g=Math.atan2(dy,dx),al=Math.acos(CL((o.l1*o.l1+d*d-o.l2*o.l2)/(2*o.l1*d),-1,1)),g1=g+o.s*al,kx=ax+Math.cos(g1)*o.l1,ky=ay+Math.sin(g1)*o.l1,g2=Math.atan2(Y-ky,X-kx),R1=g1-o.r1,R2=g2-o.r2;B0.position.set(B0.p0.x+ax-o.a[0],B0.p0.y+ay-o.a[1],B0.p0.z);B0.rotation.z=R1;B1.rotation.z=R2-R1;B2.rotation.z=pa-bp-R2});
+const s=Math.sin,qo=1-w,no=w*((1-y)*.045*s(ph*2*T2+.6)+(y-c)*.02*s(ph*2*T2)+c*.10*s(T2*(ph-.12)));L[1].rotation.set(0,qo*s(t*.23)*.12,-.02*w-c*.24+no+qo*(-.05+.05*s(t*.4)));L[2].rotation.set(qo*s(t*.9)*.02,qo*s(t*.31+1)*.16,c*.20-no*.6+qo*.04*s(t*.7));L[3].rotation.set(0,s(t*1.3)*.09*(1+qo),-c*.62-(y-c)*.25+s(t*.8)*.03);L[4].rotation.set(0,s(t*1.3-.7)*.2,-c*.35+c*.1*s(ph*T2))}
+yop(){TIRIK.delete(this);if(this.r)drop(this.r);this.m?.skeleton.dispose()}}
+export const otTick=(dt,kam)=>{for(const o of TIRIK){let r=o.p;while(r.parent)r=r.parent;if(r!==scene)o.yop();else o.tick(dt,kam)}};
+// [guruh, bo'yi] — game.js dagi body() bilan bir xil javob. c — tus raqami, o.chavandoz — ustidagi odamning ko'rinishi
+export function otBody(c,o={}){const p=new T.Group;scene.add(p);p.userData.ot=new Ot(p,c,o.chavandoz);return[p,MODELOT.H]}

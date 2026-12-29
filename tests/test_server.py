@@ -194,6 +194,38 @@ async def team():
        [bool(e and e["win"]) for e in ends] == [True, False, False, False] or print(ends, host.seen[-6:]))
     points = [call("/api/rating", cookie=p.cookie)[1]["me"]["p"] for p in T[:3]]
     ok("jamoa missiyalari ochko beradi", points == [130, 120, 125] and "Jamoa ruhi" in str(call("/api/awards", cookie=host.cookie)[1]))
+    # kelin karvoni: hamma birga yetib borishi kerak, orqada qolgan bo'lsa, bekat o'tilmaydi
+    await host.send(t="start", k="karvon")
+    begin = [await p.wait("begin", where=lambda m: m["name"] == "Kelin karvoni") for p in T]
+    first = (await host.wait("mis", where=lambda m: m["name"] == "Kelin karvoni"))["q"]
+
+    async def drive(spots):
+        for b, p, q in zip(begin, T, spots):
+            await p.send(t="p", p=[*q, 0, 9, b["drive"], -1])
+        await asyncio.sleep(0.5)
+    for p in T:
+        p.seen.clear()
+    await drive([first, first, first, [first[0] - 200, first[1]]])
+    ok("karvonda orqada qolgan kutiladi", await host.wait("mis", where=lambda m: "Karvon uzildi" in m["txt"] and m["i"] == 1))
+    for _ in range(9):
+        q = next(m for m in reversed(host.seen) if m["t"] == "mis")["q"]
+        await drive([[q[0] + 6 * i, q[1]] for i in range(4)])
+        if any(m["t"] == "end" for m in host.seen):
+            break
+        await asyncio.sleep(0.8)
+    ok("kelin karvoni: birga yetib borilsa hamma yutadi", all([(await p.wait("end") or {}).get("ok") for p in T]))
+    # quvla-top: qochuvchi tasodifiy, 10 soniyadan keyin yaqin kelgan quvlovchi uni ushlaydi
+    for p in T:
+        p.seen.clear()
+    await host.send(t="start", k="quvla")
+    begin = [await p.wait("begin") for p in T]
+    run = next(i for i, b in enumerate(begin) if b["drive"] == 11)
+    for i, p in enumerate(T):
+        await p.send(t="p", p=[900 + (0 if i in (run, (run + 1) % 4) else 300), 62, 0, 9, begin[i]["drive"], -1])
+    ok("quvla-topda qochuvchi bitta", await T[run].wait("mis", where=lambda m: "Qoch!" in m["txt"])
+       and await T[run - 1].wait("mis", where=lambda m: "keyin quvasizlar" in m["txt"]))
+    ends = [await p.wait("end", 16) for p in T]
+    ok("quvla-top: ushlagan jamoa yutadi", all(ends) and [e["win"] for e in ends] == [i != run for i in range(4)])
     # uzilib qayta ulanish
     for p in T:
         p.seen.clear()
@@ -526,6 +558,11 @@ def scores():
     JOBS = ast.literal_eval(re.search(r"JOBS = (\{.*?\})", source, re.S)[1])
     jobs = re.findall(r"^\{id:'\w+',(?:[gw]|sh):'\w+',n:'([^']+)'", "\n".join(
         (ROOT / f"static/{name}.js").read_text(encoding="utf-8") for name in ("ishlar", "kasblar", "uyish", "ishxona", "ypx", "quyish")), re.M)
+    for name in ("hikoya", "liga", "izquvar", "biznes", "xazina", "otbozi"):
+        jobs += re.findall(r"\bid:'\w+',n:'([^']+)'", (ROOT / f"static/{name}.js").read_text(encoding="utf-8"))
+    jobs += re.findall(r"\bn:'(\d+-qism[^']+)'", (ROOT / "static/hikoya.js").read_text(encoding="utf-8"))
+    hudud = re.search(r"HUDUDLAR=\[(.*?)\]", (ROOT / "static/yangi.js").read_text(encoding="utf-8"), re.S)[1]
+    jobs += ["Tungi poyga: " + (h if h.startswith("Andijon") else re.sub(r" (tumani|shahri)$", "", h)) for h in re.findall(r"'([^']+)'", hudud)]
     ok("kasb nomlari o'yin va serverda bir xil", set(jobs) == JOBS and len(jobs) == len(JOBS) >= 40)
     HOKIM = ast.literal_eval(re.search(r"HOKIM = (\{.*?\})", source, re.S)[1])
     jobs = re.findall(r"^\{id:'\w+',g:'\w+',n:'([^']+)'", (ROOT / "static/hokim.js").read_text(encoding="utf-8"), re.M)
@@ -569,9 +606,11 @@ def scores():
     ok("uy o'chiriladi", call("/api/home/drop", {}, c)[0] == 200 and call("/api/home", cookie=c)[1]["mine"] is None and call("/api/home", cookie=d)[1]["friends"] == [])
     ok("reyting faqat kirganlarga", call("/api/rating")[0] == 401 and call("/api/awards")[0] == 401)
     sync(c, ("profile", {"money": 5000, "own": ["atlas", "<b>", 5], "wear": {"shirt": "atlas", "hat": ["x"], "A B": "x"},
-                         "done": ["j_novvoy", "j_novvoy", "<b>", 7], "bak": {"k": "metan", "v": 41.26, "x": 1}}))
+                         "done": ["j_novvoy", "j_novvoy", "<b>", 7], "bak": {"k": "metan", "v": 41.26, "x": 1},
+                         "esda": {"hk": 5, "lg": 65535, "<b>": 1, "xa": "x", "b0k": -4}}))
     ok("profil tozalanadi", call("/api/me", cookie=c)[1]["profile"] == {"money": 5000, "own": ["atlas"], "wear": {"shirt": "atlas"},
-                                                                               "done": ["j_novvoy"], "bak": {"k": "metan", "v": 41.3}})
+                                                                               "done": ["j_novvoy"], "bak": {"k": "metan", "v": 41.3},
+                                                                               "esda": {"hk": 5, "lg": 65535, "b0k": 0}})
     for bad in ({}, {"money": "5", "own": [], "wear": {}}, {"money": True, "own": [], "wear": {}}, {"money": 1, "own": {}, "wear": []}):
         sync(c, ("profile", bad))
     ok("buzuq profil saqlanmaydi", call("/api/me", cookie=c)[1]["profile"]["money"] == 5000)

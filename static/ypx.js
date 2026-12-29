@@ -82,7 +82,7 @@ Object.assign(X,{
 sirena:()=>A.sirena(),mashinami:()=>!!A.car(),uyim:()=>A.home(),qara:q=>A.qara(q),tinch(v){J.tinch=!!v},chetda(q){const o={x:q[0],z:q[1]};for(let i=0;i<12&&A.push(o,.6);i++);return[o.x,o.z]},
 rusum(){const m=MASH[Math.random()*MASH.length|0],r=RANG[Math.random()*RANG.length|0];return[m[0],r[1],m[1]]},
 // jonli mashina. o: joy+yaw — turgan mashina, yol — nuqtalar bo'ylab yuradi, och — oxirida yo'qoladi
-avto(k,c,nom,o={}){const[g,h]=A.body(k,c,{lamp:o.lamp,mark:o.mark}),a=Object.assign(Object.create(Avto),{k,c,nom,g,h,x:0,z:0,yaw:0,v:o.v??0,r:1,max:o.max??10,och:o.och,qochoq:o.qochoq,off:2.3,offA:2.3,offT:2.3,chekka:4,stop:0,uz:skin(k).d.L/2});A.tun(g);
+avto(k,c,nom,o={}){const[g,h]=A.body(k,c,{lamp:o.lamp,mark:o.mark,chavandoz:o.chavandoz}),a=Object.assign(Object.create(Avto),{k,c,nom,g,h,x:0,z:0,yaw:0,v:o.v??0,r:1,max:o.max??10,och:o.och,qochoq:o.qochoq,off:2.3,offA:2.3,offT:2.3,chekka:4,stop:0,uz:skin(k).d.L/2});A.tun(g);
 if(o.raqam){const[f,b]=PLT[k]??[.45,.7];for(const[y,s]of[[f,1],[b,-1]])sign(o.raqam,.66,.15,s*(a.uz+.03),y,0,'#f6f7f5','#111111',s*PI/2,g);g.traverse(m=>{if(m.material?.map&&m.geometry?.type=='PlaneGeometry')m.userData.yozuv=1})}
 if(o.yol){yolQoy(a,o.yol);a.s=Math.min(o.s??0,a.L*.5);const q=at(a,a.s),w=o.yol.w;if(w){a.offA=a.off=a.offT=Math.min(w*.5,2.6);a.chekka=w*.82}if(a.qochoq)a.off=a.offT=a.offA=1.1;a.x=q[0]-q[3]*a.off;a.z=q[1]+q[2]*a.off;a.yaw=Math.atan2(q[2],q[3])}else{[a.x,a.z]=o.joy;a.yaw=o.yaw??0}J.avto.push(a);a.g.position.set(a.x,.02,a.z);a.g.rotation.y=a.yaw-PI/2;return a},
 ochAvto(a){const i=J.avto.indexOf(a);if(i<0)return;J.avto.splice(i,1);a.ochildi=true;a.tugadi=true;A.scrap(a.g)},
