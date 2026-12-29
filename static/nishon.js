@@ -7,8 +7,8 @@ import {U,NOISE,YV} from './mat.js';
 import {uNight,uDc,uDn} from './bino.js';
 import {sirt,ek,guruhBuz} from './daraxt.js';
 import {dots,nightOnly} from './world.js';
-import {xiyobon} from './xiyobon.js';import {kopr} from './kopr.js';import {bobur} from './bobur.js';import {amir} from './amir.js';import {hokimiyat} from './hokimiyat.js';import {tumanjoy} from './tumanjoy.js';import {garajlar} from './garaj.js';import {shoxobchalar} from './shoxobcha.js';
-const PI=Math.PI,SUVOQ=0,GISHT=1,SHISHA=2,KOSHIN=3,METAL=4,GUMBAZ=5,OYNA=6,PANJARA=7,TOR=8,ORIN=9,YOL=10,PAT=11,YOGOCH=12,RAVOQ=13,TOSH=14,CHIM=15,NUR=16,MAYSA=17,SIGNAL=18,ASFALT=19;
+import {xiyobon} from './xiyobon.js';import {kopr} from './kopr.js';import {bobur} from './bobur.js';import {amir} from './amir.js';import {hokimiyat} from './hokimiyat.js';import {tumanjoy} from './tumanjoy.js';import {garajlar} from './garaj.js';import {shoxobchalar} from './shoxobcha.js';import {hamkor} from './hamkor.js';
+const PI=Math.PI,SUVOQ=0,GISHT=1,SHISHA=2,KOSHIN=3,METAL=4,GUMBAZ=5,OYNA=6,PANJARA=7,TOR=8,ORIN=9,YOL=10,PAT=11,YOGOCH=12,RAVOQ=13,TOSH=14,CHIM=15,NUR=16,MAYSA=17,SIGNAL=18,ASFALT=19,LED=20;
 export const MAT=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,side:T.DoubleSide});
 MAT.onBeforeCompile=s=>{Object.assign(s.uniforms,{uNight,uD:{value:sirt('devor')},uDc,uDn,uY:{value:sirt('yolka')},uMs:{value:sirt('maysa',1)},uT:U.uT});
 s.vertexShader='attribute float aK;varying float vK;varying vec2 vU;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=aK;vU=uv;vP=position;');
@@ -20,6 +20,11 @@ float yul(vec2 p){p=abs(fract(p)-.5);return min(max(p.x,p.y),(p.x+p.y)*.7071);}
 if(k==0||k==14){vec3 t=texture2D(uD,u*.31).rgb;gB=(t.rg-.5)*.7;c*=mix(.86,1.1,t.b)*mix(.93,1.05,vn(u*.35));if(k==0){vec3 p=vec3(u/2.4,0.),n=texture(uDn,p).rgb,t2=texture(uDc,p).rgb*2.;gB=(n.rg-.5)*1.1;c*=t2*t2*mix(.75,1.,n.b);}if(k==14){vec2 q=u/vec2(1.1,.55);q.x+=.5*mod(floor(q.y),2.);float j=max(ln(q.x,.012),ln(q.y,.022))*(1.-smoothstep(.1,.5,fw));c*=mix(1.,.66,j)*mix(.94,1.05,h21(floor(q)));}}
 else if(k==1){bool q=c.r>c.g*1.9;vec3 p=q?vec3(u/1.2,5.):vec3(u/2.,3.),n=texture(uDn,p).rgb,t=texture(uDc,p).rgb*2.;gB=(n.rg-.5)*1.5;c*=t*t*mix(.7,1.,n.b)*mix(.92,1.06,vn(u*.5));}
 else if(k==2){vec2 q=u/vec2(1.45,1.6),i=floor(q);float f=max(ln(q.x,.028),ln(q.y,.022)),r=h21(i+7.);c*=mix(.75,1.2,r);gR=.07;gM=.92;gB=(vec2(h21(i),h21(i+3.))-.5)*.05;gE=vec3(1.,.78,.48)*step(.74,h21(floor(i/vec2(3.,2.))+floor(vP.z*.2)))*(.25+.5*h21(i+11.))*.8*uNight*(1.-f);c=mix(c,vec3(.20,.24,.28),f);gM=mix(gM,.2,f);gR=mix(gR,.5,f);}
+else if(k==20){vec2 a=vec2(u.x/2.3+u.y/3.7,u.x/2.3-u.y/3.7),i=floor(a),l=abs(fract(a)-.5);float d=max(l.x,l.y),e=fw*.45,h=h21(i),W=1.-smoothstep(4.5,13.,u.x+(1.-u.y/66.)*4.),b=step(h+.02,W);
+float f=max(ln(u.x/1.15,.02),ln(u.y/3.9,.018))*.5,o=smoothstep(.40-e,.40+e,d),x=step(1.4,u.x);
+c*=mix(.72,1.12,u.y/66.)*mix(.94,1.05,h21(floor(u/vec2(1.15,3.9))));c=mix(c,vec3(.10,.16,.2),f*.5);c=mix(c,vec3(.86,.9,.92),b*mix(.45,1.,o));gM=mix(.45,.05,b*o);gR=mix(.1,.45,b*o);c*=mix(1.,.35,uNight);
+float n=floor(u.x/1.15),y=h21(vec2(n,3.)),s=smoothstep(.22,.12,abs(fract(u.x/1.15)-.5)),t=fract(u.y/46.+uT*(.05+.07*y)+y*7.);float w=step(h21(i+floor(uT*.4)*vec2(3.,7.)),.07+W*.36);
+gE=uNight*(mix(vec3(.02,.05,1.05),vec3(.02,.75,1.),smoothstep(.72,.98,t)*step(.35,y))*mix(.16,1.,s)*(1.-w*step(d,.42))+vec3(.95,1.,1.1)*w*smoothstep(.2-e,.2+e,d)*step(d,.42)*1.25);}
 else if(k==3){vec2 q=u/.9;float s=yul(q),e=fw/.9,far=smoothstep(.15,.7,e);vec3 a=c;a=mix(a,vec3(.03,.36,.42),smoothstep(.31+e,.31-e,s));a=mix(a,vec3(.78,.76,.68),smoothstep(.035+e,.035,abs(s-.33)));a=mix(a,vec3(.72,.50,.16),smoothstep(.10+e,.10-e,s));vec2 z=abs(fract(q+.5)-.5);a=mix(a,vec3(.55,.62,.62),smoothstep(.12+e,.12-e,max(z.x,z.y)));c=mix(a,mix(c,vec3(.16,.36,.42),.5),far);gR=.32;}
 else if(k==4){gR=.34;gM=.75;c*=mix(.85,1.08,vn(u*3.));}
 else if(k==5){float w=sin(u.x*6.2832);c*=mix(.52,1.12,.5+.5*w)*mix(.94,1.04,ln(u.y*14.,.06));gR=.28;gB.x=cos(u.x*6.2832)*.55;}
@@ -34,7 +39,7 @@ else if(k==12){vec2 q=u/vec2(.55,.9);float s=yul(q);c*=mix(.55,1.1,smoothstep(.0
 else if(k==15){c*=mix(.86,1.12,step(.5,fract(u.x/11.)))*mix(.85,1.1,vn(u*5.));}
 else if(k==17){vec2 q=vP.xz+u*.01;vec3 t=texture2D(uMs,q/2.).rgb/vec3(.148,.212,.051);float n=fb(q*.16),m=vn(q*.9);c*=clamp(t,.2,2.2)*mix(.72,1.2,n);c=mix(c,vec3(.27,.22,.14)*t.g,smoothstep(.56,.74,n+m*.12)*.6);}
 if(k==18){gE=vec3(2.2,1.,.06)*step(.45,fract(uT*.75));gR=.3;}
-if(k==16){gE=c*mix(.12,1.5,uNight);gR=.4;}else if(k!=2&&k!=6&&k!=13&&k!=10&&k!=15&&k!=9&&k!=17&&k!=18){c*=mix(.72,1.,smoothstep(-.1,1.1,vP.y+vn(u*2.5)*.4));gE+=c*vec3(1.,.80,.55)*uNight*.34*exp(-max(vP.y,0.)/11.);}
+if(k==16){gE=c*mix(.12,1.5,uNight);gR=.4;}else if(k!=2&&k!=6&&k!=13&&k!=10&&k!=15&&k!=9&&k!=17&&k!=18&&k!=20){c*=mix(.72,1.,smoothstep(-.1,1.1,vP.y+vn(u*2.5)*.4));gE+=c*vec3(1.,.80,.55)*uNight*.34*exp(-max(vP.y,0.)/11.);}
 if(k==19){float t=vn(u*vec2(1.7,2.3)),n=vn(u*9.);c*=mix(.86,1.1,t)*mix(.93,1.05,n*(1.-smoothstep(.1,.6,fw)));gR=.95;gE=c*vec3(1.,.68,.34)*uNight*mix(.35,1.,smoothstep(.2,.8,vn(vP.xz*.06)));}else{
 #ifdef XIYOBON
 gE+=c*vec3(1.,.70,.38)*uNight*mix(.22,.62,smoothstep(.25,.75,vn(vP.xz*.07)));
@@ -272,7 +277,7 @@ for(let i=0;i<5;i++)for(const y of[1.2,4.9,8.4])b.win(1.4,1.8,20.5+i*3.2,y,-7.56
 {n:'Navoiy aylanasi',x:8.5,z:-1556,yaw:0,r:22,d:[],old:[[0,0,21,21]],c:[[0,0,3.4,3.4,14]],make(b){const O=0xf1f1ec;b.disc(20.5,MAYSA,0x626f36,0,0);b.disc(20.6,SUVOQ,0xe6e4dc,0,0,20.2);b.disc(7.4,YOL,0xc98a72,0,0);for(let k=0;k<3;k++){const r=[9.2,12.6,16.4][k],n=[60,84,112][k];for(let i=0;i<n;i++){const a=i/n*PI*2;b.sph(.15,.15,.15,SUVOQ,i%4?[0xc8364a,0xe8b53a,0xd86a9a][k]:0x3f6a30,Math.cos(a)*(r+i%3*.22),.12,Math.sin(a)*(r+i%3*.22),[0,0,0],3)}}for(let i=0;i<10;i++){const a=i*PI/5;b.daraxt('archa',Math.cos(a)*18.4,Math.sin(a)*18.4,.42)}
 for(let i=0;i<3;i++)b.cyl(3-i*.5,3-i*.5,.35,TOSH,0xb9b2a4,0,i*.35,0,28);b.box(2.2,1.7,2.2,SUVOQ,O,0,1.05,0);b.box(2.6,.25,2.6,SUVOQ,O,0,2.75,0);b.cyl(.68,.82,12.4,SUVOQ,O,0,3,0,20);b.cyl(1.15,.7,.7,SUVOQ,O,0,15.4,0,20);b.box(2.2,.3,2.2,SUVOQ,O,0,16.1,0);b.sph(1.35,1.35,1.35,METAL,0xb9c0c4,0,17.8,0,[0,0,0],14);for(const y of[17.1,17.8,18.5])b.cyl(Math.sqrt(1.9-(y-17.8)**2),Math.sqrt(1.9-(y-17.8)**2),.06,METAL,0x7d868b,0,y,0,24);
 b.sph(.32,.3,.85,METAL,0xdfe4e6,0,19.6,0);b.sph(.18,.2,.24,METAL,0xdfe4e6,0,19.95,.85);for(const s of[-1,1])for(let i=0;i<4;i++)b.box(.9,.06,.95-i*.18,METAL,0xdfe4e6,s*(.45+i*.62),19.7+i*.42,-.1-i*.08,0,s*.6);b.box(.5,.05,.8,METAL,0xdfe4e6,0,19.55,-1);for(let i=0;i<14;i++){const a=i/14*PI*2;b.box(1.1,.5,.12,SUVOQ,i%2?0xf2f2ee:0xc3262a,Math.cos(a)*20.4,0,Math.sin(a)*20.4)}}},
-...garajlar({SUVOQ,GISHT,SHISHA,METAL,ORIN,YOL,TOSH,NUR,ASFALT,YOGOCH}),...shoxobchalar({SUVOQ,GISHT,SHISHA,METAL,YOL,TOSH,NUR,ASFALT}),...xiyobon({SUVOQ,GISHT,METAL,YOL,TOSH,NUR,MAYSA,SIGNAL,ASFALT}),...bobur({SUVOQ,SHISHA,METAL,YOL,TOSH,NUR,MAYSA,YOGOCH}),...amir({SUVOQ,SHISHA,METAL,YOL,TOSH,NUR,MAYSA,YOGOCH,GISHT}),...hokimiyat({SUVOQ,SHISHA,METAL,YOL,TOSH,NUR,MAYSA,KOSHIN,GISHT,CHIM}),...tumanjoy({SUVOQ,SHISHA,METAL,YOL,TOSH,NUR,MAYSA,KOSHIN,PANJARA,CHIM}),...kopr({SUVOQ,METAL,YOL,TOSH,NUR,MAYSA})
+...garajlar({SUVOQ,GISHT,SHISHA,METAL,ORIN,YOL,TOSH,NUR,ASFALT,YOGOCH}),...shoxobchalar({SUVOQ,GISHT,SHISHA,METAL,YOL,TOSH,NUR,ASFALT}),...xiyobon({SUVOQ,GISHT,METAL,YOL,TOSH,NUR,MAYSA,SIGNAL,ASFALT}),...bobur({SUVOQ,SHISHA,METAL,YOL,TOSH,NUR,MAYSA,YOGOCH}),...amir({SUVOQ,SHISHA,METAL,YOL,TOSH,NUR,MAYSA,YOGOCH,GISHT}),...hokimiyat({SUVOQ,SHISHA,METAL,YOL,TOSH,NUR,MAYSA,KOSHIN,GISHT,CHIM}),...tumanjoy({SUVOQ,SHISHA,METAL,YOL,TOSH,NUR,MAYSA,KOSHIN,PANJARA,CHIM}),...kopr({SUVOQ,METAL,YOL,TOSH,NUR,MAYSA}),...hamkor({SUVOQ,SHISHA,METAL,YOL,TOSH,NUR,MAYSA,LED})
 ];
 // ---- dunyo koordinatasidagi hisob (bir marta)
 for(const j of JOY){j.C=Math.cos(j.yaw);j.S=Math.sin(j.yaw);j.w=(x,z)=>[j.x+x*j.C+z*j.S,j.z-x*j.S+z*j.C];j.l=(x,z)=>{x-=j.x;z-=j.z;return[x*j.C-z*j.S,x*j.S+z*j.C]}}
