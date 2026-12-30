@@ -20,7 +20,8 @@ bake.m=detail(new T.MeshLambertMaterial({vertexColors:true}),'cloth');bake.w=det
 export function canvas(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 const fit=(g,t,x,y,w,s,f='900')=>{g.font=`${f} ${s}px Montserrat,Arial,sans-serif`;const m=g.measureText(t).width;if(m>w)g.font=`${f} ${s*w/m}px Montserrat,Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)};
 export function plane(t,w,h,x,y,z,ry=0,p=W,o={}){const m=add(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:t,...o}),x,y,z,p);m.rotation.y=ry;m.castShadow=false;return m}
-export const sign=(t,w,h,x,y,z,bg,fg,ry=0,p=W)=>plane(canvas(1024,Math.round(1024*h/w),(g,a,b)=>{g.fillStyle=bg;g.fillRect(0,0,a,b);g.fillStyle=fg;fit(g,t,a/2,b/2,a*.94,b*.7)}),w,h,x,y,z,ry,p);
+const LAVHA=globalThis.matchMedia?.('(pointer:coarse)').matches?512:1024;// telefonda yozuv rasmi yarim o'lchamda
+export const sign=(t,w,h,x,y,z,bg,fg,ry=0,p=W)=>plane(canvas(LAVHA,Math.round(LAVHA*h/w),(g,a,b)=>{g.fillStyle=bg;g.fillRect(0,0,a,b);g.fillStyle=fg;fit(g,t,a/2,b/2,a*.94,b*.7)}),w,h,x,y,z,ry,p);
 // hajmli harflar: kunduzi to'q, kechasi yonadi
 export function letters(t,w,h,x,y,z,day,night,p=W){const tx=canvas(2048,Math.round(2048*h/w),(g,a,b)=>{g.fillStyle='#fff';fit(g,t,a/2,b/2,a*.98,b*.95)});const ms=[];for(let i=0;i<6;i++){const m=new T.MeshBasicMaterial({map:tx,transparent:true,alphaTest:.35,color:day});const o=new T.Mesh(new T.PlaneGeometry(w,h),m);o.position.set(x,y,z+i*.035);p.add(o);ms.push(m)}
 nightHooks.push(n=>ms.forEach((m,i)=>m.color.set(n?(i==5?night:0x4a5cff):day)))}
@@ -35,8 +36,10 @@ const SL=0x4a5564,CR=0xf1eed8,GR=0x8b929b,WH=0xe9ebea,DK=0x20262f;
 const yuza=(u,c)=>{const m=detail(new T.MeshLambertMaterial(),'ground'),f=m.onBeforeCompile,a={value:sirt(u)},b=yuza.y??={value:sirt('yoriq')};m.onBeforeCompile=(s,r)=>{s.uniforms.uA=a;s.uniforms.uY=b;s.fragmentShader='uniform sampler2D uA,uY;vec2 gN=vec2(0.);\n'+s.fragmentShader.replace('#include <map_fragment>',c).replace('#include <normal_fragment_maps>','normal=normalize(normal+(viewMatrix*vec4(gN.x,0.,-gN.y,0.)).xyz);');f(s,r)};m.customProgramCacheKey=()=>'asti-yuza'+u;return m};
 export const asph=yuza('asfalt',`{vec2 W=vWP.xz;vec3 t=texture2D(uA,W/4.).rgb,k=texture2D(uY,W/25.).rgb;float n=texture2D(uY,W/62.5).b;diffuseColor.rgb=vec3(.168,.167,.166)*mix(.45,1.55,t.b)*mix(.75,1.22,k.r)*mix(.78,1.2,n);gN=(t.rg-.5)*1.3;}`),
 cobble=yuza('yolka',`{vec2 W=vWP.xz;vec3 t=texture2D(uA,W/2.).rgb;float n=texture2D(uY,W/31.25).b;diffuseColor.rgb=mix(mix(vec3(.24,.22,.205),vec3(.55,.53,.50),t.b),vec3(.42,.405,.385),.2)*mix(.78,1.15,n);gN=(t.rg-.5)*.9;}`);
-export const flat=(t,w,d,x,y,z,s,p=W)=>{const o=add(new T.PlaneGeometry(w,d),t,x,y,z,p);o.rotation.x=-Math.PI/2;o.castShadow=false};
-box(270,.2,179,0x6f8a4c,0,-.14,14.5,base);box(296,.2,313,0x6f8a4c,433,-.14,-75.5,base);flat(asph,800,16,185,.02,62,6,base);flat(cobble,712,10,224,.05,49,3,base);flat(cobble,712,5,224,.05,72.5,3,base);
+// ulkan tekislik bo'laklarga bo'linadi: yuzlab metrlik bitta uchburchakda chuqurlik xato chiqib, past aniqlikda yo'l o'rniga maysa ko'rinardi
+const qism=v=>Math.ceil(v/25);
+export const flat=(t,w,d,x,y,z,s,p=W)=>{const o=add(new T.PlaneGeometry(w,d,qism(w),qism(d)),t,x,y,z,p);o.rotation.x=-Math.PI/2;o.castShadow=false};
+for(const[w,d,x,z]of[[270,179,0,14.5],[296,313,433,-75.5]])add(new T.BoxGeometry(w,.2,d,qism(w),1,qism(d)),0x6f8a4c,x,-.14,z,base);flat(asph,800,16,185,.02,62,6,base);flat(cobble,712,10,224,.05,49,3,base);flat(cobble,712,5,224,.05,72.5,3,base);
 flat(cobble,12,98,-5,.04,-5,3);flat(cobble,96,10,2,.035,-12,3);flat(cobble,30,20,14,.036,34,3);flat(cobble,26,12,-20,.036,34,3);flat(cobble,80,9,-2,.034,-24,3);
 for(let x=-212;x<582;x+=8)box(3.5,.02,.18,0xf4f4ee,x,.03,62,base);for(let i=0;i<8;i++)box(.7,.02,14,0xf4f4ee,3+i*1.2,.035,62);
 for(const z of[54,70])for(const[a,b]of z==54?[[-125,-10.5],[1,419],[441,580]]:[[-125,580]])box(b-a,.16,.3,0xc9c9c4,(a+b)/2,.06,z,base);

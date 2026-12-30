@@ -6,7 +6,7 @@ Loyiha ikki xil serverda ishlaydi, kod bir xil:
 |---|---|---|
 | Ishga tushirish | Setup Python App | nginx + systemd |
 | Birga o‘ynash | HTTP so‘rovlar, kechikish ~0,2–0,5 s | WebSocket, kechikish ~0,05 s |
-| Bir vaqtda onlayn | 20 tagacha sinalgan | 100 tagacha sinalgan |
+| Bir vaqtda onlayn (o‘z kompyuterimizda sinalgan) | 60 tagacha; hostingning protsessor va jarayon chegarasi buni kamaytirishi mumkin | 150 tagacha |
 | Kimga mos | Birinchi sinov, kichik guruh | Ommaga e’lon qilish |
 
 aHOST saytidagi ma’lumot (2026-yil dekabr): hostingda cPanel, Apache 2.4, Python 3.13 gacha, MariaDB 11.4, PostgreSQL 16.3; Python hamma tarifda bor. Loyihaga ~200 MB joy va ~8 200 ta fayl kerak, shuning uchun **Micro** (1 GB joy, 1 GB xotira) yoki kattarog‘ini oling. Ommaga e’lon qilish uchun **VDS Cloud 50** (2 GB xotira, 1 yadro) yoki kattarog‘i ma’qul. Narx va shartlarni buyurtmadan oldin [ahost.uz/hosting](https://www.ahost.uz/hosting) va [ahost.uz/vds](https://www.ahost.uz/vds) da tekshiring.
@@ -65,6 +65,7 @@ sudo systemctl enable --now asti
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/asti    # ichida domenni almashtiring
 sudo ln -s /etc/nginx/sites-available/asti /etc/nginx/sites-enabled/
 sudo certbot --nginx -d oyin.uz
+sudo sed -i 's/listen 443 ssl;/listen 443 ssl http2;/' /etc/nginx/sites-available/asti && sudo nginx -t && sudo systemctl reload nginx   # yuzdan ortiq fayl bitta ulanishda keladi, telefonda tezroq ochiladi
 ```
 
 Yangilash:

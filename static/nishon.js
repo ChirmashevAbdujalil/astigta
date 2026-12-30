@@ -11,7 +11,8 @@ import {dots,nightOnly} from './world.js';
 import {mashhur} from './mashhur.js';import {navruz} from './navruz.js';import {taniqli} from './taniqli.js';import {asaka} from './asaka.js';import {shahrixon} from './shahrixon.js';import {viloyatjoy} from './viloyatjoy.js';import {eskishahar} from './eskishahar.js';import {arkichi} from './arkichi.js';import {mashrab} from './mashrab.js';import {xiyobon} from './xiyobon.js';import {kopr} from './kopr.js';import {bobur} from './bobur.js';import {amir} from './amir.js';import {hokimiyat} from './hokimiyat.js';import {tumanjoy} from './tumanjoy.js';import {garajlar} from './garaj.js';import {shoxobchalar} from './shoxobcha.js';import {hamkor} from './hamkor.js';
 const PI=Math.PI,SUVOQ=0,GISHT=1,SHISHA=2,KOSHIN=3,METAL=4,GUMBAZ=5,OYNA=6,PANJARA=7,TOR=8,ORIN=9,YOL=10,PAT=11,YOGOCH=12,RAVOQ=13,TOSH=14,CHIM=15,NUR=16,MAYSA=17,SIGNAL=18,ASFALT=19,LED=20;
 export const MAT=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,side:T.DoubleSide});
-MAT.onBeforeCompile=s=>{Object.assign(s.uniforms,{uNight,uD:{value:sirt('devor')},uDc,uDn,uY:{value:sirt('yolka')},uMs:{value:sirt('maysa',1)},uT:U.uT});
+const uD={value:sirt('devor')},uYl={value:sirt('yolka')},uMs={value:sirt('maysa',1)};
+MAT.onBeforeCompile=s=>{Object.assign(s.uniforms,{uNight,uD,uDc,uDn,uY:uYl,uMs,uT:U.uT});
 s.vertexShader='attribute float aK;varying float vK;varying vec2 vU;varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=aK;vU=uv;vP=position;');
 s.fragmentShader='uniform float uNight;uniform float uT;uniform sampler2D uD,uY,uMs;uniform highp sampler2DArray uDc,uDn;varying float vK;varying vec2 vU;varying vec3 vP;'+NOISE+`float gR=.85,gM=0.;vec3 gE=vec3(0.);vec2 gB=vec2(0.);
 float ln(float x,float w){float f=fwidth(x),d=abs(fract(x-.5)-.5);return 1.-smoothstep(w,w+f*1.2,d);}
@@ -310,6 +311,7 @@ export function nishonlar(p,far,level,group,all){
 const t0=performance.now();do{if(!hozir){const j=JOY.find(j=>!j.g&&Math.hypot(p.x-j.x,p.z-j.z)-j.r<far);if(!j)break;hozir=boshla(j)}else if(bosqich(hozir,all?1e4:2.5)){group.add(hozir.j.g=hozir.g);hozir=null}}while(all||performance.now()-t0<1.5);
 for(const j of JOY)if(j.g){const d=Math.hypot(p.x-j.x,p.z-j.z)-j.r;if(d>far+180)buz(j);else{const[a,b]=j.l(p.x,p.z);for(const m of j.K.children)bolakLod(m,a,b);if(j.t)j.t.emissiveIntensity=uNight.value?.9:.12}}}
 export const NISHON=JOY;
+export const NAMUNA=[MAT,YER,UST];
 // OSM so'qmog'i maydon ichida bo'lsa chizilmaydi: o'rnida plitka bor
 export const maydonda=(x,z)=>JOY.some(j=>!j.kocha&&j.old&&Math.abs(x-j.x)<j.r+20&&Math.abs(z-j.z)<j.r+20&&j.old.some(q=>{const[a,b]=j.l(x,z);return Math.abs(a-q[0])<q[2]&&Math.abs(b-q[1])<q[3]}));
 // ko'prik ustidagi rels: yerdagi yassi izi chizilmaydi

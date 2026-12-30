@@ -263,6 +263,10 @@ def city_files():
     ok("bosh sahifa va uning fayllari ochiladi", "{%" not in html and all(
         urllib.request.urlopen(urllib.parse.urljoin(URL + "/static/", u)).status == 200
         for u in re.findall(r'<(?:link|script)[^>]*?(?:href|src)="([^":]+)"', html)))
+    # import map modulepreload'dan keyin tursa, brauzer keshidan ochilganda "three" topilmay, o'yin umuman ochilmaydi
+    ok("import map hamma moduldan oldin", 0 < html.index('type="importmap"') < html.index('"modulepreload"'))
+    modules = {f.name for f in (ROOT / "static").glob("*.js")}
+    ok("hamma modul oldindan so'raladi", not modules - set(re.findall(r'modulepreload" href="([^"/]+)"', html)))
     ok("server fayllari yopiq", all(call(p)[0] == 404 for p in (
         "/.env", "/static/../.env", "/static/%2e%2e/manage.py", "/config/settings.py", "/data/asti.sqlite3", "/admin.js/..%2f.env")))
     # viloyat fayllari: bor, butun va keshlanadi

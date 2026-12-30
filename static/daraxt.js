@@ -6,7 +6,12 @@ const PI=Math.PI;
 const hamma=[];let aniq=-1;export const aniqlik=l=>{if(l==aniq)return;aniq=l;for(const t of hamma){t.anisotropy=t==map||t==olis?1:[1,2,6][l];if(t.image)t.needsUpdate=true}};
 const TEL=typeof matchMedia=='function'&&matchMedia('(pointer:coarse)').matches;
 // yarim=1: telefonda rasm ikki barobar kichraytiriladi (videoxotira 4 barobar kam)
-export const sirt=(u,rang,yarim)=>{const t=new T.TextureLoader().load((u.includes('/')?u:'sirt/'+u)+'.webp',yarim&&TEL?t=>{const i=t.image,c=document.createElement('canvas');c.width=i.width/2;c.height=i.height/2;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);t.image=c}:undefined);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(rang)t.colorSpace=T.SRGBColorSpace;hamma.push(t);return t};
+// Har rasm bir marta yuklanadi va hamma material bittasini ishlatadi. Fonda ochiladi (createImageBitmap): o'yin ichida birinchi ko'ringanda qotmaydi
+const SURAT=new Map,yuk=[];export const suratlar=async()=>{await Promise.all(yuk);return[...SURAT.values()]};
+export const sirt=(u,rang,yarim)=>{const k=[u,!!rang,!!yarim].join();let t=SURAT.get(k);if(t)return t;SURAT.set(k,t=new T.Texture);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(rang)t.colorSpace=T.SRGBColorSpace;hamma.push(t);
+const y=(u.includes('/')?u:'sirt/'+u)+'.webp',o={premultiplyAlpha:'none',colorSpaceConversion:'none'};
+yuk.push((async()=>{const r=await fetch(y);if(!r.ok)throw Error(y);let i=await createImageBitmap(await r.blob(),{...o,imageOrientation:'flipY'});if(yarim&&TEL){const s=await createImageBitmap(i,{...o,resizeWidth:i.width/2,resizeHeight:i.height/2,resizeQuality:'high'});i.close();i=s}t.flipY=false;t.image=i;t.needsUpdate=true})()
+.catch(()=>new Promise(f=>new T.ImageLoader().load(y,i=>{t.flipY=true;t.image=i;t.needsUpdate=true;f()},undefined,f))));return t};
 const map=sirt('barg',1),novda=sirt('daraxt/novda',1,1),qiya=sirt('daraxt/novda-n'),olis=sirt('daraxt/uzoq',1);for(const t of[map,novda,olis])t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
 // varaqdagi joylar: [u0,v0,u1,v1]
 const OT=[.752,.252,.998,.498],XAS=[.752,.004,.998,.246];
@@ -57,7 +62,7 @@ vec3 nonPerturbedNormal=normal;`)
 .replace('#include <emissivemap_fragment>',`if(leaf){vec3 v=normalize(vWp-cameraPosition),ns=normalize((vec4(normal,0.)*viewMatrix).xyz);float day=smoothstep(-.02,.2,uSun.y)*(1.-.92*uNightL),t2=vT.x*vT.x;
 totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,1.12,.42)*(.09+.55*pow(max(dot(v,uSun),0.),4.))*t2*day;totalEmissiveRadiance+=vec3(1.,.97,.88)*pow(max(dot(ns,normalize(uSun-v)),0.),22.)*.075*t2*day*uQ;}`)};
 m.customProgramCacheKey=()=>'asti-barg'+yaqin;return m}
-const bargM=bargli(0),yaqinM=bargli(1);
+export const bargM=bargli(0),yaqinM=bargli(1);
 // ---- uzoqdagi surat: kameraga burilib turadi, ikki tomonining qaysi biri ko'rinsa o'shani oladi
 const olisG=new T.PlaneGeometry(1,1).translate(0,.5,0),olisM=new T.MeshLambertMaterial({map:olis,side:T.DoubleSide,alphaTest:.4,alphaToCoverage:true});
 olisM.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSun:U.uSun,uNightL:nightL,uMk,uR,uOf});s.vertexShader='uniform float uR;uniform vec3 uMk,uOf;attribute vec4 aO;varying vec3 vWp;\n'+s.vertexShader.replace('#include <uv_vertex>','').replace('#include <defaultnormal_vertex>','vec3 transformedNormal=vec3(0.,0.,1.);').replace('#include <project_vertex>',`vec3 ob=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,dc=cameraPosition-ob;vec2 h=normalize(dc.xz+1e-4);vec3 R3=vec3(h.y,0.,-h.x),F3=vec3(h.x,0.,h.y),U3=normalize(vec3(0.,1.,0.)-F3*clamp(dc.y/length(dc.xz)*.55,-.2,.55));

@@ -2,6 +2,7 @@
 import re
 
 from django.contrib.auth import authenticate, login as open_session, logout as close_session, views as auth
+from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
@@ -54,9 +55,12 @@ def register(request):
     profile = clean_profile({"money": START_MONEY, "own": [], "wear": {**wear, "jins": b["gender"]}})
     profile["own"] = sorted({v for k, v in profile["wear"].items() if k != "jins"})
     try:
+        # Parol bazaga yozishdan OLDIN shifrlanadi: bu 0,1-0,3 soniya oladi va tranzaksiya ichida bo'lsa, baza qulflanib,
+        # bir vaqtda kirayotgan hamma o'yinchi navbatda turib qoladi
+        user = Player(username=login, email=Player.objects.normalize_email(email), password=make_password(password),
+                      name=name, gender=b["gender"], region=region, team=team, profile=profile)
         with transaction.atomic():
-            user = Player.objects.create_user(login, email, password, name=name, gender=b["gender"], region=region,
-                                              team=team, profile=profile)
+            user.save(force_insert=True)
     except IntegrityError:
         raise ApiError(409, "Bu login band. Boshqasini tanla.") from None
     open_session(request, user, "django.contrib.auth.backends.ModelBackend")

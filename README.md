@@ -103,6 +103,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/people.js`, `static/people/` | Odamlar: tana, kiyim, soch, yurish, yugurish, o‘tirish |
 | `static/people/h.bin`, `h.json` | Odamlarning jonli harakatlari: yurish, yugurish, suhbat, telefonda gaplashish, ta’mirlash, sug‘orish va boshqalar |
 | `static/predmet.js`, `static/predmet/` | Suratga olingandek 100 dan ortiq buyum modeli (g‘ildirak, bochka, mebel, asbob, meva va h.k.) va ularni yuklash |
+| `static/namuna.js` | Kech uchraydigan materiallarning shader namunalari: yuklash paytida tayyorlanadi, yo‘lda qotish bo‘lmaydi |
 | `static/buyumjoy.js` | Shu buyumlar ko‘chada qayerda turishi: shaxobcha, garaj, bozor, do‘kon va uylar oldi |
 | `static/obraz.js` | Jins va obraz tanlash (ro‘yxatdan o‘tishda) |
 | `static/yengil.js` | Telefon uchun yengil chizish: uzoqdagi mashina, odam va binolarning mayda qismlari tashlab ketiladi, soya sodda shakldan tushadi, katta obyektlar kataklarga bo‘linadi. Tasvir aniqligi telefonning tezligiga qarab `static/game.js` da o‘zi tushib-ko‘tariladi |

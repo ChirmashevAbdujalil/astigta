@@ -2,12 +2,12 @@
 // nur bo'ylab hisoblanadi. Balkon, karniz, konditsioner, gaz quvuri kabi bo'rtib turgan qismlar esa alohida qutichalar (qismlar, mayda).
 import * as T from 'three';
 import {darvoza} from './darvoza.js';
-import {U,NOISE} from './mat.js';
+import {U,NOISE} from './mat.js';import {sirt} from './daraxt.js';
 export const HOUSE=0,FLATS=1,PUBLIC=2,FACTORY=3,SHOP=4,MOSQUE=5,CANOPY=6,BALCONY=7,COOLER=8,PLAIN=9,CORNICE=10;
 export const uNight={value:0};
 // do'kon peshlavhalari: qaysi oynaga qaysi biri tushishi shader va JS da bir xil hisoblanadi (peshlavha())
 export const PESHLAVHA=['OZIQ-OVQAT','DORIXONA','SARTAROSHXONA','GO‘ZALLIK SALONI','MILLIY TAOMLAR','QURILISH MOLLARI','KIYIM-KECHAK','MOBIL ALOQA','XO‘JALIK MOLLARI','ISSIQ NON','KANSELYARIYA','AVTO EHTIYOT QISMLAR','SOMSA · CHOY','MEBEL SALONI','OYOQ KIYIMLAR','TELEFON TA’MIRI','ZARGARLIK','BOLALAR DUNYOSI','GILAMLAR','FAST-FUD','GO‘SHT DO‘KONI','MAISHIY TEXNIKA','STOMATOLOGIYA','KIR YUVISH','PARDALAR','SHIRINLIKLAR','OPTIKA','GULLAR','NOTARIUS','KOMPYUTER XIZMATI','MATOLAR','CHOYXONA'],peshlavha=(s,yon,musbat,un)=>(un*11+s%256*7+(yon?3:0)+(musbat?5:0))%32;
-const tex=u=>{const t=new T.TextureLoader().load('city/'+u);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t},uP={value:tex('../sirt/devor.webp')},uE={value:tex('../sirt/eski.webp')},uS={value:null};
+const uP={value:sirt('devor')},uE={value:sirt('eski')},uS={value:null};
 // haqiqiy sirt suratlari, 14 qatlam (tools/devorlar.py): 0-1 suvoq, 2 yorilgan bo'yoq, 3 sariq g'isht, 4 pushti g'isht, 5 qizil g'isht, 6 beton panel, 7 travertin, 8 fasad taxtasi, 9 profnastil, 10 shifer, 11 granit, 12 loy suvoq, 13 cherepitsa
 const N0=14,TEL=typeof matchMedia=='function'&&matchMedia('(pointer:coarse)').matches,qatlam=(f,bosh)=>{const s=TEL?256:512,v=x=>{const t=new T.DataArrayTexture(x,x.length>99?s:1,x.length>99?s:1,N0);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=x.length>99?T.LinearMipmapLinearFilter:T.LinearFilter;t.generateMipmaps=x.length>99;t.anisotropy=8;t.needsUpdate=true;return t},u={value:v(new Uint8Array(Array(N0).fill(bosh).flat()))};
 const im=new Image;im.onload=()=>{const c=document.createElement('canvas');c.width=s;c.height=s;const g=c.getContext('2d',{willReadFrequently:true}),D=new Uint8Array(s*s*4*N0);for(let i=0;i<N0;i++){g.drawImage(im,0,i*512,512,512,0,0,s,s);D.set(g.getImageData(0,0,s,s).data,i*s*s*4)}const o=u.value;u.value=v(D);o.dispose()};im.src='sirt/'+f;return u};

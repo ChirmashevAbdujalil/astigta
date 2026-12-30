@@ -145,7 +145,9 @@ s.marks.push(m);sum+=m>2?Math.min(100,(m-2)*26+Math.min(22,know*4)):Math.min(20,
 const ok=s.marks.every(m=>m>2),sc=Math.round(sum/3),p=!ok?0:Math.min(...s.marks)==5?800000:Math.min(...s.marks)==4?450000:200000;N.log('exam',{marks:s.marks,score:sc,ok,money:A.money+p});cash(p);if(p>400000)A.fire();await say('Sessiya yakuni',`Baholaring: ${s.marks.join(', ')}. Umumiy ball: ${sc}. ${ok?`Oshirilgan stipendiya: ${p/1000} 000 so‘m!`:'Qarz fan qoldi. Yana bir bor urinib ko‘r!'}`,['Tugatish']);A.done()}
 async function run(){const t=tok;if(s.exam){try{await session()}catch(e){if(e!==CAN&&t===tok)console.error(e)}return}try{for(;;){const D=DAYS[s.day];s.at=[];s.dirty=0;s.bread=0;save();bars();await morning(D);if(!dorm())await ride(true);for(let i=0;i<D.p.length;i++){await para(i,D);if(i==1)await lunch()}await eventDay(D);await library(D);await evening(D);await night(D);N.log('day',{day:D.n,type:s.type,at:s.at,b:s.b,m:s.m,e:Math.round(s.e),money:A.money});if(++s.day>4)await finale()}}catch(e){if(e!==CAN){if(t===tok)console.error(e)}}}
 // kasb va mahalla ishlari (ishlar.js) shu dialog va mini-o'yinlardan foydalanadi
-Object.assign(st,{FAIL,job:null,limit:null,kit:{say,quiz,timing,order,xotira,sarala,olcha,walk,fade,room,out,goIn,sit,stand,pass},
+Object.assign(st,{FAIL,
+// missiya yordamchilari: missiya to'xtatilgach (masalan, fayl yuklanayotganda chiqib ketilsa) uning qolgan buyruqlari bajarilmaydi
+bogla(o){const t=tok;return new Proxy(o,{get(q,n){const v=q[n];if(t!==tok&&typeof v=='function')throw CAN;return v}})},job:null,limit:null,kit:{say,quiz,timing,order,xotira,sarala,olcha,walk,fade,room,out,goIn,sit,stand,pass},
 async play(job,f){st.stop();st.job=job;const t=tok;try{return await f()}catch(e){if(e===CAN||t!==tok)return null;throw e}},
 // ishdan tashqari qisqa suhbat va harakatlar (ichki.js): bekor qilinsa, jimgina to'xtaydi
 async erkin(f){const t=tok;try{return await f()}catch(e){if(e!==CAN&&t===tok)throw e;return null}},

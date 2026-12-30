@@ -11,6 +11,7 @@ const wear=()=>sex?{jins:sex,...OBRAZ[sex][n][1]}:null;
 function draw(){box.querySelectorAll('[name=gender]').forEach(r=>r.checked=r.value==sex);$('pob').replaceChildren(...(sex?OBRAZ[sex]:[]).map(([t],i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',i==n);b.onclick=()=>{n=i;draw()};return b}));$('pobt').hidden=!sex;
 if(!P)return;const w=wear(),k=JSON.stringify(w);if(k!=cur){cur=k;if(w)redress(P[0],look(w));else{redress(P[0],look({jins:'erkak',...OBRAZ.erkak[0][1]}));redress(P[1],look({jins:'ayol',...OBRAZ.ayol[0][1]}))}}}
 box.onchange=e=>{if(e.target.name=='gender'){sex=e.target.value;n=0;draw()}};cv.onpointerdown=e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(drag!=null){rot+=(e.clientX-drag)*.012;drag=e.clientX}};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+{const g=box.querySelector('[name=gender]:checked');if(g){sex=g.value;draw()}}// o'yin yuklanguncha tanlangan jins
 return{get wear(){return wear()},reset(s=''){sex=s;n=0;draw()},
 // asosiy renderer oldin shu kichik sahnani chizadi, rasm nusxalanadi, keyin o'yin kadri ustidan chiziladi
 frame(dt){if(!box.offsetParent)return;const r=cv.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)return;if(!P){P=[mk(look({jins:'erkak'})),mk(look({jins:'ayol'}))];cur='';draw()}
