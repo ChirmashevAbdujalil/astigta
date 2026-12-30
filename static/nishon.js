@@ -1,6 +1,7 @@
 // Andijonning mashhur joylari: vokzal, Bobur haykali, teatrlar, hokimlik, Jome majmuasi, Devonaboy masjidi, Navoiy bog'i, Bobur arena va boshqalar.
 // O'rni va o'lchami OpenStreetMap'dan, ko'rinishi haqiqiy suratlarga qarab qo'lda modellashtirilgan (rasm ko'chirilmagan). Balandliklar suratdan chamalangan.
 // Har joy — bitta mesh va bitta material: sirt turi (g'isht, shisha, koshin, panjara...) uchburchak bilan birga beriladi va shader ichida chiziladi.
+import {boshlaBolak,bolak,bolakLod} from './yengil.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {U,NOISE,YV} from './mat.js';
@@ -294,18 +295,19 @@ if(A.length){for(const k of['x','z','w','d','a','h','k','s','f','c','e','r']){co
 P.no=new Uint8Array(P.n);for(let i=0;i<P.n;i++)P.no[i]=ichida(P.x[i]+c.x,P.z[i]+c.z,1.5)?1:0}
 // maydonlar: o't o'smaydigan to'rtburchaklar
 export const maydonlar=(x,z,fn)=>{for(const j of JOY)if(Math.abs(x-j.x)<j.r+260&&Math.abs(z-j.z)<j.r+260)for(const[a,b,w,d]of j.old??[])fn(...j.w(a,b),w,d,j.C,-j.S)};
-function yozuv(L){const c=document.createElement('canvas'),H=96;c.width=1024;c.height=H*L.length;const g=c.getContext('2d'),G=[];L.forEach(([t,h,f,m,W],i)=>{g.font=`800 ${H*.74}px Inter,Arial,sans-serif`;let s=1,w=g.measureText(t).width+16;if(w>1024){s=1024/w;g.font=`800 ${H*.74*s}px Inter,Arial,sans-serif`;w=1024}g.fillStyle=f;g.textBaseline='middle';g.textAlign='center';g.fillText(t,w/2,H*(i+.53));const v=h/(.72*s),q=new T.PlaneGeometry(v*w/H,v),u=q.attributes.uv,a=1-(i+1)/L.length,b=1-i/L.length;for(let k=0;k<4;k++)u.setXY(k,u.getX(k)*w/1024,u.getY(k)?b:a);G.push(q.translate(0,h/2,0).applyMatrix4(m))});
+// qisqa yozuvlar bitta qatorga yonma-yon terilib, rasm joyi tejaladi
+function yozuv(L){const c=document.createElement('canvas'),H=96,g=c.getContext('2d'),G=[],Q=[];g.font=`800 ${H*.74}px Inter,Arial,sans-serif`;const J=L.map(([t])=>{const w=Math.min(1024,g.measureText(t).width+16);let i=Q.findIndex(x=>x+w<=1024);if(i<0)i=Q.push(0)-1;const x=Q[i];Q[i]+=Math.ceil(w)+8;return[i,x]});c.width=1024;c.height=H*Q.length;L.forEach(([t,h,f,m,W],j)=>{const[i,x0]=J[j];g.font=`800 ${H*.74}px Inter,Arial,sans-serif`;let s=1,w=g.measureText(t).width+16;if(w>1024){s=1024/w;g.font=`800 ${H*.74*s}px Inter,Arial,sans-serif`;w=1024}g.fillStyle=f;g.textBaseline='middle';g.textAlign='center';g.fillText(t,x0+w/2,H*(i+.53));const v=h/(.72*s),q=new T.PlaneGeometry(v*w/H,v),u=q.attributes.uv,a=1-(i+1)/Q.length,b=1-i/Q.length;for(let k=0;k<4;k++)u.setXY(k,(x0+u.getX(k)*w)/1024,u.getY(k)?b:a);G.push(q.translate(0,h/2,0).applyMatrix4(m))});
 const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const o=new T.Mesh(mergeGeometries(G),new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.25,roughness:.5,alphaTest:.42}));return o}
 // yasash bosqichlari: 0 — shakllar, 1 — birlashtirish, 2 — maydon, yozuv va sahnaga qo'yish
 let hozir=null;
-function bosqich(o,ms){const{j,b,g}=o;if(!o.k){if(b.ish(ms))o.k=1}else if(o.k==1){const m=b.G.length?new T.Mesh(mergeGeometries(b.G),MAT):new T.Group;m.castShadow=m.receiveShadow=true;g.add(m);o.k=2}else{if(b.F.length){const f=new T.Mesh(mergeGeometries(b.F),YER);f.position.y=-.034;f.receiveShadow=true;f.renderOrder=-.45;f.layers.enable(3);YV.n++;g.add(f)}if(b.X.length){const t=yozuv(b.X);g.add(t);j.t=t.material}if(b.H.length){const f=new T.Mesh(mergeGeometries(b.H),UST);f.position.y=-.025;f.receiveShadow=true;f.renderOrder=-.35;f.layers.enable(3);YV.n++;g.add(f)}if(b.N.length){j.nur=dots(b.N,b.N.map((_,i)=>[1,.86,.62][i%3]),2.8,g);j.nur.visible=!!uNight.value}j.qosh?.(g);
+function bosqich(o,ms){const{j,b,g}=o;if(!o.k){if(b.ish(ms))o.k=1}else if(o.k==1){if(!o.L){g.add(j.K=new T.Group);o.L=boshlaBolak(b.G)}else{const t=performance.now();while(o.L.length&&performance.now()-t<ms)j.K.add(bolak(o.L.pop(),MAT));if(!o.L.length)o.k=2}}else if(o.k==2){o.k=3;if(b.X.length){const t=yozuv(b.X);g.add(t);j.t=t.material}}else{if(b.F.length){const f=new T.Mesh(mergeGeometries(b.F),YER);f.position.y=-.034;f.receiveShadow=true;f.renderOrder=-.45;f.layers.enable(3);YV.n++;g.add(f)}if(b.H.length){const f=new T.Mesh(mergeGeometries(b.H),UST);f.position.y=-.025;f.receiveShadow=true;f.renderOrder=-.35;f.layers.enable(3);YV.n++;g.add(f)}if(b.N.length){j.nur=dots(b.N,b.N.map((_,i)=>[1,.86,.62][i%3]),2.8,g);j.nur.visible=!!uNight.value}j.qosh?.(g);
 j.ek=Object.entries(b.E).map(([k,L])=>{const e=ek(L,k,g);[e.x,e.z]=j.w(e.x,e.z);return e});for(const q of[...b.G,...b.F,...b.H])q.dispose();return true}return false}
 function boshla(j){seed=j.x*7+j.z*13>>>0||1;seed%=2147483646;const b=new Usta,g=new T.Group;j.make(b);g.position.set(j.x,0,j.z);g.rotation.y=j.yaw;return{j,b,g,k:0}}
-const buz=j=>{for(const e of j.ek)guruhBuz(e);j.g.removeFromParent();if(j.nur){nightOnly.splice(nightOnly.indexOf(j.nur),1);j.nur.material.dispose();j.nur=null}j.g.traverse(o=>o.isInstancedMesh?o.dispose():o.geometry?.dispose());if(j.t){j.t.map.dispose();j.t.dispose();j.t=null}j.g=null};
-// har kadrda ko'pi bilan bitta joy yasaladi
+const buz=j=>{for(const e of j.ek)guruhBuz(e);j.g.removeFromParent();if(j.nur){nightOnly.splice(nightOnly.indexOf(j.nur),1);j.nur.material.dispose();j.nur=null}j.g.traverse(o=>o.isInstancedMesh?o.dispose():o.geometry?.dispose());if(j.t){j.t.map.dispose();j.t.dispose();j.t=null}j.g=j.K=null};
+// har kadrda bir necha millisekundlik ish bajariladi, bir vaqtda bitta joy yasaladi
 export function nishonlar(p,far,level,group,all){
-do{if(!hozir){const j=JOY.find(j=>!j.g&&Math.hypot(p.x-j.x,p.z-j.z)-j.r<far);if(!j)break;hozir=boshla(j)}else if(bosqich(hozir,all?1e4:2.5)){group.add(hozir.j.g=hozir.g);hozir=null}}while(all);
-for(const j of JOY)if(j.g){const d=Math.hypot(p.x-j.x,p.z-j.z)-j.r;if(d>far+180)buz(j);else{j.g.children[0].castShadow=d<90;if(j.t)j.t.emissiveIntensity=uNight.value?.9:.12}}}
+const t0=performance.now();do{if(!hozir){const j=JOY.find(j=>!j.g&&Math.hypot(p.x-j.x,p.z-j.z)-j.r<far);if(!j)break;hozir=boshla(j)}else if(bosqich(hozir,all?1e4:2.5)){group.add(hozir.j.g=hozir.g);hozir=null}}while(all||performance.now()-t0<1.5);
+for(const j of JOY)if(j.g){const d=Math.hypot(p.x-j.x,p.z-j.z)-j.r;if(d>far+180)buz(j);else{const[a,b]=j.l(p.x,p.z);for(const m of j.K.children)bolakLod(m,a,b);if(j.t)j.t.emissiveIntensity=uNight.value?.9:.12}}}
 export const NISHON=JOY;
 // OSM so'qmog'i maydon ichida bo'lsa chizilmaydi: o'rnida plitka bor
 export const maydonda=(x,z)=>JOY.some(j=>!j.kocha&&j.old&&Math.abs(x-j.x)<j.r+20&&Math.abs(z-j.z)<j.r+20&&j.old.some(q=>{const[a,b]=j.l(x,z);return Math.abs(a-q[0])<q[2]&&Math.abs(b-q[1])<q[3]}));

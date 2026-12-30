@@ -1,6 +1,7 @@
 // Odamlar: haqiqiy gavda nisbatlari, suyakli (skelet) harakat, kiyim, soch va bosh kiyimlar.
 // Modellar MakeHuman (CC0) ma'lumotlaridan tools/people.py bilan tayyorlangan: people/m.bin (erkak), f.bin (ayol), *.webp (tekstura).
 // Harakatlar Quaternius to'plamidan (CC0), tools/harakat.py bilan ko'chirilgan: people/h.bin. Yuklanmasa, pastdagi hisoblangan yurish ishlaydi.
+import {Y,sodda,zinala,zinali} from './yengil.js';
 import * as T from 'three';
 import {add,box,cyl,bake,canvas} from './world.js';
 import {NOISE} from './mat.js';
@@ -13,7 +14,8 @@ const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotrop
 function geo(buf,h){const n=h.n;let o=h.o;const P=[0,1,2].map(()=>{const a=new Int16Array(buf.slice(o,o+n*6)),f=new Float32Array(n*3);for(let i=0;i<f.length;i++)f[i]=a[i]/16000;o+=n*6;return new T.BufferAttribute(f,3)});o+=(4-(o-h.o)%4)%4;
 const N=new T.InterleavedBuffer(new Int8Array(buf.slice(o,o+n*4)),4);o+=n*4;const uv=new T.BufferAttribute(new Uint16Array(buf.slice(o,o+n*4)),2,true);o+=n*4;const J=new T.BufferAttribute(new Uint8Array(buf.slice(o,o+n*4)),4);o+=n*4;const W=new T.BufferAttribute(new Uint8Array(buf.slice(o,o+n*4)),4,true);o+=n*4;
 const I=h.i.map(c=>{const a=new T.BufferAttribute(new Uint16Array(buf.slice(o,o+c*2)),1);o+=c*2;return a});
-return P.map(p=>I.map(i=>{const g=new T.BufferGeometry;g.setAttribute('position',p);g.setAttribute('normal',new T.InterleavedBufferAttribute(N,3,0,true));g.setAttribute('aS',new T.InterleavedBufferAttribute(N,1,3,false));g.setAttribute('uv',uv);g.setAttribute('skinIndex',J);g.setAttribute('skinWeight',W);g.setIndex(i);g.boundingSphere=new T.Sphere(V3(0,.9,0),1.5);return g}))}
+// uzoqdagi odam va soyasi uchun yana ikki sodda zina
+const A=I.map(i=>i.array),q=A[A.length-1],[ix,Z]=zinala([...A,sodda(P[1].array,q,.022),sodda(P[1].array,q,.045)],n);return P.map(p=>{const g=new T.BufferGeometry;g.userData.z=Z;g.setAttribute('position',p);g.setAttribute('normal',new T.InterleavedBufferAttribute(N,3,0,true));g.setAttribute('aS',new T.InterleavedBufferAttribute(N,1,3,false));g.setAttribute('uv',uv);g.setAttribute('skinIndex',J);g.setAttribute('skinWeight',W);g.setIndex(ix);g.boundingSphere=new T.Sphere(V3(0,.9,0),1.5);return g})}
 export async function loadPeople(small){const u=new URL('./people/',import.meta.url),j=await(await fetch(new URL('p.json',u))).json();
 const[mb,fb,mt,ft,ht]=await Promise.all([...['m','f'].map(async g=>{const r=await fetch(new URL(g+'.bin',u));if(!r.ok)throw Error('people');return r.arrayBuffer()}),tex(new URL('m.webp',u),small),tex(new URL('f.webp',u),small),tex(new URL('soch.webp',u),small)]);
 D.parent=j.parent;D.hair=ht;harakat(u);for(const[g,b,t]of[['m',mb,mt],['f',fb,ft]]){const q=j[g];D[g]={...q,map:t,j:q.j.map(a=>V3(...a)),geo:Object.fromEntries(Object.entries(q.g).map(([k,h])=>[k,geo(b,h)]))};const J=D[g].j,d=J[B.forL].clone().sub(J[B.armL]);D[g].hang=.075-Math.atan2(d.x,-d.y);D[g].L1=J[B.thL].distanceTo(J[B.shL]);D[g].L2=J[B.shL].distanceTo(J[B.ftL])}
@@ -71,9 +73,9 @@ const G2=m=>m.G=='f';
 function fill(m){const o=m.o,q=D[m.G],r=m.r=new T.Group;m.g.add(r);const b=m.b=q.j.map((j,i)=>{const n=new T.Bone,p=D.parent[i];n.position.copy(p<0?j:j.clone().sub(q.j[p]));return n});b.forEach((n,i)=>D.parent[i]<0?r.add(n):b[D.parent[i]].add(n));m.tq=b.map(()=>new T.Quaternion);m.hy=q.j[0].y;
 const sk=m.sk=new T.Skeleton(b,q.j.map(j=>new T.Matrix4().makeTranslation(-j.x,-j.y,-j.z))),L=OUTFITS[m.G],of=L.includes(o.of)?o.of:L[0],H=HAIRS[m.G],h=H[(o.h??0)%H.length],v=(o.v??0)%3,e=gear(m,o,q),mt=material(q.map),ht=material(D.hair,1),u=mt.userData.u,s=C(o.s??0x2456a6),l=C(o.l??0x23283a),hc=C(o.hr??HC[(o.v??0)%4]);
 u.uC.value[0].set(SK[(o.k??0)%4]);u.uC.value[1].copy(s).multiplyScalar(1.5);u.uC.value[2].copy(of=='kostyum'&&o.l==null?s:l).multiplyScalar(1.3);if(of=='kostyum')u.uC.value[2].copy(u.uC.value[1]);u.uC.value[5].set(0xffffff);if(of=='kostyum'&&!o.f)u.uC.value[3].set(0x2a2320);u.uC.value[7].set(o.rc??0xc98aa6);u.uE.value.set(q.eye[0]-.043,G2(m)?.055:.063,G2(m)?.094:.1,q.eye[1]-.1);u.uT.value=of=='bluzka'||of=='libos'?.62:0;u.uK.value=o.atlas?of=='libos'?2:1:0;const hu=ht.userData.u;hu.uC.value[6].copy(hc).multiplyScalar(1.9);hu.uH.value.set(e.line,e.cz,0);
-m.me=[];const mesh=(G,mm)=>{const x=new T.SkinnedMesh(G[v][1],mm);x.bind(sk,new T.Matrix4);x.boundingSphere=new T.Sphere(V3(0,.9,0),1.6);x.castShadow=true;x.receiveShadow=true;x.lod=G[v];r.add(x);m.me.push(x)};mesh(q.geo[of],mt);if(e.hide)mesh(q.geo.romol,mt);else mesh(q.geo['soch_'+h],ht);
+m.me=[];const mesh=(G,mm)=>{const x=new T.SkinnedMesh(G[v],mm);x.bind(sk,new T.Matrix4);x.boundingSphere=new T.Sphere(V3(0,.9,0),1.6);x.castShadow=true;x.receiveShadow=true;zinali(x,d=>{const k=Y.q>1?2:1;return d<10*k?m.li?1:0:d<22*k?2:3});r.add(x);m.me.push(x)};mesh(q.geo[of],mt);if(e.hide)mesh(q.geo.romol,mt);else mesh(q.geo['soch_'+h],ht);
 const z=o.z??1;r.scale.setScalar(z);m.leg=q.L1+q.L2;m.L1=q.L1;m.L2=q.L2;m.hang=q.hang;lod(m,m.want??1);(m.last??(()=>move(m,0,0)))(0)}
-export const lod=(m,i)=>{m.want=i;if(m.li===i||!m.me)return;m.li=i;for(const x of m.me)x.geometry=x.lod[Math.min(i,x.lod.length-1)]};
+export const lod=(m,i)=>{m.want=i;if(m.li===i||!m.me)return;m.li=i;for(const x of m.me)x.castShadow=i<2||Y.q>1};
 const strip=m=>{const i=wait.indexOf(m);if(i>=0)wait.splice(i,1);if(!m.b)return;m.sk.dispose();for(const x of m.me)x.material.dispose();m.g.traverse(x=>{if(x.isMesh&&!x.isSkinnedMesh&&x.material!=doppiM&&x.geometry!=TG)x.geometry.dispose()});m.r.removeFromParent();m.b=m.me=null};
 export const drop=m=>{strip(m);m.g.removeFromParent()};
 // ---- harakat. Burchaklar yurish tahlilidagi o'rtacha egri chiziqlar bo'yicha (gradus): son, tizza, to'piq

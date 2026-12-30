@@ -4,8 +4,10 @@ import {U} from './mat.js';
 const PI=Math.PI;
 // yengil rejimda qiya qarash uchun qo'shimcha o'qishlar (anizotropiya) o'chiriladi
 const hamma=[];let aniq=-1;export const aniqlik=l=>{if(l==aniq)return;aniq=l;for(const t of hamma){t.anisotropy=t==map||t==olis?1:[1,2,6][l];if(t.image)t.needsUpdate=true}};
-export const sirt=(u,rang)=>{const t=new T.TextureLoader().load((u.includes('/')?u:'sirt/'+u)+'.webp');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(rang)t.colorSpace=T.SRGBColorSpace;hamma.push(t);return t};
-const map=sirt('barg',1),novda=sirt('daraxt/novda',1),qiya=sirt('daraxt/novda-n'),olis=sirt('daraxt/uzoq',1);for(const t of[map,novda,olis])t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
+const TEL=typeof matchMedia=='function'&&matchMedia('(pointer:coarse)').matches;
+// yarim=1: telefonda rasm ikki barobar kichraytiriladi (videoxotira 4 barobar kam)
+export const sirt=(u,rang,yarim)=>{const t=new T.TextureLoader().load((u.includes('/')?u:'sirt/'+u)+'.webp',yarim&&TEL?t=>{const i=t.image,c=document.createElement('canvas');c.width=i.width/2;c.height=i.height/2;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);t.image=c}:undefined);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(rang)t.colorSpace=T.SRGBColorSpace;hamma.push(t);return t};
+const map=sirt('barg',1),novda=sirt('daraxt/novda',1,1),qiya=sirt('daraxt/novda-n'),olis=sirt('daraxt/uzoq',1);for(const t of[map,novda,olis])t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
 // varaqdagi joylar: [u0,v0,u1,v1]
 const OT=[.752,.252,.998,.498],XAS=[.752,.004,.998,.246];
 // o't tuplari uchun
@@ -47,7 +49,7 @@ vT=vec3(aT.x*1.2,aT.y,aT.z*2.55);vWp=vec3(0.);
 {vec3 ob=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz,c=ob-uOf;float w=aT.y*uQ,g=.6+.4*sin(uT*.37+c.x*.02+c.z*.03);transformed.x+=(sin(uT*1.1+c.x*.7+c.z)*.10+sin(uT*2.9+position.y*1.7+position.x*2.+c.z)*.035)*w*g;transformed.z+=(cos(uT*.9+c.z*.6)*.08+sin(uT*2.5+position.z*2.3+position.y)*.03)*w*g;${yaqin?'':YIG+'transformed=vec3(0.,-50.,0.);}'}vWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;}
 #endif`);
 s.fragmentShader='uniform vec3 uSun;uniform float uQ,uNightL;uniform sampler2D uNo;varying vec3 vT,vWp;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);bool leaf=vT.z<.5;
-{vec2 d=fwidth(vMapUv)*2048.;float mp=max(0.,.5*log2(max(1e-6,dot(d,d))));tx.a=leaf?clamp(tx.a*(1.+mp*.30),0.,1.):1.;}diffuseColor*=tx;`)
+{vec2 d=fwidth(vMapUv)*${TEL?1024:2048}.;float mp=max(0.,.5*log2(max(1e-6,dot(d,d))));tx.a=leaf?clamp(tx.a*(1.+mp*.30),0.,1.):1.;}diffuseColor*=tx;`)
 .replace('#include <color_fragment>',`if(vT.z>1.5){diffuseColor.rgb=vec3(.72,.715,.68)*(.62+dot(tx.rgb,vec3(1.35)))*mix(.55,1.,smoothstep(.0,.4,vWp.y));diffuseColor.rgb*=mix(1.,.5,smoothstep(1.3,1.42,vWp.y+tx.r*.3));}else{diffuseColor.rgb*=leaf?.26+.78*vT.x:vT.x;if(leaf)diffuseColor.rgb*=vColor.rgb*vec3(1.42,1.36,1.2);}`)
 .replace('#include <normal_fragment_begin>',`float faceDirection=1.;vec3 normal=normalize(vNormal);
 {vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);vec2 d=dFdx(vMapUv),e=dFdy(vMapUv);vec3 t=a*e.y-b*d.y,q=b*d.x-a*e.x;float l=max(dot(t,t),dot(q,q));if(l>1e-20&&uQ>.5){float k=inversesqrt(l)*sign(d.x*e.y-e.x*d.y);vec3 n=texture2D(uNo,vMapUv).xyz*2.-1.;normal=normalize(normal+(t*k*n.x+q*k*n.y)*(leaf?.85:1.1));}}

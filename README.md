@@ -104,6 +104,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/predmet.js`, `static/predmet/` | Suratga olingandek 100 dan ortiq buyum modeli (g‘ildirak, bochka, mebel, asbob, meva va h.k.) va ularni yuklash |
 | `static/buyumjoy.js` | Shu buyumlar ko‘chada qayerda turishi: shaxobcha, garaj, bozor, do‘kon va uylar oldi |
 | `static/obraz.js` | Jins va obraz tanlash (ro‘yxatdan o‘tishda) |
+| `static/yengil.js` | Telefon uchun yengil chizish: uzoqdagi mashina, odam va binolarning mayda qismlari tashlab ketiladi, soya sodda shakldan tushadi, katta obyektlar kataklarga bo‘linadi. Tasvir aniqligi telefonning tezligiga qarab `static/game.js` da o‘zi tushib-ko‘tariladi |
 | `static/mat.js`, `static/gfx.js` | Sirtlar ko‘rinishi, yorug‘lik va grafika darajalari |
 | `tools/people.py` | `static/people/` fayllarini yasaydi. O‘yinni ishga tushirishga kerak emas |
 | `tools/harakat.py` | Quaternius harakatlarini o‘yindagi odamlar skeletiga o‘tkazadi (`static/people/h.bin`) |

@@ -1,6 +1,7 @@
 // ASTI ekomobili: Andijon davlat texnika instituti talabalari yasagan mashina (egasining suratlari bo'yicha). Tomchisimon yashil kuzov, tuxumsimon
 // oldi oyna, yopiq g'ildiraklar, uchli dum. Boshqa mashinalardan farqli: kesimlar bo'ylab silliq cho'zilgan, rasmi (x, aylana burchagi) bo'yicha.
 // f — burundan dumgacha ulush (0..1), y — balandlik (metr), t — aylana ulushi: 0 — tomning o'rtasi, ±.5 — tagining o'rtasi.
+import {sodda,zinala} from './yengil.js';
 import * as T from 'three';
 const PI=Math.PI,L=3.4,H=.96,W=.88,R=.24;
 const TOP=[[0,.45],[.012,.53],[.045,.615],[.09,.675],[.16,.75],[.24,.845],[.32,.92],[.39,.955],[.48,.955],[.58,.925],[.68,.87],[.78,.79],[.89,.7],[1,.615]],
@@ -60,7 +61,7 @@ const push=(G,n)=>{const q=G.index?G.toNonIndexed():G,p=q.attributes.position,m=
 // tomdagi kamera, qizil favqulodda tugma
 {const x=L/2-.392*L,y=tp(.392);push(new T.BoxGeometry(.03,.05,.03).translate(x,y+.015,0),'BK');push(new T.BoxGeometry(.035,.045,.062).translate(x,y+.055,0),'GY');push(new T.CylinderGeometry(.013,.013,.02,12).rotateZ(PI/2).translate(x+.022,y+.058,.014),'BK');for(const s of[-1,1]){const p=nuq(.705,s*tY(.705,.79));push(new T.SphereGeometry(.021,10,8).translate(...p),'RD')}}
 // g'ildirak uyasining ichi qora: tagidan bo'shliq ko'rinmaydi
-const geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttribute(V,3));geo.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));geo.setAttribute('uv',new T.Float32BufferAttribute(U,2));geo.setIndex(I);
+const geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttribute(V,3));geo.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));geo.setAttribute('uv',new T.Float32BufferAttribute(U,2));{const[i,z]=zinala([I,sodda(V,I,.05),sodda(V,I,.1)],V.length/3);geo.setIndex(i);geo.userData.z=z}
 const t=.035,rr=R*.86,ty=new T.LatheGeometry([[rr,-t],[R*.96,-t],[R,-t*.5],[R,t*.5],[R*.96,t],[rr,t]].map(a=>new T.Vector2(...a)),24).rotateX(PI/2).toNonIndexed(),ds=new T.CircleGeometry(rr*1.01,24).translate(0,0,t*.7).toNonIndexed(),wg=new T.BufferGeometry,WU=[];for(let i=0;i<ty.attributes.position.count;i++)WU.push(...sw('TY'));{const a=ds.attributes.uv;for(let i=0;i<a.count;i++)WU.push((1310+a.getX(i)*220)/q/CW,1-(1450-a.getY(i)*220)/q/CH)}
 for(const[n,k]of[['position',3],['normal',3]])wg.setAttribute(n,new T.Float32BufferAttribute([...ty.attributes[n].array,...ds.attributes[n].array],k));wg.setAttribute('uv',new T.Float32BufferAttribute(WU,2));
 const x1=L/2-.3*L,x2=L/2-.795*L;return{d:EKO,geo,wg,tx,wheels:[[x1,.3,1,0,1,1],[x1,-.3,-1,0,1,1],[x2,.004,1,1,1,1],[x2,-.004,-1,1,1,1]],half:y=>y>.95?.05:.43}}
