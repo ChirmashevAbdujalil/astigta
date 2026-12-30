@@ -568,7 +568,7 @@ def scores():
     ok("missiya nomlari o'yin va serverda bir xil", all(f"g:'{name}'" in game for name in SOLO) and len(SOLO) == 13)
     JOBS = ast.literal_eval(re.search(r"JOBS = (\{.*?\})", source, re.S)[1])
     jobs = re.findall(r"^\{id:'\w+',(?:[gw]|sh):'\w+',n:'([^']+)'", "\n".join(
-        (ROOT / f"static/{name}.js").read_text(encoding="utf-8") for name in ("ishlar", "kasblar", "uyish", "ishxona", "ypx", "quyish")), re.M)
+        (ROOT / f"static/{name}.js").read_text(encoding="utf-8") for name in ("ishlar", "kasblar", "uyish", "ishxona", "ypx", "quyish", "kibr")), re.M)
     for name in ("hikoya", "liga", "izquvar", "biznes", "xazina", "otbozi"):
         jobs += re.findall(r"\bid:'\w+',n:'([^']+)'", (ROOT / f"static/{name}.js").read_text(encoding="utf-8"))
     jobs += re.findall(r"\bn:'(\d+-qism[^']+)'", (ROOT / "static/hikoya.js").read_text(encoding="utf-8"))

@@ -75,6 +75,7 @@ O‘yin yonbosh ekranda o‘ynaladi. Android’da o‘yin boshlanganda to‘liq 
 | `static/shoxobcha.js` | 44 ta yoqilg‘i shaxobchasi (metan, propan, benzin; benzinda elektromobil quvvatlagichi ham): joylari, binosi, navbat yo‘lagi |
 | `static/navbat.js` | Shaxobchadagi jonli navbat: mashinalar keladi, kutadi, quydiradi, ketadi; haydovchilardan navbat so‘rash va tortishuv. Mashina baki ham shu yerda (`makeBak`): faqat erkin sayrda sarflanadi, yoqilg‘i turi kuchga ta’sir qiladi |
 | `static/quyish.js` | «Yoqilg‘i va navbat» bo‘limidagi 10 ta missiya. Nomlari `JOBS` da ham turadi |
+| `static/kibr.js` | «Kibr ko‘cha 24/7» bo‘limidagi 8 ta kechki missiya: ofitsiant, yetkazish, taom blogeri, elektrik, qochgan mijoz, kross, yo‘qolgan telefon, festival. Nomlari `JOBS` da ham turadi |
 | `static/yangi.js` | Yangi missiyalar uchun umumiy yordamchilar: hududlar ro‘yxati, poyga trassasi va raqiblar, quvish, pistirma, saqlanadigan holat (`x.esda`, profilda `esda`) |
 | `static/hikoya.js` | «Andijonlik» bosh hikoyasi: 12 qism, tanlovlar va turli yakunlar |
 | `static/liga.js` | Tungi poyga ligasi: 16 hududda bittadan raqib va viloyat chempionati. Sovrin mashinalari `static/shop.js` da narxi −1 |

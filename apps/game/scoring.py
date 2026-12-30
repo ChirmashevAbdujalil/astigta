@@ -86,6 +86,9 @@ JOBS = {
     "Yo‘qolgan Cobalt", "Qalbaki pullar", "Yo‘qolgan zebigardon", "Ko‘rgazmadagi qo‘lyozma", "To‘yona konverti",
     "Yo‘qolgan arg‘umoq", "O‘z choyxonang", "O‘z avtomoykang", "O‘z novvoyxonang", "Bobur xazinasi",
     "Xazinaning oxirgi siri", "Ot minish darsi", "Otda chopar", "Ot poygasi", "Ko‘pkari",
+    # Kibr ko'cha 24/7 (static/kibr.js)
+    "Tungi ofitsiant", "Yarim tundagi buyurtma", "Taom blogeri", "Chiroqlar o‘chdi", "Hisobni to‘lamagan mijoz",
+    "Tungi kross", "Jiringlayotgan telefon", "Tungi taom festivali",
 }
 # static/hokim.js: faqat hokim etib tayinlangan o'yinchiga ochko beradi
 HOKIM = {

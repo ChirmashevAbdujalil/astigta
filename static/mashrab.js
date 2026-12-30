@@ -6,7 +6,8 @@ import {PI,joyla} from './shahrixon.js';
 const Y=.8167,CY=Math.cos(Y),SY=Math.sin(Y),w=(a,b)=>[2612+a*CY+b*SY,892-a*SY+b*CY];// a — ko'cha bo'ylab, b — ekobog' tomon
 const O={k1:[...w(56,-6.7),Y],k2:[...w(172,-6.7),Y],k3:[...w(-49,15.2),Y+PI],k4:[...w(23,15.2),Y+PI],may:[...w(146,15.2),Y+PI]},J=joyla(O,'Andijon shahri');
 export const JOYLAR=[J('may','Kibr ko‘cha 24/7','Dam olish',[0,-9],[0,-2]),J('k1','Mezze kafesi (Kibr ko‘cha)','Savdo',[-6,-8.7],[-6,-2],'choyxona'),J('k2','Sulton bistro (Kibr ko‘cha)','Savdo',[6,-8.7],[6,-2],'choyxona'),J('k3','Kofe 24/7 (Kibr ko‘cha)','Savdo',[6,-8.7],[6,-2],'choyxona'),J('k4','Osh markazi (Kibr ko‘cha)','Savdo',[-6,-8.7],[-6,-2],'choyxona')];
-const NOM={k1:['LAG‘MON','SHASHLIK','BURGER','MEZZE','NONUSHTA','PITSA','DO‘NER','SOMSA'],k2:['KABOB','SUSHI','DESERT','FAST FOOD','SULTON BISTRO','CHOYXONA','GRILL','MUZQAYMOQ'],k3:['VAFLI','STEYK','NORIN','KOFE 24/7','XACHAPURI','SHARBAT'],k4:['TANDIR','LAVASH','OSH MARKAZI','MANTI','SHIRINLIK','BALIQ']};
+export const KN=(k,x,z)=>{const[a,b,y]=O[k],c=Math.cos(y),s=Math.sin(y);return[a+x*c+z*s,b-x*s+z*c]};// qator o'qidagi nuqta → xarita
+export const NOM={k1:['LAG‘MON','SHASHLIK','BURGER','MEZZE','NONUSHTA','PITSA','DO‘NER','SOMSA'],k2:['KABOB','SUSHI','DESERT','FAST FOOD','SULTON BISTRO','CHOYXONA','GRILL','MUZQAYMOQ'],k3:['VAFLI','STEYK','NORIN','KOFE 24/7','XACHAPURI','SHARBAT'],k4:['TANDIR','LAVASH','OSH MARKAZI','MANTI','SHIRINLIK','BALIQ']};
 const NEON=['#ff5a4a','#ffffff','#ffd070','#7fe0ff','#ff8ad0','#b8ff9a'],LED=0xffb02e,TAXTA=0x9a6236,QORA=0x24211f,OQ=0xf1ede4;
 export function mashrab(Q){const{SUVOQ,GISHT,METAL,YOL,TOSH,CHIM,NUR,MAYSA,YOGOCH,SHISHA}=Q,out=[],add=(k,n,r,o)=>out.push({n,x:O[k][0],z:O[k][1],yaw:O[k][2],r,...o});
 // yo'lak: z=0 bordyur cheti, orqasi manfiy. Velosiped yo'li, plitka, sariq yo'naltiruvchi chiziq
