@@ -29,7 +29,7 @@ const bozor=p=>{const yaw=p.yaw??0,C=Math.cos(yaw),S=Math.sin(yaw),s=hash(p.go[0
 // yaqindagi manbalar: [kalit, x, z, uzoqligi, yasash]
 const izla=(p,level)=>{const R=[45,75,95][level],L=[];for(const w of SHOX)if(Math.hypot(w.x-p.x,w.z-p.z)<R+45)L.push(['s'+w.id,()=>qoy(w.x,w.z,w.yaw,STAN[w.tur])]);for(const w of JOYLAR)if(Math.hypot(w.x-p.x,w.z-p.z)<R+40)L.push(['g'+w.id,()=>qoy(w.x,w.z,w.yaw,GAR)]);
 if(level)for(const q of PLACES)if(q.g=='Bozor'&&Math.hypot(q.go[0]-p.x,q.go[1]-p.z)<R)L.push(['b'+q.t+q.go[0],()=>bozor(q)]);
-if(level)city.atrof(p.x,p.z,[0,42,58][level],(c,i)=>{if(!c.B.no[i]&&TOP[c.B.k[i]]&&c.B.h[i]>2.2)L.push([c.x+','+c.z+','+i,()=>eshikda(c,i)])});return L};
+if(level)city.atrof(p.x,p.z,[0,42,58][level],(c,i)=>{if(!c.B.no[i]&&TOP[c.B.k[i]]&&c.B.h[i]>2.2)L.push([c.x+','+c.z+','+i,()=>c.B?eshikda(c,i):null])});return L};
 const belgila=l=>{for(const b of l??[])dirty.add(b[0])};
 const qur=n=>{const L=[];for(const l of bor.values())if(l)for(const b of l)if(b[0]==n)L.push(b);let e=M.get(n);if(!L.length&&!e)return;if(!e)M.set(n,e={o:[],y:0});e.L=L;if(e.y)return;e.y=1;model(n).then(m=>{e.y=0;for(const o of e.o){g.remove(o);o.dispose()}e.o=[];if(!e.L.length){M.delete(n);return}for(const{geo,mat}of m){const o=new T.InstancedMesh(geo,mat,e.L.length);e.L.forEach(([,x,y,z,a,s],i)=>o.setMatrixAt(i,m4.compose(P.set(x,y,z),Q.setFromAxisAngle(Y,a),V.set(s,s,s))));o.castShadow=soya&&geo.boundingBox.max.y>.3;o.receiveShadow=true;o.computeBoundingSphere();g.add(o);e.o.push(o)}}).catch(()=>{e.y=0;M.delete(n)})};
 const m4=new T.Matrix4,Q=new T.Quaternion,P=new T.Vector3,V=new T.Vector3,Y=new T.Vector3(0,1,0);let soya=true;

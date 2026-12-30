@@ -285,14 +285,15 @@ b.sph(.32,.3,.85,METAL,0xdfe4e6,0,19.6,0);b.sph(.18,.2,.24,METAL,0xdfe4e6,0,19.9
 ];
 // ---- dunyo koordinatasidagi hisob (bir marta)
 for(const j of JOY){j.C=Math.cos(j.yaw);j.S=Math.sin(j.yaw);j.w=(x,z)=>[j.x+x*j.C+z*j.S,j.z-x*j.S+z*j.C];j.l=(x,z)=>{x-=j.x;z-=j.z;return[x*j.C-z*j.S,x*j.S+z*j.C]}}
-const ichida=(x,z,m)=>JOY.some(j=>{if(Math.abs(x-j.x)>j.r+60||Math.abs(z-j.z)>j.r+60)return false;const[a,b]=j.l(x,z);return j.d.some(q=>Math.abs(a-q[0])<q[2]+m&&Math.abs(b-q[1])<q[3]+m)||m&&(j.c.some(q=>Math.abs(a-q[0])<q[2]/2+m&&Math.abs(b-q[1])<q[3]/2+m)||j.old?.some(q=>Math.abs(a-q[0])<q[2]&&Math.abs(b-q[1])<q[3]))});
+const ichida=(x,z,m,J=JOY)=>J.some(j=>{if(Math.abs(x-j.x)>j.r+60||Math.abs(z-j.z)>j.r+60)return false;const[a,b]=j.l(x,z);return j.d.some(q=>Math.abs(a-q[0])<q[2]+m&&Math.abs(b-q[1])<q[3]+m)||m&&(j.c.some(q=>Math.abs(a-q[0])<q[2]/2+m&&Math.abs(b-q[1])<q[3]/2+m)||j.old?.some(q=>Math.abs(a-q[0])<q[2]&&Math.abs(b-q[1])<q[3]))});
 // old maydondagi daraxt va chiroqlar olib tashlanadigan joy
 const old={Vokzal:[[-2,48,66,37]],'Bobur haykali':[[0,0,15,15]],Teatr:[[0,42,20,12]],Hokimlik:[[0,38,20,25],[0,108,10,10]],'Bobur arena':[[0,0,112,88]],'Motamsaro ona':[[0,4,30,22]],'Navoiy bog‘i darvozasi':[[0,0,23,14]],'Navoiy bog‘idagi burgut':[[0,3,21,19]],'Devonaboy masjidi':[[0,15,34,9]],'Jome madrasasi':[[0,17,13,8]],'Jome minorasi':[[0,0,12,12]],Namozgoh:[[0,18,40,4]],'Qo‘g‘irchoq teatri':[[0,33,23,8]],'Bog‘ishamol mehmonxonasi':[[0,17,28,5]],'Jahon bozori darvozasi':[[0,5,28,5]],'O‘lkashunoslik muzeyi':[[0,21,29,5]],'Shisha minora':[[0,0,17,17]]};for(const j of JOY)j.old??=old[j.n];
 // bo'lak yuklanganda: eski umumiy binolar o'rniga to'qnashuv qutilari. c — bo'lak {x,z}, CH — tomoni
-export function moslash(c,B,P,CH){const no=new Uint8Array(B.n),A=[];for(let i=0;i<B.n;i++){const x=B.x[i]+c.x,z=B.z[i]+c.z;if(ichida(x,z,0))no[i]=1;else if(B.k[i]==3&&Math.hypot(x-1997,z+1252)<60)B.k[i]=2}
+export function moslash(c,B,P,CH){const no=new Uint8Array(B.n),A=[],J=JOY.filter(j=>{const r=CH/2+j.r+62;return Math.abs(j.x-c.x-CH/2)<r&&Math.abs(j.z-c.z-CH/2)<r});// faqat shu bo'lakka yaqin joylar: aks holda yuklanishda o'yin qotadi
+for(let i=0;i<B.n;i++){const x=B.x[i]+c.x,z=B.z[i]+c.z;if(ichida(x,z,0,J))no[i]=1;else if(B.k[i]==3&&Math.hypot(x-1997,z+1252)<60)B.k[i]=2}
 for(const j of JOY)for(const[x,z,w,d,h,r=0]of j.c){const[X,Z]=j.w(x,z);if(X>=c.x&&Z>=c.z&&X<c.x+CH&&Z<c.z+CH)A.push({x:X-c.x,z:Z-c.z,w:w/2,d:d/2,a:-(j.yaw+r),h,k:9,s:0,f:1,c:Math.cos(j.yaw+r),e:-Math.sin(j.yaw+r),r:0})}
 if(A.length){for(const k of['x','z','w','d','a','h','k','s','f','c','e','r']){const o=B[k],q=new o.constructor(B.n+A.length);q.set(o);A.forEach((v,i)=>q[B.n+i]=v[k]);B[k]=q}B.no=new Uint8Array(B.n+A.length).fill(2);B.no.set(no);B.n+=A.length}else B.no=no;
-P.no=new Uint8Array(P.n);for(let i=0;i<P.n;i++)P.no[i]=ichida(P.x[i]+c.x,P.z[i]+c.z,1.5)?1:0}
+P.no=new Uint8Array(P.n);for(let i=0;i<P.n;i++)P.no[i]=ichida(P.x[i]+c.x,P.z[i]+c.z,1.5,J)?1:0}
 // maydonlar: o't o'smaydigan to'rtburchaklar
 export const maydonlar=(x,z,fn)=>{for(const j of JOY)if(Math.abs(x-j.x)<j.r+260&&Math.abs(z-j.z)<j.r+260)for(const[a,b,w,d]of j.old??[])fn(...j.w(a,b),w,d,j.C,-j.S)};
 // qisqa yozuvlar bitta qatorga yonma-yon terilib, rasm joyi tejaladi

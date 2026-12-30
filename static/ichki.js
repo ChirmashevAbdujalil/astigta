@@ -69,7 +69,8 @@ let YON=[],navbat=[],ish1=null,qx=1e9,qz=0;
 const saqla=(c,i,v)=>{(c.esh??=new Map).set(i,v);if(v&&v!==true){const q=eshiklar(c,i)[0],z=ichi(c,i,q?.[0]??v.at,q?.[2]??0,q?.[3]??0);YON.push({...z,at:v.at,yaw:v.yaw,k:c.B.k[i],m:olchov(c,i),yon:v.d>1.6?2:1,d:v.d,c,i})}};
 // o'yinchi atrofidagi binolarni kadrlar orasida oz-ozdan hisoblaydi (kadrda ~1 ms)
 export function tayyorla(p,ms=1){if(Math.hypot(p.x-qx,p.z-qz)>5){qx=p.x;qz=p.z;navbat=[];city.atrof(p.x,p.z,30,(c,i)=>{if(mos(c,i)&&!c.esh?.has(i))navbat.push([Math.hypot(c.B.x[i]+c.x-p.x,c.B.z[i]+c.z-p.z),c,i])});navbat.sort((a,b)=>b[0]-a[0]);if(YON.length>600)YON=YON.filter(e=>Math.hypot(e.at[0]-p.x,e.at[1]-p.z)<300||(e.c.esh.delete(e.i),false))}
-const t=performance.now();while(performance.now()-t<ms){if(!ish1){const q=navbat.pop();if(!q)return;if(q[1].esh?.has(q[2]))continue;ish1=[hisob(q[1],q[2]),q[1],q[2]]}const r=ish1[0].next();if(r.done){saqla(ish1[1],ish1[2],r.value);ish1=null}}}
+const t=performance.now();while(performance.now()-t<ms){// uzoqlashganda bo'lak xotiradan o'chadi: uning yarim qolgan hisobi ham tashlanadi
+if(ish1&&!ish1[1].B)ish1=null;if(!ish1){const q=navbat.pop();if(!q)return;if(!q[1].B||q[1].esh?.has(q[2]))continue;ish1=[hisob(q[1],q[2]),q[1],q[2]]}const r=ish1[0].next();if(r.done){saqla(ish1[1],ish1[2],r.value);ish1=null}}}
 export const yonlar=(x,z,r)=>YON.filter(e=>Math.hypot(e.at[0]-x,e.at[1]-z)<r);
 // bino xaritada nomlangan joy bo'lsa — ichi ham o'shanga mos
 const nomla=b=>{if(b.k==HOUSE||b.k==SHOP)return b;const uy=b.k==FLATS;let e=uy?6:b.m[2]+6;for(const p of joylar()??[]){const d=uy?Math.hypot(p.at[0]-b.at[0],p.at[1]-b.at[1]):Math.hypot(p.at[0]-b.m[0],p.at[1]-b.m[1]);if(d<e){e=d;b.tur=turi(p);b.t=p.t}}return b};
