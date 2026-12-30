@@ -150,6 +150,10 @@ Bobur shoh ko‘chasi: 2026-yil sentabrda ochilgan yo‘l o‘tkazgich (`static/
 
 Amir Temur shoh ko‘chasi (`static/amir.js` va `KOCHA`): 2026-yil sentabrdagi ikki havo suratiga qarab yasalgan. O‘rtasi sariq bordyurli keng asfalt, sariq bezakli chiroqlar, kafelar va do‘konlar qatori, burchakdagi supermarket, ekranli bino, Pushkin bog‘idagi charxpalak. Suratlarda vokzal atrofi ko‘ringan; ko‘chaning janubiy qismi shu ko‘rinishda taxminan davom ettirilgan. Lavhalar o‘ylab topilgan, charxpalakning aniq o‘rni va o‘lchami taxminiy.
 
+Navruz Mall (`static/navruz.js`): maydonni uch tomondan o‘ragan korpuslar. O‘rni OpenStreetMap’dan, maydon tomoni 2021-yilgi ochilish kuni suratlaridan. Ko‘cha tomoni va burchak minoralar loyiha rasmidan, chap qatordagi ba’zi lavhalar, orqa tomon va ichkarisi taxminiy.
+
+Boshqa taniqli joylar (`static/mashhur.js`): aeroportning eski binosi va yangi terminali, Bog‘i Boburdagi ramziy qabr, haykal, muzeylar, kema, charxpalak va osma yo‘l, Andijon davlat universiteti, chet tillari instituti, Prezident maktabi lavhasi, Shahrixon tumani belgisi, Xonoboddagi aloqa binosi, Yangi Andijon uylari. Ko‘rinishi ochiq suratlardan. Yangi terminal hali qurilmoqda, o‘yinda u bitgan holda ko‘rsatilgan. Terminal, kema, charxpalak, osma yo‘l, maktab lavhasi va Shahrixon belgisining aniq o‘rni taxminiy.
+
 Hamkorbankning yangi 16 qavatli binosi (`static/hamkor.js`): Yangi bozordan kelib o‘tkazgichdan tushishda o‘ng tomonda. Egma shisha yuzlari, romb panjarasi, tomdagi yashil belgisi va tungi ko‘k chiroqlari 2026-yil oktabr va noyabrda olingan ko‘cha videolaridan. Aniq o‘rni va balandligi o‘sha videolardan chamalangan; shimoliy yoni, birinchi qavati, lavhasi va maydonchasi taxminiy.
 
 Milliy Tiklanish ko‘chasi (`KOCHA`): Amir Temur chorrahasidan Pushkin bog‘i yonidan shimolga, ikki yo‘nalishli qismining oxirigacha. O‘qi, eni va chorrahalari OpenStreetMap’dan. Yaqindan olingan surat topilmagan, shuning uchun qoplama, sariq chiziq, daraxt va chiroqlar taxminiy, bog‘ panjarasi va darvozasi o‘ylab topilgan. Navoiy ko‘chasi bilan kesishmada 2027-yilga rejalangan yo‘l o‘tkazgich hali qurilmagani uchun o‘yinda yo‘q.
