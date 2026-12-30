@@ -1,12 +1,12 @@
 // Andijon eski shahri: Markaziy dehqon bozori, "O'zbegim" savdo majmuasi va ular orasidagi yopiq piyodalar ko'prigi.
 // O'rni, tomoni va asosiy o'lchami OpenStreetMap'dan (bozor soyaboni 86x60 m, O'zbegim 88x75 m); ko'rinishi Gazeta.uz (2025) va Kun.uz (2017) suratlariga qarab, surat ko'chirilmagan. Rastalar joylashuvi, orqa va yon tomonlar taxminiy.
-import {PI,joyi,joyla,qism} from './shahrixon.js';
-const T='Andijon shahri',O={bozor:[-582,-1441.5,-2.364],ozb:[-321,-1655.5,-2.277],kop:[-580.5,-1555,-.741]},J=joyla(O,T);
+import {PI,joyi,joyla,qism} from './shahrixon.js';import {PK,pkBal} from './kopr.js';
+const T='Andijon shahri',O={bozor:[-582,-1441.5,-2.364],ozb:[-321,-1655.5,-2.277],kop:[PK.x,PK.z,PK.yaw]},J=joyla(O,T);
 export const JOYLAR=[J('bozor','Dehqon bozori (Andijon shahri)','Bozor',[-9.4,38.4],[0,58],'oziq'),J('ozb','O‘zbegim','Savdo',[17,38.4],[17,43.6],'mall')];
-export function eskishahar(Q){const{SUVOQ,SHISHA,METAL,PANJARA,YOL,YOGOCH,TOSH,CHIM,NUR,ASFALT}=Q,out=[],A=qism(Q);
-const add=(k,n,r,o)=>out.push({n,x:O[k][0],z:O[k][1],yaw:O[k][2],r,...o});
 // savdogar: peshtaxta ortida turadi
-const sotuvchi=(b,x,z,c,ry=0,d=1)=>b.at(x,0,z,ry,()=>{b.lathe([[.2,0],[.19,.8],[.25,1.05],[.26,1.34],[.17,1.48],[.07,1.52]],SUVOQ,c,0,0,0,8);b.sph(.115,.15,.13,SUVOQ,0xc99a78,0,1.66,0,[0,0,0],4);if(d)b.cyl(.11,.12,.09,SUVOQ,0x1d2126,0,1.74,0,7);else b.sph(.15,.17,.16,SUVOQ,0xe8e2d4,0,1.67,-.04,[0,0,0],5);for(const s of[-1,1]){b.box(.1,.42,.12,SUVOQ,c,s*.28,.98,0,0,s*.12);b.box(.09,.09,.36,SUVOQ,c,s*.27,.97,.18);b.box(.07,.07,.1,SUVOQ,0xc99a78,s*.27,.98,.4)}});
+export const sotuvchi_=(SUVOQ)=>(b,x,z,c,ry=0,d=1)=>b.at(x,0,z,ry,()=>{b.lathe([[.2,0],[.19,.8],[.25,1.05],[.26,1.34],[.17,1.48],[.07,1.52]],SUVOQ,c,0,0,0,8);b.sph(.115,.15,.13,SUVOQ,0xc99a78,0,1.66,0,[0,0,0],4);if(d)b.cyl(.11,.12,.09,SUVOQ,0x1d2126,0,1.74,0,7);else b.sph(.15,.17,.16,SUVOQ,0xe8e2d4,0,1.67,-.04,[0,0,0],5);for(const s of[-1,1]){b.box(.1,.42,.12,SUVOQ,c,s*.28,.98,0,0,s*.12);b.box(.09,.09,.36,SUVOQ,c,s*.27,.97,.18);b.box(.07,.07,.1,SUVOQ,0xc99a78,s*.27,.98,.4)}});
+export function eskishahar(Q){const{SUVOQ,SHISHA,METAL,PANJARA,YOL,YOGOCH,TOSH,CHIM,NUR,ASFALT}=Q,out=[],A=qism(Q),sotuvchi=sotuvchi_(SUVOQ);
+const add=(k,n,r,o)=>out.push({n,x:O[k][0],z:O[k][1],yaw:O[k][2],r,...o});
 // yengil meva: yarim shar (minglab dona, shuning uchun uchburchagi kam)
 const dona=(b,r,c,x,y,z)=>b.lathe([[r,-r*.2],[r*.74,r*.64],[.01,r]],SUVOQ,c,x,y,z,6);
 const MEVA=[0xd8432c,0xe8a52c,0x8fae3a,0x7a2a5a,0xe07a2a,0xc8c23a];
@@ -88,7 +88,7 @@ for(const e of[-1,1]){b.box(.5,.55,24,TOSH,0x8a8e92,4.6+e*4.75,0,82);b.box(10,.5
 for(const s of[-1,1]){b.box(16,.3,8,CHIM,0x4f7a34,s*36,.02,66);b.box(16,.3,9,CHIM,0x4f7a34,s*36,.02,82);b.bed(12,1.6,s*36,61);b.daraxt('archa',s*40,65,.8);b.daraxt('chinor',s*33,83,.85);b.daraxt('chinor',s*41,80,.8);b.archa(s*32,66,2.2);for(let i=0;i<5;i++)b.sph(.7,.6,.7,CHIM,[0x8a9a4a,0x5a7a3a,0xa8b0a0][i%3],s*(30+i*2.8),.6,63.4+(i%2)*3,[0,0,0],8);b.lamp(s*24,58,5.4);b.nuqta(s*24,5.4,58);b.lamp(s*20,88,5.4);b.nuqta(s*20,5.4,88)}
 for(const x of[-22,-10,2])b.box(2.6,.45,.7,YOGOCH,0x9a6a3a,x,.1,57.6);b.nuqta(17,5.2,F+3);b.nuqta(-8,4.8,F+5);b.nuqta(-18,4.8,F+5);b.nuqta(-6,3,63);b.nuqta(4,3,82)}});
 // ---- Yopiq piyodalar ko'prigi: ko'k gumbazsimon tom, uchlarida oltiburchak naqshli oq zina
-add('kop','Eski shahar piyodalar ko‘prigi',45,{d:[[0,0,24,3],[19.4,8,3.6,12],[-20.4,8,3.6,12]],old:[[19.4,8,4,12],[-20.4,8,4,12]],c:[[-1.4,0,1.2,2.4,5],[19.4,6.4,4.6,18,8],[-20.4,6.4,4.6,18,8]],make(b){const Y=5.5,W=0xf2f2ee,K=0x2f7fc4,G=0x20262c;
+add('kop','Eski shahar piyodalar ko‘prigi',45,{d:[[0,0,24,3],[19.4,8,3.6,12],[-20.4,8,3.6,12]],old:[[19.4,8,4,12],[-20.4,8,4,12]],c:[[-1.4,0,1.2,2.4,5],...PK.uch.flatMap(u=>[[u,0,4.6,4.6,PK.h],...[0,1,2].map(i=>[u,4.2+i*4,4.6,4,pkBal(4.2+i*4)])])],make(b){const Y=5.5,W=0xf2f2ee,K=0x2f7fc4,G=0x20262c;
 // ustki yopma: uzunligi l, x o'qi bo'ylab
 const tom=(l,x,y)=>{const n=8,P=Array.from({length:n+1},(_,i)=>{const a=-1.45+i*2.9/n;return[Math.sin(a)*2.2,Math.cos(a)*1.5+.9]});for(let i=0;i<n;i++){const[p,q]=[P[i],P[i+1]],dz=q[0]-p[0],dy=q[1]-p[1];b.box(l,.07,Math.hypot(dz,dy)+.03,SHISHA,K,x,y+(p[1]+q[1])/2,(p[0]+q[0])/2,-Math.atan2(dy,dz))}for(let k=0;k<=l/3;k++)for(let i=0;i<n;i++){const[p,q]=[P[i],P[i+1]],dz=q[0]-p[0],dy=q[1]-p[1];b.box(.09,.1,Math.hypot(dz,dy)+.05,METAL,W,x-l/2+k*3*(l/3)/Math.floor(l/3),y+(p[1]+q[1])/2+.05,(p[0]+q[0])/2,-Math.atan2(dy,dz))}};
 const tor=(l,x,y)=>{for(const s of[-1,1]){for(const h of[.1,1.15,1.9])b.box(l,.08,.08,METAL,G,x,y+h,s*2.1);const n=Math.round(l/1.1);for(let i=0;i<=n;i++)b.box(.06,1.9,.06,METAL,G,x-l/2+i*l/n,y+.1,s*2.1)}};

@@ -8,7 +8,7 @@ const wearOf=m=>m.look&&Object.keys(m.look).length?A.look(m.look):{s:[0xc0392b,0
 const drop=id=>{const p=peers.get(id);if(!p)return;if(p.car)p.car.drv=null;if(p.gh)A.scrap(p.gh);A.drop(p.m);rid(p.tag);rid(p.say);peers.delete(id)};
 // umumiy shahar: jamoada bo'lmagan o'yinchilar
 const short=s=>s.split(' ').slice(0,2).join(' '),nom=(s,id)=>short(s)+(H.title(id)?` · ${H.title(id)}`:''),away=id=>{const p=street.get(id);if(!p)return;if(p.car)A.scrap(p.car);if(p.m)A.drop(p.m);rid(p.tag);rid(p.say);street.delete(id)},empty=()=>{[...street.keys()].forEach(away)};
-const seen=(p,t)=>{p.t=t;if(p.m)return;p.m=A.man(t[0],t[1],wearOf(p));p.m.yaw=t[2];p.tag=tag(short(p.name),'#3a4c78d9',H.title(p.id))};
+const seen=(p,t)=>{p.t=t;if(p.m)return;p.m=A.man(t[0],t[1],wearOf(p));p.m.pkk=1;p.m.yaw=t[2];p.tag=tag(short(p.name),'#3a4c78d9',H.title(p.id))};
 const where=id=>{const p=peers.get(id)??street.get(id);if(p?.t)return[p.t[0],p.t[1]];const r=roster.find(r=>r[0]==id);return r?[r[1],r[2]]:null},far=id=>{const q=where(id),p=A.pos();return q?Math.hypot(q[0]-p.x,q[1]-p.z):1e9};
 const kin=id=>room?.m.some(m=>m.id==id)?'jamoa':F.friends.some(u=>u.id==id)?'dost':F.incoming.some(u=>u.id==id)?'keldi':F.outgoing.some(u=>u.id==id)?'kutyapti':'';
 const goTo=id=>{const q=where(id);if(!q||far(id)<8)return;const e=A.free();if(e!==true)return A.say(e);A.jump(q[0]+1.6,q[1]+.6);$('fr').hidden=true;hide()},hide=()=>{card=null;$('pc').hidden=true};

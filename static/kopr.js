@@ -12,12 +12,24 @@ const top=(x,z)=>{if(x<X0||x>X1||z<20||z>140)return null;let[,Z,dx,dz]=at(x);con
 export const baland=(x,z)=>{const q=top(x,z);return q?bal(q[0]):0};
 export const ustida=(x,z,m=0)=>{const q=top(x,z);return!!q&&Math.abs(q[1])<YON+m};
 // o — {x,z}; r — yarim eni. Balandligini qo'yadi va to'siqdan chiqaradi. Ustiga faqat ikki uchidan chiqiladi
-export function qavat(o,r=.35){const q=top(o.x,o.z);if(!q||Math.abs(q[1])>=YON+r){o.kp=0;o.y=0;o.ki=0;return 0}
+export function qavat(o,r=.35){if(o.pkk){const h=piyoda(o,r);if(h!=null)return h}const q=top(o.x,o.z);if(!q||Math.abs(q[1])>=YON+r){o.kp=0;o.y=0;o.ki=0;return 0}
 let[s,e,dx,dz]=q,h=bal(s),hit=0;const yangi=!o.ki||Math.hypot(o.x-o.kx,o.z-o.kz)>25;if(yangi)o.kp=h<.25&&Math.abs(e)<YON?1:0;else if(h<.02)o.kp=1;
 const qoy=(s1,e1)=>{const[X,Z,a,b]=at(s1);o.x=X-b*e1;o.z=Z+a*e1;s=s1;hit=1};
 if(o.kp){if(h>.05){const m=11.25-r;if(Math.abs(e)>m)qoy(o.x+dz*e,Math.sign(e)*m);else if(Math.abs(e)<.55+r)qoy(o.x+dz*e,(e<0?-1:1)*(.55+r))}}
 else if(h<TIRGAK){const yon=YON+r-Math.abs(e),uch=s<(A+B)/2?D0+r-s:s-D1+r;if(!yangi&&uch<yon)qoy(s<(A+B)/2?D0+r:D1-r,e);else qoy(o.x+dz*e,(e<0?-1:1)*(YON+r))}
 o.ki=1;o.kx=o.x;o.kz=o.z;o.y=o.kp?bal(top(o.x,o.z)?.[0]??0):0;return hit}
+// ---- eski shahardagi piyodalar ko'prigi: faqat odam chiqadi (pkk=1). Ikki uchida zina, o'rtada yo'l ustidagi yo'lak.
+// O'lchamlar eskishahar.js dagi ko'rinish bilan bir xil: mahalliy o'qda yo'lak x bo'ylab, zinalar +z tomonga tushadi. pk — hozir ko'prikda
+export const PK={x:-580.5,z:-1555,yaw:-.741,h:5.5,uch:[19.4,-20.4],boshi:2.2,oxiri:15.2};
+const PC=Math.cos(PK.yaw),PS=Math.sin(PK.yaw),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const pkBal=b=>PK.h*cl((PK.oxiri-b)/(PK.oxiri-PK.boshi),0,1);
+function piyoda(o,r){const X=o.x-PK.x,Z=o.z-PK.z;if(Math.abs(X)>40||Math.abs(Z)>40){o.pk=0;return null}
+let a=X*PC-Z*PS,b=X*PS+Z*PC;const zina=PK.uch.find(u=>Math.abs(a-u)<2.6);
+if(o.pk&&Math.hypot(o.x-o.px,o.z-o.pz)>4)o.pk=0;
+if(!o.pk){if(zina==null||b<13.9||b>PK.oxiri||Math.abs(a-zina)>2.1)return null;o.pk=1}
+if(b>PK.oxiri){o.pk=0;return null}
+const e=2.1-r,A=a,D=b;if(zina!=null&&b>-e)a=b>e?cl(a,zina-e,zina+e):cl(a,PK.uch[1]-e,PK.uch[0]+e);else{a=cl(a,PK.uch[1]-e,PK.uch[0]+e);b=cl(b,-e,e)}
+o.x=PK.x+a*PC+b*PS;o.z=PK.z-a*PS+b*PC;o.px=o.x;o.pz=o.z;o.kp=o.ki=0;o.y=pkBal(b);return a!=A||b!=D?1:0}
 // bir qavatda turibdimi (biri ustida, biri tagida bo'lsa to'qnashmaydi)
 export const birga=(a,b)=>Math.abs((a.y||0)-(b.y||0))<2.4;
 export const kochir=(a,b)=>{a.kp=b.kp;a.ki=b.ki;a.kx=b.kx;a.kz=b.kz;a.y=b.y};
